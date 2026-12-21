@@ -1,0 +1,4 @@
+/public/model/
+/public/map/*.pmtiles
+/public/docs/*/audio/
+.DS_Store

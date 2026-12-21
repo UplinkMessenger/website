@@ -1540,6 +1540,16 @@ A plugin from another developer has **Help from the developer** on its page too,
 
 A tab a plugin made leads back to it: press and hold the tab, or right-click it on a computer, for **About** and the plugin's name, which opens its page here.
 
+## GitHub previews
+
+Paste a repository, issue, pull request or commit link into a chat. Choose **Install** above the draft to get previews directly from GitHub. Close the suggestion to hide it on this device. You can always add GitHub from **Settings › Plugins › Discover**.
+
+Public repositories need no sign-in. For private ones, open **Settings › GitHub › GitHub accounts** and choose **Sign in with GitHub**. Uplink copies a one-time code and opens GitHub in your browser. Choose your account, paste the code and approve **Uplink Link Previews**. Repeat to add another account. You don’t need to create a token.
+
+Use **Choose private repositories** to install the GitHub App on the repositories you want to preview. It requests read-only access to metadata, issues, pull requests and contents. Your organization may need to approve the installation.
+
+Only the link goes into the message. GitHub sees your network address and which items you look up. Each reader needs their own access to view private details. **Sign out** removes that account from the device and clears its previews. Removing the plugin stops previews and keeps your accounts for later.
+
 ## Plugins from other developers
 
 Besides the built-in plugins, the Marketplace (the plugins in **Settings › Plugins**) has plugins made by other people. Each one is reviewed by Uplink before it's listed.
@@ -1595,6 +1605,7 @@ These are the starting choices for a new account. Existing settings stay as you 
 | [Game activity](https://uplinkmessenger.com/docs/game-activity/) | Presence | Off | device |
 | [Music activity](https://uplinkmessenger.com/docs/music-activity/) | Presence | Off | device |
 | [Performance](https://uplinkmessenger.com/docs/performance/) | Developer | Off | device |
+| [GitHub](https://uplinkmessenger.com/docs/plugins/#github) | Plugins | Off | device |
 | [Notion](https://uplinkmessenger.com/docs/notion/) | Plugins | Off | circle |
 | [Claude](https://uplinkmessenger.com/docs/claude/) | Plugins | Off | device, circle |
 | Codex | Plugins | Off | device, circle |

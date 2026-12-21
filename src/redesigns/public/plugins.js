@@ -8,6 +8,7 @@ const built = [
   ['soundboard','Soundboard','wave','#ffa586','Play sound effects for everyone in the call.','Play applause, an air horn or one of your circle’s own short sounds from a set of pads in the call.','soundboard'],
   ['spotify','Spotify','music','#6ee694','Build a shared music queue in a call.','One person plays the queue through Spotify on a Mac or PC. Others in the call can add songs.','spotify'],
   ['voicechanger','Voice changer','mic','#ec9ac9','Change the sound of your voice in calls and messages.','Use on-device effects during a call. Voice messages can use your own ElevenLabs account to keep the timing and expression of your recording.','voice-changer'],
+  ['github','GitHub','link','#b6c7e3','Preview repositories, issues, pull requests and commits.','Paste a GitHub link to see a card below the message. Sign in through your browser with one or more accounts to preview private repositories.'],
   ['notion','Notion','book','#adc4de','Preview pages and boards in circle chats.','Connect a workspace to your circle to expand shared Notion links under the message.','notion'],
   ['claude','Claude','sparkles','#ffc083','Ask Claude in a circle or start a private task.','Give Claude a task on your computer from another device. Circle members can also use @Claude in spaces where it is enabled.','claude'],
   ['codex','Codex','code','#86d7ff','Start coding tasks from Messages.','Follow work in a private thread on any device, or ask @Codex in a circle with its own API key.'],
@@ -85,6 +86,7 @@ function show(plugin) {
   const actions = el('div','pm-meta');
   const guide = el('a',null,plugin.developer ? 'About permissions' : 'Read the guide');
   guide.href = '/docs/' + (plugin.developer ? 'plugin-permissions' : plugin.docs ?? 'plugins') + '/';
+  if (!plugin.developer && plugin.id === 'github') guide.hash = 'github';
   const copy = button('Copy link',async () => {
     try {
       await navigator.clipboard.writeText(location.href);

@@ -90,6 +90,7 @@ export async function signedRequest(path, data) {
 export function permissionLabel(item) {
   if (typeof item === 'string') {
     switch (item) {
+      case 'mcp.images': return 'Generate images with an external service. It receives your prompt and can charge credits. Preview pictures before adding them to a draft.';
       case 'ui.tool': return 'Open a local tool';
       case 'ui.spaces': return 'Organize workspace channels on this device';
       case 'ui.card': return 'Show cards below matching texts';

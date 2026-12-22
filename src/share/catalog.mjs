@@ -4,7 +4,7 @@ import {cardPath,redirects} from '../../../../tool/lib/share_images.mjs';
 // A bar marks a deliberate line break. The last line uses the same Saira
 // italic as the corresponding heading on the website.
 const highlights = [
-  ['/', 'Private chat|for your crew.', 'sky', 'islands', ''],
+  ['/', 'Talk freely with|the people you love.', 'sky', 'islands', ''],
   ['/docs/', 'Uplink|docs.', 'north', 'atlas', 'Guides & reference'],
   ['/docs/sdk/', 'Uplink|SDK.', 'ember', 'cube', 'Build with Uplink'],
   ['/download/', 'Get|Uplink.', 'sunset', 'devices', 'Download'],

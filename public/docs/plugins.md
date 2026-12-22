@@ -24,6 +24,14 @@ A plugin from another developer has **Help from the developer** on its page too,
 
 A tab a plugin made leads back to it: press and hold the tab, or right-click it on a computer, for **About** and the plugin's name, which opens its page here.
 
+## Image plugins
+
+On a supported phone or computer, a reviewed image plugin can add a create action to your chat. Check the service named in its permissions before you connect. Some services offer sign-in through the Codex CLI on desktop. Others need an access token issued by that service.
+
+Choose **+** in a supported chat or open the sticker or reaction picker. Select the service, describe the picture and choose a format. Only the prompt and format instructions go to the image service. Generating can cost credits, even if you close the preview.
+
+Review the result and choose **Add to draft**. You decide when to send. Reaction pictures are small attachments. Disconnect in plugin settings and revoke access with the provider.
+
 ## GitHub previews
 
 Paste a repository, issue, pull request or commit link into a chat. Choose **Install** above the draft to get previews directly from GitHub. Close the suggestion to hide it on this device. You can always add GitHub from **Settings › Plugins › Discover**.

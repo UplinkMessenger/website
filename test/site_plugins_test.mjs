@@ -90,3 +90,15 @@ test('a portable SDK plugin passes the browser envelope check', async () => {
   assert.deepEqual(['ui.tool','ui.card','sms.read'].map(permissionLabel),
     ['Open a local tool','Show cards below matching texts','Read eligible texts from unknown numbers']);
 });
+
+test('an image plugin keeps its public service profile and discloses the external request', async () => {
+  const profile = {provider:'artroom', domain:'example.org', endpoint:'https://images.example.org/mcp', tool:'generate_image'};
+  const pack = {...plugin, id:'artroom', name:'Art Room', format:'uplink-plugin/1', minApp:'0.15.19',
+    permissions:['mcp.images'], rules:{mcp:profile}};
+  const raw = canonical(pack);
+  const parsed = await readFile(new Blob([raw]));
+  const result = await submission(parsed, [], options);
+  assert.equal(Buffer.from(result.package,'base64').toString(),raw);
+  assert.equal(result.list,'later');
+  assert.match(permissionLabel('mcp.images'),/prompt.*credits/);
+});

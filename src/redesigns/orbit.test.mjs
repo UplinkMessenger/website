@@ -131,7 +131,7 @@ test('clean preview stays on Halo, with no comparison links on any page',()=>{
     assert.equal(count(page,'href="/design/orbit-nav.css"'),1);
     assert.match(page,/href="\/preview\/"/);
     if(frame){
-      assert.match(page,/Private chat for <em>your crew\.<\/em>/);
+      assert.match(page,/Talk freely with <em>the people you love\.<\/em>/);
       assert.doesNotMatch(page,/intro-wave/);
       assert.equal(page,render(src,{...orbit,introDesign:intros.find(i=>i.id==='signal')},path,'preview',false,frame));
       assert.match(page,/data-bar="3"/);
@@ -432,6 +432,7 @@ test('the production package has only Orbit pages and assets, preserving native 
   assert.match(home,/id="sdk"/);
   assert.match(home,/id="now">1\.2\.3/);
   assert.match(home,/location\.replace\('\/calls\/' \+ location.hash\)/);
+  assert.ok(home.includes('<h1>Talk freely with <em>the people you love.</em></h1>'));
   assert.ok(home.includes(original.match(/<title>.*?<\/title>/)[0]));
   assert.doesNotMatch(home,/id="call"|\/call\.js|class="sdk-sample"/);
   const calls=read('calls/index.html');

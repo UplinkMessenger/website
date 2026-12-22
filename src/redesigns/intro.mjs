@@ -1,4 +1,4 @@
-import {icon} from './concepts.mjs';
+import {homeHeading,icon} from './concepts.mjs';
 
 // Independent, clean previews. The shared scene, chat and remaining page stay
 // mounted exactly as on /preview/. The production release aliases come from
@@ -13,8 +13,8 @@ export const intros = [
   {id:'devices', title:'Every screen', tag:'Get Uplink for free',
    heading:'One chat. <em>Every screen.</em>',
    lead:'Chat, call, and share files at full size on your phone or computer.'},
-  {id:'signal', title:'Private chat for your crew', tag:'Free, open-source messenger',
-   heading:'Private chat for <em>your crew.</em>',
+  {id:'signal', title:'Talk freely with the people you love.', tag:'Free, open-source messenger',
+   heading:homeHeading,
    lead:'Share full-size photos, send voice notes, and make video calls. Uplink encrypts it all on your device.'},
   {id:'signal-voice', style:'signal', title:'Turn a chat into a call', tag:'Free, open-source messenger',
    heading:'Turn a chat <em>into a call.</em>',

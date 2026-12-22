@@ -86,7 +86,7 @@
 
 /* Orbit headline and compact download bar. */
 [data-frame=ribbon] .rd-hero .rd-content [data-intro=signal] h1 {
-  font-size:clamp(44px,4.85vw,86px);
+  font-size:clamp(39px,4.05vw,86px);
 }
 [data-intro=signal] .rd-actions {
   gap:0;flex-wrap:nowrap;white-space:nowrap;padding:6px;background:#0d122fcf;
@@ -106,13 +106,13 @@
   [data-design=orbit][data-frame=ribbon] .rd-content:has([data-intro]) {padding-top:4svh}
   [data-frame=ribbon] .rd-hero .rd-content .rd-copy[data-intro] p {margin-block:11px 16px;font-size:17px}
   [data-frame=ribbon] .rd-hero .rd-content [data-intro=hello] h1 {font-size:min(8svh,5.5vw)}
-  [data-frame=ribbon] .rd-hero .rd-content [data-intro=signal] h1 {font-size:min(9svh,4.85vw)}
+  [data-frame=ribbon] .rd-hero .rd-content [data-intro=signal] h1 {font-size:min(9svh,4.05vw)}
   .device-links>a,.device-links summary {height:68px}
 }
 @media(max-width:960px){
   [data-frame=ribbon] .rd-hero .rd-content .rd-copy[data-intro] p {font-size:16px;max-width:min(50ch,65vw)}
   [data-frame=ribbon] .rd-hero .rd-content .rd-copy[data-intro] h1 {font-size:6.7vw}
-  [data-frame=ribbon] .rd-hero .rd-content .rd-copy[data-intro=signal] h1 {font-size:4.85vw}
+  [data-frame=ribbon] .rd-hero .rd-content .rd-copy[data-intro=signal] h1 {font-size:4.05vw}
   .device-links {width:65vw}
   [data-intro=signal] .rd-actions :is(.intro-web,.intro-more,.intro-chat) {padding-inline:11px;font-size:13px}
   [data-intro=signal] .rd-actions .getit-main {padding-inline:10px}
@@ -141,7 +141,7 @@
   .device-links summary>svg:last-child {width:11px;right:3px;top:3px}
   [data-frame=ribbon] .rd-hero .rd-content [data-intro=devices] h1 {font-size:min(9.5vw,40px)}
   [data-frame=ribbon] .rd-hero [data-intro=devices] .intro-sub .rd-link {min-height:38px}
-  [data-frame=ribbon] .rd-hero .rd-content [data-intro=signal] h1 {font-size:clamp(32px,9.7vw,51px)}
+  [data-frame=ribbon] .rd-hero .rd-content .rd-copy[data-intro=signal] h1 {font-size:clamp(28px,9.15vw,46px)}
   [data-intro=signal] h1 em {display:block}
   [data-design=orbit] .rd-hero [data-intro=signal] .rd-actions {display:grid;grid-template-columns:1fr auto;gap:0;max-width:88vw;min-width:min(258px,85vw);padding:5px 5px 0}
   [data-design=orbit] .rd-hero [data-intro=signal] .rd-actions .getit {grid-column:1/-1}

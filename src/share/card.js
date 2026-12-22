@@ -83,7 +83,7 @@ async function paint(card){
   await Promise.all([document.fonts.load('834 100px Inter'),document.fonts.load('italic 900 100px Saira'),
     ...Array.from(document.images,i=>i.decode())]);
   await document.fonts.ready;
-  const limit=home?855:prop==='laptop'?493:prop==='devices'?455:scene==='core'?785:prop==='scene'?673:Math.min(598,805-(widths[prop]??410)/2);
+  const limit=home?748:prop==='laptop'?493:prop==='devices'?455:scene==='core'?785:prop==='scene'?673:Math.min(598,805-(widths[prop]??410)/2);
   let size=home?97:prop==='devices'?118:scene==='core'?93:lines.length===1?123:103;
   heading.style.fontSize=size+'px';
   const width=()=>Math.max(...[...heading.children].map(e=>e.getBoundingClientRect().width));

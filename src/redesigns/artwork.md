@@ -24,9 +24,9 @@ The WOFF2 files use all original glyphs, weights and hinting data. To regenerate
 
 The header’s `clouds` and `mist` overlap the `aurora-sky` illustration. Postcard is the default newsletter design, with the existing `hello` pose in the stamp. The other two previews use `star-mail` and `flight`. The `crystal-valley` illustration fades in below the signup. `public/valley.js` draws the looping stars inside the crystals and keeps the meadow in motion between gusts. The `star-laptop` and `pocket-shell` frames hold separate 2304 × 1440 and 1170 × 2280 Flutter screenshots. The `orbit-charm` swings independently of the phone. The original assets are in `build/uplink-orbit-devices.zip`. See [the artwork prompts](tour-artwork.md).
 
-Both screens show the Orbit theme from **Settings → Appearance → Theme**. The Studio fixture selects it for Messages, Spaces, Voice and Files. The app keeps each person’s own choice. The colors live in `assets/css/app.css` and the soft sky and glass highlights in `lib/kit/orbit.dart`. Captures come directly from Flutter at 2304 × 1440 for the laptop and 1170 × 2280 for the phone. The PNGs are in `build/orbit-stills/`.
+Both screens show the Orbit theme from **Settings → Appearance → Theme**. The Studio fixture selects it for Messages, Spaces, Voice and Files. The app keeps each person’s own choice. The colors live in `apps/uplink/assets/css/app.css`. The drawn screens on this site take the same colors, and `apps/website/test/mock_orbit_test.mjs` compares them with the app. Captures come directly from Flutter at 2304 × 1440 for the laptop and 1170 × 2280 for the phone. The PNGs are in `build/orbit-stills/`.
 
-The website uses the lossless WebP files in `apps/website/src/redesigns/public/inside/`. To refresh them from the current app, run these commands from the repository root with Flutter, Playwright Chromium and cwebp installed.
+The website uses the lossless WebP files in `apps/website/src/redesigns/public/inside/`. To refresh them from the current app, run these commands from the repository root with Flutter, Playwright Chromium and cwebp installed. Then refresh the link previews, which show some of them, with `node apps/website/src/share/build.mjs --write`.
 
 ```sh
 node apps/website/src/redesigns/flutter/build.mjs
@@ -34,7 +34,7 @@ node apps/website/src/redesigns/flutter/capture.cjs
 node apps/website/src/redesigns/build.mjs
 ```
 
-Set `TOUR_BROWSER=chrome` for installed Chrome. Pass `desktop` or `phone` to the capture script to refresh just that device. The capture uses the in-memory Studio fixtures in `test/studio/website.dart`. The site build only needs the finished images.
+Set `TOUR_BROWSER=chrome` for installed Chrome. Pass `desktop` or `phone` to the capture script to refresh just that device. The capture uses the in-memory Studio fixtures in `apps/uplink/test/studio/website.dart`. The site build only needs the finished images.
 
 ## Generation prompts
 

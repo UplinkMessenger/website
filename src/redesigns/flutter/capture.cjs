@@ -46,8 +46,10 @@ async function shoot(){
         renameSync(resolve(temp,name+'.webp'),resolve(out,name+'.webp'));
         console.log(name,width*scale,height*scale);
       }
-      await page.close();
     }
-  } finally {await browser.close();}
+  } finally {
+    // An installed Chrome can hold its close open; leaving the script ends it.
+    await Promise.race([browser.close(),new Promise(done=>setTimeout(done,4000))]);
+  }
 }
-shoot().finally(()=>server.kill()).catch(error=>{console.error(error);process.exitCode=1});
+shoot().then(()=>0,error=>{console.error(error);return 1}).then(code=>{server.kill();process.exit(code)});

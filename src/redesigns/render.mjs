@@ -6,6 +6,7 @@ import {introCopy,orbitIntro} from './intro.mjs';
 import {appTour,tours} from './tours.mjs';
 import {orbitLetter,newsletter} from './letters.mjs';
 import {caverns,cavern} from './cavern.mjs';
+import {oneList} from './one-list.mjs';
 import {underground} from './core.mjs';
 
 export const pages = ['/', '/calls/', '/inbox/', '/desktop/', '/plugins/', '/download/', '/partners/',
@@ -80,7 +81,7 @@ function landing(main, d, frame, controls) {
     const header=hero.replace('href="#live"','href="#sky-chat"')
       .replace('</section>',()=>'<div hidden inert data-nosnippet>'+engine+'</div></section>');
     const ending=underground(get,link(['globe','All platforms','/download/']),facts,d.quiet);
-    return ['<div class="orbit-world">',header,parts.news,inside,cavern(features,d.caveDesign,d.quiet),ending,'</div>'].join('\n');
+    return ['<div class="orbit-world">',header,parts.news,inside,oneList(),cavern(features,d.caveDesign,d.quiet),ending,'</div>'].join('\n');
   }
   const order = {
     studio:'hero call inside news features live',
@@ -213,6 +214,8 @@ export function render(html, d, path, review, motion, frame) {
     .replace('</head>',`<link rel="stylesheet" href="/design/orbit-preset.css">
     <link rel="stylesheet" href="/design/cavern.css">
     <link rel="stylesheet" href="/design/core.css">
+    <link rel="stylesheet" href="/design/one-list.css">
+    <script type="module" src="/design/one-list.js"></script>
     <script type="module" src="/design/core.js"></script>
     <script type="module" src="/design/cavern.js"></script></head>`);
   if(home&&d.quiet)html=html.replace('</head>','<link rel="stylesheet" href="/design/quiet.css"></head>');

@@ -1,0 +1,240 @@
+/* Eight app windows fall into one Uplink list. The section sits in the same
+   night as the app tour above it and the features below, in either theme. */
+@property --bob {syntax:'<length>';inherits:true;initial-value:0px}
+.ol {
+  --cyan:#a1edff;--quiet:#b4c4ee;--line:#cae6ff59;--ease:cubic-bezier(.22,1,.36,1);
+  position:relative;isolation:isolate;z-index:1;overflow:clip;color:#f8fbff;font-family:var(--u-body);
+  padding:clamp(48px,5.4vw,86px) 0 clamp(26px,3vw,48px);
+  background:radial-gradient(ellipse 62% 48% at 50% 58%,#354a9270,transparent),
+    linear-gradient(#080f28,#0e1a45 46%,#0a1334 84%,#080f28);
+}
+.ol::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.65;
+  background:url(orbit-lights.svg) 43% 50% / 617px 346px;mask-image:linear-gradient(transparent,#000 120px,#000 80%,transparent);
+}
+.ol [hidden] {display:none!important}
+.ol-marks {position:absolute}
+.ol-copy {position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;width:min(92%,900px);margin:auto}
+.ol h2 {
+  margin:0;font:800 clamp(38px,4vw,72px)/1.06 var(--u-body);letter-spacing:-.042em;word-spacing:.04em;
+  text-wrap:balance;color:white;
+}
+.ol h2 em {display:inline-block;font:italic 900 1.04em/.95 Saira,system-ui,sans-serif;color:var(--cyan);letter-spacing:-.026em}
+.ol-copy>p:not(.u-sr) {
+  max-width:55ch;margin:14px auto 0;color:#e3ebff;text-wrap:balance;
+  font:450 clamp(16px,1.2vw,19px)/1.5 var(--u-body);letter-spacing:-.014em;
+}
+.ol button,.ol-foot a {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:0;border-radius:30px;
+  background:none;color:#e9f1ff;cursor:pointer;font:600 15px/1.2 var(--u-body);letter-spacing:-.02em;
+  text-decoration:none;transition:color .18s,background-color .18s;-webkit-tap-highlight-color:transparent;
+}
+.ol button:hover,.ol-foot a:hover {background:#c9e8ff24;color:white}
+.ol :focus-visible {outline:3px solid #b8f8ff;outline-offset:3px}
+.ol-switch {
+  display:flex;gap:3px;padding:5px;margin-top:24px;background:#081432e8;border:1px solid var(--line);
+  border-radius:50px;box-shadow:0 5px 25px #08153f45;
+}
+.ol-switch button {padding:0 20px}
+.ol-switch button[aria-pressed=true] {background:var(--cyan);color:#081635;box-shadow:0 1px 9px #77dbf935}
+.ol-foot {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:22px}
+.ol-foot :is(a,button) {font-size:14px;padding:0 13px;color:white}
+.ol-foot svg {width:17px;height:17px}
+.ol .ol-pause {width:44px;padding:0}
+.ol-pause[aria-pressed=false] svg+svg,.ol-pause[aria-pressed=true] svg:first-child {display:none}
+
+/* The app window. */
+.ol-stage {
+  --rail:60px;--list:342px;
+  container-type:inline-size;position:relative;width:min(82%,1100px);height:608px;margin:clamp(34px,4vw,56px) auto 0;
+  font-size:14px;letter-spacing:-.015em;line-height:1.3;user-select:none;
+}
+.ol-stage svg {display:block;fill:currentColor;flex:none;--gm-wash:0}
+.ol-i,.ol-stage .rd-icon {width:18px;height:18px}
+.ol-net {width:100%;height:100%}
+.ol-window {
+  position:absolute;inset:0;display:flex;overflow:hidden;border:2px solid #c7e6ffbd;border-radius:20px;background:#0b1230;
+  box-shadow:0 0 0 4px #829eff42,0 14px 30px #01051e77;
+}
+.ol-rail {
+  width:var(--rail);flex:none;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 0 18px;
+  background:#070d24;color:#d9e4ff;
+}
+.ol-logo {position:relative;margin-bottom:6px}
+.ol-logo img {display:block;width:40px;height:auto}
+.ol-logo i {
+  position:absolute;right:-7px;top:-6px;min-width:18px;padding:2px 5px;border-radius:9px;background:#de3b30;
+  color:white;font:700 11px/1.3 var(--u-body);text-align:center;
+}
+.ol-spark,.ol-me,.ol-folder b {display:grid;place-items:center;width:38px;height:38px;border-radius:50%}
+.ol-spark {background:#1c2146;color:#98a2ff}
+.ol-folder {display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 7px 7px;border-radius:27px;background:#16244a;color:#eef4ff}
+.ol-folder .ol-i {width:21px;height:21px}
+.ol-folder b {background:linear-gradient(135deg,#c77dff,#8f5fc4);color:white;font-size:14px;font-weight:700}
+.ol-folder b+b {background:linear-gradient(135deg,#8f9bff,#6a74c9)}
+.ol-places {display:flex;flex-direction:column;gap:26px;margin:16px 0 auto}
+.ol-me {position:relative;background:#16244a}
+.ol-me::after {content:"";position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border:2px solid #070d24;border-radius:50%;background:#35d07f}
+.ol-list {
+  width:var(--list);flex:none;padding:0 12px;border-inline:1px solid #ffffff1a;
+  background:linear-gradient(#1b2952,#223a6c 24%,#13204a 52%,#302f64 82%,#2a2a58);
+}
+.ol-title {display:flex;align-items:center;gap:16px;height:54px;padding:0 8px;font-size:19px;letter-spacing:-.03em}
+.ol-title b {flex:1;font-weight:700}
+.ol-title .rd-icon {width:20px;height:20px}
+.ol-search {display:flex;align-items:center;gap:9px;height:36px;padding:0 12px;border-radius:10px;background:#1a2a52;color:var(--quiet)}
+.ol-search span {flex:1}
+.ol-search kbd {font:inherit;font-size:12px;letter-spacing:0}
+.ol-filters {display:flex;align-items:center;gap:7px;height:40px;margin-top:9px}
+.ol-filters>.ol-i {width:30px;padding:0 6px}
+.ol-filters svg {width:17px;height:17px}
+.ol-kinds {display:flex;gap:2px;padding:3px;border-radius:10px;background:#1a2a52;color:#eef4ff}
+.ol-kinds span {display:grid;place-items:center;width:31px;height:34px;border-radius:8px}
+.ol-kinds span:first-child {background:#46557f}
+.ol-nets {flex:1;display:flex;align-items:center;justify-content:space-around;height:40px;padding:0 5px;border-radius:10px;background:#1a2a52}
+.ol-nets span {color:var(--mark)}
+.ol-list small {display:block;margin:11px 0 0 8px;color:#a9bbea;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.ol-chat {
+  flex:1;min-width:0;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at 92% 6%,#25407a,transparent 60%),radial-gradient(ellipse at 12% 88%,#302c62,transparent 62%),#141c3c;
+}
+.ol-head {display:flex;align-items:center;gap:11px;height:56px;padding:0 20px;border-bottom:1px solid #ffffff1f;background:#0f183a8c}
+.ol-head>span+span {flex:1;display:flex;flex-direction:column;line-height:1.25}
+.ol-head strong {font-size:16px;font-weight:650}
+.ol-head small {color:var(--quiet);font-size:12px;letter-spacing:0}
+.ol-thread {flex:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:14px 18px;font-size:14.5px;line-height:1.35;letter-spacing:-.01em}
+.ol-thread>small {align-self:center;margin-bottom:14px;color:#a9bbea;font-size:12px;font-weight:600}
+.ol-thread p {margin:0;padding:7px 14px;border:1px solid #4a6195;border-radius:17px;background:#283964}
+.ol-thread p:has(+p) {border-bottom-left-radius:6px}
+.ol-thread p+p {margin-top:3px;border-top-left-radius:6px}
+.ol-thread time {display:flex;align-items:center;gap:5px;margin:4px 10px 12px;color:#a9bbea;font-size:12px;letter-spacing:0}
+.ol-thread time .ol-i {width:14px;height:14px}
+.ol-thread .is-mine {align-self:flex-end}
+.ol-thread p.is-mine {background:var(--cyan);border-color:#e6fbff;color:#0b1c3c}
+.ol-quick {align-self:center;display:flex;gap:9px;margin-top:4px;font-size:14px;font-weight:600;white-space:nowrap}
+.ol-quick span {padding:7px 15px;border:1px solid #ffffff1f;border-radius:18px;background:#1c2b52}
+.ol-composer {padding:8px 16px 14px;border-top:1px solid #ffffff14;background:#0f1836}
+.ol-composer>div {
+  display:flex;align-items:center;gap:14px;height:44px;padding:0 5px 0 14px;border:1px solid #a9bbea80;border-radius:23px;
+  background:linear-gradient(#1a2748,#101a39);color:#c6d3f7;font-size:14.5px;
+}
+.ol-composer span {flex:1}
+.ol-composer b {display:grid;place-items:center;width:34px;height:34px;border-radius:9px 17px 17px 9px;background:#324680;color:#eef4ff}
+
+/* A network's own colour, and the ink its mark takes on it. */
+.ol [data-net] {--ink:white}
+.ol [data-net=whatsapp] {--mark:#25d366}
+.ol [data-net=telegram] {--mark:#26a5e4}
+.ol [data-net=instagram] {--mark:#e4405f}
+.ol [data-net=discord] {--mark:#5865f2}
+.ol [data-net=signal] {--mark:#3a76f0}
+.ol [data-net=messenger] {--mark:#0866ff}
+.ol :is([data-net=texts],[data-net=x]) {--mark:white;--ink:#040b1e}
+.ol-nets [data-net=signal] {--mark:#5b8dff}
+.ol-nets [data-net=messenger] {--mark:#3d8bff}
+.ol-nets [data-net=instagram] {--mark:#f2597a}
+.ol-nets [data-net=discord] {--mark:#7983ff}
+.ol-face {position:relative;flex:none;width:36px;height:36px;border-radius:50%;background:#26345f}
+.ol-face>:is(img,b) {display:grid;place-items:center;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.ol-face>b {color:white;font-size:13px;font-weight:700}
+[data-net=whatsapp] .ol-face {background:#8a63d2}
+[data-net=texts] .ol-face {background:#c8643c}
+.ol :is(.ol-badge,.ol-tile) {display:grid;place-items:center;background:var(--mark);color:var(--ink)}
+.ol-badge {position:absolute;right:-6px;bottom:-4px;width:19px;height:19px;padding:3.5px;border-radius:50%;box-shadow:0 0 0 2px #16224a}
+.ol-tile {flex:none;width:22px;height:22px;padding:4px;border-radius:7px}
+/* Telegram's mark is a whole disc, so it fills its place. */
+.ol [data-net=telegram] :is(.ol-badge,.ol-tile) {padding:0;background:white;color:var(--mark)}
+[data-net=texts] .ol-badge {visibility:hidden}
+
+/* One element is both a row in the list and a window in the pile. */
+.ol-card {
+  position:absolute;left:0;top:0;overflow:hidden;box-sizing:border-box;
+  width:calc(var(--list) - 16px);height:51px;border:1px solid transparent;border-radius:14px;
+  transform:translate(calc(var(--rail) + 9px),calc(172px + var(--i) * 53px));
+}
+.ol-window+.ol-card {background-color:#38527fd9;border-color:#7fb8d6}
+.ol-bar,.ol-reply {height:0;opacity:0;overflow:hidden}
+.ol-bar {display:flex;align-items:center;gap:9px;padding:0 13px;box-sizing:border-box;background:#0a133399;font-size:14px;font-weight:600}
+.ol-bar>span+span {flex:1}
+.ol-bar i {min-width:22px;padding:3px 7px;box-sizing:border-box;border-radius:11px;background:#de3b30;color:white;font:700 12px/1.3 var(--u-body);text-align:center}
+.ol-row {display:flex;align-items:center;gap:12px;height:49px;padding:0 10px}
+.ol-text {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ol-text>span {display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap}
+.ol-text strong {font-size:15px;font-weight:650}
+.ol-text time {color:var(--quiet);font-size:12px;letter-spacing:0}
+.ol-text>span+span {align-items:center}
+.ol-text>span+span>span {min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ol-text i {flex:none;width:8px;height:8px;border-radius:50%;background:var(--cyan)}
+.ol-window+.ol-card .ol-text>span+span>span {color:#c0cff5;font-weight:400}
+.ol-window+.ol-card .ol-text i {opacity:0}
+.ol-reply {padding:0 13px;color:var(--quiet);font-size:13px}
+.ol-reply span {display:flex;align-items:center;height:34px;box-sizing:border-box;padding:0 14px;border:1px solid #a9bbea52;border-radius:17px;background:#111b3d}
+
+[data-state=pile] .ol-window {opacity:0}
+[data-state=pile] .ol-card.ol-card {
+  z-index:calc(var(--i) + 1);width:clamp(238px,34.4cqi,380px);height:152px;border-radius:20px;
+  background-color:#1b2654f7;border-color:#c4ddff52;box-shadow:0 18px 36px -10px #01051ee0,inset 0 1px 7px #a9cdff26;
+  transform:translate(calc(var(--x) * 1cqi),calc(var(--y) * 1px)) rotate(var(--r));
+}
+[data-state=pile] .ol-bar {height:40px;opacity:1;border-bottom:1px solid #c4ddff2e}
+[data-state=pile] .ol-row {height:60px;padding:0 13px}
+[data-state=pile] .ol-reply {height:50px;opacity:1}
+[data-state=pile] :is(.ol-badge,.ol-text i) {opacity:0}
+[data-state=pile] .ol-card .ol-text>span+span>span {color:#c0cff5;font-weight:400}
+.ol-card:nth-child(2) {--x:-.8;--y:28;--r:-8deg}
+.ol-card:nth-child(3) {--x:31;--y:2;--r:4deg}
+.ol-card:nth-child(4) {--x:66.2;--y:20;--r:7deg}
+.ol-card:nth-child(5) {--x:14;--y:206;--r:6deg}
+.ol-card:nth-child(6) {--x:49.2;--y:190;--r:-6deg}
+.ol-card:nth-child(7) {--x:-1.5;--y:378;--r:-6deg}
+.ol-card:nth-child(8) {--x:32.3;--y:414;--r:4deg}
+.ol-card:nth-child(9) {--x:65.6;--y:386;--r:7deg}
+
+@media(prefers-reduced-motion:no-preference) {
+  /* Windows stay solid until they land. */
+  .ol {--land:.45s}
+  .ol[data-state=pile] {--land:0s}
+  .is-ready .ol-card {
+    transition:transform .85s var(--ease),width .85s var(--ease),height .85s var(--ease),border-radius .6s,
+      background-color .3s ease var(--land),border-color .3s ease var(--land),box-shadow .3s ease var(--land);
+  }
+  .is-ready :is(.ol-bar,.ol-reply,.ol-row) {transition:height .75s var(--ease),padding .75s var(--ease),opacity .45s}
+  .is-ready :is(.ol-window,.ol-badge,.ol-text i) {transition:opacity .45s}
+  .is-ready .ol-stage {transition:--bob .85s}
+  [data-state=pile] .ol-stage {--bob:7px}
+  .ol-card {animation:ol-bob 6s ease-in-out infinite alternate paused;animation-delay:calc(var(--i) * -1.7s)}
+  .ol-card:nth-child(3n) {animation-duration:7.4s}
+  .ol-card:nth-child(4n) {animation-duration:8.6s}
+  .is-floating .ol-card {animation-play-state:running}
+}
+@keyframes ol-bob {from{translate:0 calc(var(--bob) * -1)}to{translate:0 var(--bob)}}
+@media(prefers-reduced-motion:reduce) {.ol .ol-pause {display:none}}
+
+@media(max-width:1080px) {
+  .ol-stage {--list:322px;width:min(90%,980px)}
+  .ol-quick span:nth-child(3) {display:none}
+}
+/* A phone shows the list alone, with no chat open beside it. */
+@media(max-width:880px) {
+  .ol h2 {font-size:clamp(31px,7.2vw,42px)}
+  .ol-stage {--rail:0px;--list:calc(100cqi - 4px);width:min(92%,390px)}
+  .ol-rail,.ol-chat,.ol-search kbd {display:none}
+  .ol-list {box-sizing:border-box;width:100%;border:0}
+  .ol-card {width:calc(100cqi - 20px);transform:translate(10px,calc(172px + var(--i) * 53px))}
+  .ol-window+.ol-card {background-color:transparent;border-color:transparent}
+  [data-state=list] .ol-window+.ol-card .ol-text>span+span>span {color:inherit;font-weight:600}
+  [data-state=list] .ol-window+.ol-card .ol-text i {opacity:1}
+  [data-state=pile] .ol-stage {--bob:4px}
+  [data-state=pile] .ol-card.ol-card {width:64cqi;height:138px}
+  [data-state=pile] .ol-bar {height:36px}
+  [data-state=pile] .ol-row {height:54px}
+  [data-state=pile] .ol-text time {display:none}
+  .ol-card:nth-child(2) {--x:0;--y:6;--r:-5deg}
+  .ol-card:nth-child(3) {--x:36;--y:34;--r:4deg}
+  .ol-card:nth-child(4) {--x:-1.2;--y:124;--r:3deg}
+  .ol-card:nth-child(5) {--x:37;--y:172;--r:-4deg}
+  .ol-card:nth-child(6) {--x:0;--y:262;--r:-3deg}
+  .ol-card:nth-child(7) {--x:35.5;--y:306;--r:5deg}
+  .ol-card:nth-child(8) {--x:.6;--y:402;--r:4deg}
+  .ol-card:nth-child(9) {--x:34.3;--y:446;--r:-3deg}
+}

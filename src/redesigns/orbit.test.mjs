@@ -271,6 +271,31 @@ for(const caveDesign of caverns){
   });
 }
 
+test('eight apps become one list between the tour and the features',()=>{
+  const home=render(original,{...orbit,quiet:true},'/','publish',true,frames.find(f=>f.id==='ribbon'));
+  const order=['inside','one-list','features'].map(id=>home.indexOf('id="'+id+'"'));
+  assert.ok(order.every((pos,i)=>pos>0&&(!i||pos>order[i-1])));
+  const section=home.slice(order[1],order[2]);
+  assert.match(section,/Eight apps\. <em>One list\.<\/em>/);
+  assert.equal(count(section,'class="ol-card"'),8);
+  // The list is whole without a script. The controls appear once it runs.
+  assert.match(section,/data-state="list"/);
+  assert.match(section,/class="ol-switch"[^>]* hidden>/);
+  assert.match(section,/class="ol-pause"[^>]* hidden>/);
+  assert.match(section,/class="ol-stage" aria-hidden="true" data-nosnippet inert>/);
+  for(const [,id] of section.matchAll(/href="#(ol-[a-z]+)"/g))assert.equal(count(section,'id="'+id+'"'),1,id);
+  for(const [,sprite,id] of section.matchAll(/href="\/(docs|mock)\/icons\.svg#([a-z-]+)"/g)){
+    assert.ok(readFileSync(new URL('../../public/'+sprite+'/icons.svg',import.meta.url),'utf8').includes('id="'+id+'"'),id);
+  }
+  for(const [,id] of section.matchAll(/src="\/design\/faces\/(\d)\.jpg"/g)){
+    assert.ok(existsSync(new URL('../../../../tool/design-studio/faces/'+id+'.jpg',import.meta.url)));
+  }
+  const support=readFileSync(new URL('../../public/inbox/index.html',import.meta.url),'utf8');
+  assert.match(section,/href="\/inbox\/#network-support"/);
+  assert.match(support,/id="network-support"/);
+  for(const file of ['one-list.css','one-list.js'])assert.equal(count(home,'"/design/'+file+'"'),1);
+});
+
 test('all generated visitor names meet public room name rules',()=>{
   const window={};
   const source=readFileSync(new URL('../../public/hero-automod.js',import.meta.url),'utf8');

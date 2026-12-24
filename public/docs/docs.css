@@ -292,7 +292,7 @@ h1 .badge { font-size: .8rem; vertical-align: .5em; }
 .m-rail-gap { flex: 1; min-height: .6rem; }
 .m-rail-circle { position: relative; display: grid; place-items: center; width: 100%; flex: none; }
 .m-rail-circle .m-avatar { width: 2.4rem; height: 2.4rem; font-size: .8rem; }
-/* The circle open: a halo in its own colour round its face, a little apart from it (lib/ui/nav_rail.dart), not a bar at
+/* The circle open: a halo in its own colour round its face, a little apart from it (lib/ui/shell/nav_rail.dart), not a bar at
    the rail's edge. */
 .m-rail-circle.open .m-avatar { box-shadow: 0 0 0 3px var(--app-bg), 0 0 0 5px var(--hue); }
 .m-rail-circle .m-avatar.tap { outline-offset: 3px; }
@@ -535,7 +535,7 @@ figure.shot figcaption { margin-top: .5rem; font-size: .875rem; opacity: .75; }
 .names td code { white-space: nowrap; }
 
 /* --- an open space (docs/pages/open-spaces.html; tool/build-docs.mjs's openSpaceTags) ------------------------------
-   The floor as lib/ui/open_space_view.dart draws it: the room's ground under a grid of faint dots, glass walls in the
+   The floor as lib/ui/spaces/open_space_view.dart draws it: the room's ground under a grid of faint dots, glass walls in the
    app's accent (a see-through wash of it, hard lines of it at full strength), groups as circles in their colour, and
    people as their pictures with their names under them, fainter the less of them is heard. */
 .m-floor-mock { align-items: stretch; }

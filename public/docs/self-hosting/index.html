@@ -213,7 +213,7 @@ GHOST_TURN_URLS=turn:relay.example.com:3478?transport=udp,turn:relay.example.com
 <p>It is iroh's relay server, <code>iroh-relay</code>. It is not the Uplink relay, and the two know nothing of each other. The app ships with none: it uses the ones its relay names, and with none named its devices link only on one network. A link helper sees which device ids link, from which addresses, and how much they send. It never sees an account's name or what is said.</p>
 <ol class="steps">
 <li class="step"><div class="step-body"><h3>Build it</h3>
-<p><code>tool/build-link.sh host</code> on the server itself (Rust 1.91 or later) gives <code>build/link/host/iroh-relay</code>. Nothing prebuilt is fetched.</p>
+<p><code>tool/build/build-link.sh host</code> on the server itself (Rust 1.91 or later) gives <code>build/link/host/iroh-relay</code>. Nothing prebuilt is fetched.</p>
 </div></li>
 <li class="step"><div class="step-body"><h3>Its settings</h3>
 <p>Copy <code>relay/deploy/link-helper.toml.example</code> to <code>/etc/ghost-link/config.toml</code> and put your relay's name in it. As written the helper shares a machine with the web server that has ports 80 and 443, so it takes a port of its own and apps reach it at <code>https://relay.example.com:7843</code>. Copy the settings' names, don't retype them: the server passes over one it doesn't know without a word.</p>

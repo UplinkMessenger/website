@@ -23,7 +23,7 @@ const names = new Set([
   // The feature walkthroughs' own (public/mock/features.js): files and folders, a recording, the Marketplace, captions.
   'folder', 'folder-open', 'folder-input', 'film', 'hard-drive-upload', 'circle-dot', 'circle-stop', 'type',
   'refresh-cw', 'languages', 'landmark', 'megaphone', 'package',
-  // Pairing with a computer, as the app's own pages draw it (lib/ui/computers.dart, lib/desktop/ui/wizard.dart).
+  // Pairing with a computer, as the app's own pages draw it (lib/ui/account/computers.dart, lib/desktop/ui/wizard.dart).
   'qr-code', 'clipboard-paste', 'network', 'wifi', 'cloud', 'hourglass', 'info',
   ...process.argv.slice(2),
 ]);

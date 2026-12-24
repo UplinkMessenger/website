@@ -9,7 +9,7 @@ Clone the app with its submodules from [github.com/UplinkMessenger/Uplink](https
 - **Flutter** (stable), which brings Dart. The relay uses the same Dart and nothing else.
 - For Android: the Android SDK and a phone or emulator. For a Mac or iPhone build: Xcode.
 - **Node** for the scripts in `tool/` and the browser extension; **Go** only to build the helper programs in `sidecar/`.
-- **Rust** only for the direct route's core and the link helper. `native/p2p/rust-toolchain.toml` pins the version (1.94.1), and `tool/build-p2p.sh` stops with any other.
+- **Rust** only for the direct route's core and the link helper. `native/p2p/rust-toolchain.toml` pins the version (1.94.1), and `tool/build/build-p2p.sh` stops with any other.
 - For the browser build's end-to-end test: Playwright's Chromium and WebKit (`npx playwright install chromium webkit`).
 
 ## Run it
@@ -23,17 +23,17 @@ flutter build macos
 
 A computer's build starts in `lib/desktop/main.dart`; with no phone paired it runs on its own, with an account and no texts. The app talks to the relay at satellite.im unless **Settings › Routes** is given another.
 
-The helper programs for other networks are not built by `flutter run`. Build the one you want first (`tool/build-signalsidecar.sh`, `tool/build-accountsidecar.sh messenger mac`…): on a computer the app looks for it beside itself and then under `build/<name>-sidecar/`, where those scripts put it.
+The helper programs for other networks are not built by `flutter run`. Build the one you want first (`tool/build/build-signalsidecar.sh`, `tool/build/build-accountsidecar.sh messenger mac`…): on a computer the app looks for it beside itself and then under `build/<name>-sidecar/`, where those scripts put it.
 
 ## Build it for a browser
 
 ```
-node tool/build-web.mjs                        # into build/web, to be served under /app/ by a relay
+node tool/build/build-web.mjs                        # into build/web, to be served under /app/ by a relay
 dart run relay/bin/relay.dart --web build/web  # then open http://127.0.0.1:8787/app/
 node tool/web/e2e.mjs                          # two people using it, in Chromium and then WebKit
 ```
 
-`tool/build-web.mjs` is `flutter build web -t lib/web/main.dart` with what the page needs said for it: the engine served from the build's own folder, no code made from text at run time, no service worker, and `main.dart.js` named by its hash. Before it builds it runs `test/web_build_test.dart` (the page's policy, its files and its headers) and `tool/web/check-argon2.mjs` (the Argon2id worker against `test/vectors/argon2id.json`). Its options:
+`tool/build/build-web.mjs` is `flutter build web -t lib/web/main.dart` with what the page needs said for it: the engine served from the build's own folder, no code made from text at run time, no service worker, and `main.dart.js` named by its hash. Before it builds it runs `test/web/web_build_test.dart` (the page's policy, its files and its headers) and `tool/web/check-argon2.mjs` (the Argon2id worker against `test/vectors/argon2id.json`). Its options:
 
 | Option | What it does |
 | --- | --- |
@@ -47,7 +47,7 @@ Letters the app's own fonts have no shape for (Chinese, Arabic, mathematics…) 
 ## Run the relay
 
 ```
-cd relay
+cd services/relay
 dart pub get                                   # the test package only
 dart run bin/relay.dart --port 8787 --verbose  # ws://127.0.0.1:8787/hub and /relay/<channel>
 dart compile exe bin/relay.dart -o ghost-relay # one file to run on a server
@@ -70,15 +70,15 @@ Put it behind a web server that holds the certificate and passes everything to i
 ## The direct route's core and a link helper
 
 ```
-sh tool/build-p2p.sh mac                       # build/p2p/mac/libghost_p2p.dylib; also: android, ios
+sh tool/build/build-p2p.sh mac                       # build/p2p/mac/libghost_p2p.dylib; also: android, ios
 (cd native/p2p && cargo test --release --locked)
-sh tool/build-link.sh host                     # build/link/host/iroh-relay, for this machine
+sh tool/build/build-link.sh host                     # build/link/host/iroh-relay, for this machine
 (cd native/link-check && cargo run)            # starts that helper and links two nodes through it
 ```
 
 `native/p2p` builds to one library with a small C interface (`include/ghost_p2p.h`), which `lib/net/p2p/node_ffi.dart` loads. Windows and Linux build theirs with a plain `cargo build --release --locked` on their release runners. Nothing is fetched but what `Cargo.lock` names.
 
-A link helper is iroh's own relay server, built from source by `tool/build-link.sh` (`server` for Linux, `host` for this machine) at a pinned version and checksum. `cargo run -- https://your.helper:port` in `native/link-check` checks one that is running somewhere. `relay/deploy/link-helper.toml.example` and `ghost-link.service` are what a server needs.
+A link helper is iroh's own relay server, built from source by `tool/build/build-link.sh` (`server` for Linux, `host` for this machine) at a pinned version and checksum. `cargo run -- https://your.helper:port` in `native/link-check` checks one that is running somewhere. `relay/deploy/link-helper.toml.example` and `ghost-link.service` are what a server needs.
 
 > **Built, not yet loaded.** No build of the app starts a node yet ([the direct route](https://uplinkmessenger.com/docs/developer/architecture/#direct) is switched off in the source), so the app runs the same with or without the library.
 
@@ -109,9 +109,9 @@ Where two languages must agree to the byte (Kotlin and Dart on a seal, the app a
 | --- | --- |
 | `tool/build-docs.mjs` | Builds these docs from `website/docs` into `website/public/docs`, with the API reference and the Postman collection. `--check` fails where `website/public/docs` isn't what `website/docs` makes. |
 | `tool/ghost-api.mjs` | A command-line client for [the app's API](https://uplinkmessenger.com/docs/developer/app-api/). |
-| `tool/build-web.mjs`, `tool/web/*.mjs` | The browser build, its end-to-end test, its fallback fonts and its Argon2id worker ([above](https://uplinkmessenger.com/docs/developer/build/#web)). |
-| `tool/build-p2p.sh`, `build-link.sh` | The direct route's core for a Mac, Android or an iPhone, and the link helper ([above](https://uplinkmessenger.com/docs/developer/build/#direct)). |
-| `tool/build-*sidecar.sh`, `build-tdlib.sh` | Build the helper programs and Telegram's library for each platform. `build-accountsidecar.sh <name> [mac\|linux\|windows\|android]` builds any of the account helpers. |
+| `tool/build/build-web.mjs`, `tool/web/*.mjs` | The browser build, its end-to-end test, its fallback fonts and its Argon2id worker ([above](https://uplinkmessenger.com/docs/developer/build/#web)). |
+| `tool/build/build-p2p.sh`, `build-link.sh` | The direct route's core for a Mac, Android or an iPhone, and the link helper ([above](https://uplinkmessenger.com/docs/developer/build/#direct)). |
+| `tool/build/build-*sidecar.sh`, `build-tdlib.sh` | Build the helper programs and Telegram's library for each platform. `build-accountsidecar.sh <name> [mac\|linux\|windows\|android]` builds any of the account helpers. |
 | `tool/release*.mjs` | Build, check and publish a release for Android, Mac, Windows and Linux. The Android and Mac ones run the guard tests first (`tool/lib/guards.mjs`), and each ends by publishing the source (`tool/publish-source.mjs`). |
 | `tool/deploy-relay.mjs`, `deploy-site.mjs`, `deploy-turn.mjs`, `deploy-link.mjs` | Put the relay, the site (and with `--app` the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow `docs/SELF_HOSTING.md`. |
 | `tool/phosphor.mjs`, `cosmetic_art.sh` and the `.py` files | Make the icons, stickers, effects, sounds (the soundboard's among them) and profile decorations the app ships with. |
@@ -120,7 +120,7 @@ Where two languages must agree to the byte (Kotlin and Dart on a seal, the app a
 
 The API pages and the Postman collection are made, not written:
 
-- **The app's API** comes from the app's own registry. After changing `lib/api/methods.dart`, run `UPDATE_API_DOCS=1 flutter test test/api_reference_test.dart`, which writes `website/docs/api/app-methods.json`. Without the variable the same test fails where the file is behind the code.
+- **The app's API** comes from the app's own registry. After changing `lib/api/methods.dart`, run `UPDATE_API_DOCS=1 flutter test test/api/api_reference_test.dart`, which writes `website/docs/api/app-methods.json`. Without the variable the same test fails where the file is behind the code.
 - **The relay's routes** are listed in `website/docs/api/relay-routes.mjs`. A route added to `relay/lib` is added there.
 - `node tool/build-docs.mjs` then draws both references and writes the collection.
 

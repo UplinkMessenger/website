@@ -6116,7 +6116,7 @@ It is iroh's relay server, `iroh-relay`. It is not the Uplink relay, and the two
 
 1. **Build it**
 
-   `tool/build-link.sh host` on the server itself (Rust 1.91 or later) gives `build/link/host/iroh-relay`. Nothing prebuilt is fetched.
+   `tool/build/build-link.sh host` on the server itself (Rust 1.91 or later) gives `build/link/host/iroh-relay`. Nothing prebuilt is fetched.
 2. **Its settings**
 
    Copy `relay/deploy/link-helper.toml.example` to `/etc/ghost-link/config.toml` and put your relay's name in it. As written the helper shares a machine with the web server that has ports 80 and 443, so it takes a port of its own and apps reach it at `https://relay.example.com:7843`. Copy the settings' names, don't retype them: the server passes over one it doesn't know without a word.
@@ -6403,7 +6403,7 @@ Everything between two Uplink apps (a friend's message, a call's setup, a space'
 | Checking the relay | `lib/net/ledger.dart`, `name_watch.dart` | What the relay says, compared with what friends' devices say. [Below](https://uplinkmessenger.com/docs/developer/architecture/#check). |
 | The app's hold on it all | `lib/net/net.dart` | `Net`: starts the routes, knows who can be reached, and is what the rest of the app sends through. |
 
-The routes are tried in the person's order ([Settings › Routes](https://uplinkmessenger.com/docs/routes/), drawn by `lib/ui/network.dart`); where they have chosen none it is the hub, the direct route, the local network, then SMS (`Switchboard.order`). One is passed over when it is off, down, can't reach that person, can't hold the packet, or costs money and the message isn't one allowed to. Three routes are written: the hub, the direct route and SMS. The order names a local-network route (`lan`) that has no carrier yet.
+The routes are tried in the person's order ([Settings › Routes](https://uplinkmessenger.com/docs/routes/), drawn by `lib/ui/network/network.dart`); where they have chosen none it is the hub, the direct route, the local network, then SMS (`Switchboard.order`). One is passed over when it is off, down, can't reach that person, can't hold the packet, or costs money and the message isn't one allowed to. Three routes are written: the hub, the direct route and SMS. The order names a local-network route (`lan`) that has no carrier yet.
 
 ## Forward secrecy
 
@@ -6439,7 +6439,7 @@ The relay is trusted with little, and two parts check what is left.
 - **The name watch** (`NameWatch`, `lib/net/name_watch.dart`). A friend added by username was found by asking the relay who holds the name. The app asks the same again about once a day for each such friend, and of its own name as it signs in. An answer that is a different key is shown on that friend, and the friend is told. An add-me link (`lib/friends/add_link.dart`) carries the start of the key after `#`, and `Buddies.add` refuses an answer that doesn't match. The lookups share one budget (`lib/me/lookup_budget.dart`).
 - **The ledger** (`Ledger`, `lib/net/ledger.dart`). The switchboard tells it what was sent to each friend, by which route and what the route said, and what came (`SendLog`). It keeps names and times for seven days, never a message's words, in a folder no backup takes (`lib/net/kept_files.dart`). When a direct stream to a friend's device opens, the two compare (envelope kind `ldg`): what never arrived is sent again straight, and what the relay said of it is put down. It compares only over direct links, so it runs where the direct route does.
 
-Settings › Routes shows what both found (`relayCheckSection`, `lib/ui/network.dart`).
+Settings › Routes shows what both found (`relayCheckSection`, `lib/ui/network/network.dart`).
 
 ## Friends on another relay
 
@@ -6468,9 +6468,9 @@ A **space** (in the code, a hangout or voice channel) is 32 random bytes, its se
 - `lib/voice/hangout.dart` (`HangoutRoom`): a space's chat. History is passed between members; the hub only holds packets for whoever is away.
 - `lib/voice/rtc.dart`: the call itself, WebRTC from each member to each other. Offers, answers and candidates are sealed with the space's key and said in its room; sound and picture never go through the relay's hub.
 - **A way through when two devices can't reach each other.** A connection looks for a path with public STUN servers, and with a TURN server where the relay has one: the hub hands whoever joins a room a short-lived username and password for it (`relay/lib/turn.dart`, `HubCarrier.callRelay`, `RtcMedia.iceServers`). Where one was handed out, a connection starts through it alone and falls back to trying every path (`FallbackMedia`, `lib/voice/voice.dart`). The TURN server passes WebRTC's own encrypted packets and can't hear the call.
-- `lib/voice/open_space.dart`: an [open space](https://uplinkmessenger.com/docs/open-spaces/), a call with a floor on top. Places and groups are said in the call's room, sealed like its offers, and how far apart two people stand becomes a gain on each one's sound (`PlacedMedia`); the floor is drawn by `lib/ui/open_space_view.dart`. Followed step by step in [How the parts work together](https://uplinkmessenger.com/docs/developer/flows/#open-space).
+- `lib/voice/open_space.dart`: an [open space](https://uplinkmessenger.com/docs/open-spaces/), a call with a floor on top. Places and groups are said in the call's room, sealed like its offers, and how far apart two people stand becomes a gain on each one's sound (`PlacedMedia`); the floor is drawn by `lib/ui/spaces/open_space_view.dart`. Followed step by step in [How the parts work together](https://uplinkmessenger.com/docs/developer/flows/#open-space).
 - `lib/voice/friend_calls.dart` (`FriendCalls`): ringing one friend, with no space made. The call's seed is made from the two friends' names, so only they can work it out; ringing, declining and cancelling are sealed `voice` envelopes sent by the routes. On Android the ringing is `IncomingCall.kt`.
-- In a call: the auto leveler (`lib/voice/leveler.dart`), the soundboard (`lib/voice/soundboard.dart`: only a sound's id is said in the room, each device plays its own copy), the live voice changer (`lib/voice/live_changer.dart`, an effect in `native/voicefx`), and on a computer screen sharing (`lib/ui/screen_share.dart`). Each of the first three is switched by a plugin of the same name in `lib/plugins`.
+- In a call: the auto leveler (`lib/voice/leveler.dart`), the soundboard (`lib/voice/soundboard.dart`: only a sound's id is said in the room, each device plays its own copy), the live voice changer (`lib/voice/live_changer.dart`, an effect in `native/voicefx`), and on a computer screen sharing (`lib/ui/calls/screen_share.dart`). Each of the first three is switched by a plugin of the same name in `lib/plugins`.
 - Spotify in a circle's call (`lib/voice/spotify.dart`): the queue is held by the DJ's device (`spotify_queue.dart`, `spotify_deck.dart`) and said in the call's room as `mu`; the music goes to each listener over a connection of its own (`spotify_link.dart`). On a Mac (`macos/Runner/Spotify.swift`, `SpotifySound.swift`, `MusicLink.swift`) it is AppleScript, a Core Audio tap on Spotify's processes, and a second WebRTC factory whose sound device is that sound; on Windows (`windows/runner/spotify.cpp`, `spotify_sound.cpp`) it is Windows' media controls, WASAPI's loopback of Spotify's process tree, and a track of flutter_webrtc's own. `tool/spotify/check.sh` listens to the Mac's link without a sound.
 - Recordings: `lib/voice/recorder.dart` writes one MP4 with a track for each person, `recording_playback.dart` opens one again in the mixer, and on Windows `mp4_merge.dart` joins the one-track files `windows/runner/call_recorder.cpp` makes.
 - `lib/voice/roles.dart`: a space's roles, as a numbered list signed by its owner.
@@ -6521,7 +6521,7 @@ The Marketplace (`lib/market`, and `relay/lib/market.dart` on the server) lists 
 | Files | `files.dart`, `files_roster.dart` | Files spaces' sealed pieces and their log. |
 | Marketplace | `market.dart`, `market_pack.dart`, `market_store.dart` | Plugins' submissions, review and listing, and reports of a person or a message (`POST /market/abuse`; the app's half is `lib/safety/abuse_report.dart`). |
 | Calls' fallback | `turn.dart` | Makes the short-lived TURN username and password the hub hands out with a room, from a secret shared with a TURN server (coturn) its keeper runs. Without the secret, calls are direct only. |
-| The app in a browser | `web_app.dart` | Serves the folder `tool/build-web.mjs` built as plain files under `/app/`, with the page's security headers, where the relay is started with `--web`. [Below](https://uplinkmessenger.com/docs/developer/architecture/#web). |
+| The app in a browser | `web_app.dart` | Serves the folder `tool/build/build-web.mjs` built as plain files under `/app/`, with the page's security headers, where the relay is started with `--web`. [Below](https://uplinkmessenger.com/docs/developer/architecture/#web). |
 | Pushes, feedback, bounties | `pushes.dart`, `feedback.dart`, `bounty.dart` | A "New message" push to an iPhone something is held for; feedback sent from the app; souls granted for a tester's fixed bug by a signed `POST /bounty`. Souls one person sends another by a signed `POST /souls/send` are `souls_send.dart`; the counts and receipts are in `handles.dart`. None does anything without its variables. |
 | Keeping | `kept_log.dart` | A keyed store on disk as a log of changes, appended as they happen and written whole again now and then in an isolate. |
 | Arithmetic | `p256.dart`, `secp256k1.dart`, `sha256.dart`, `sha1.dart`, `keccak.dart` | Signature checking and hashes, written out so the relay depends on nothing. |
@@ -6554,13 +6554,13 @@ Not in a browser, as its own About says (`notInBrowserYet`, `lib/web/settings.da
 
 ## Screens
 
-- `lib/ui/shell.dart` (`AppShell`) is the frame: the list and what is open beside it, side by side where the window is wide.
-- `lib/ui/conversations.dart` is the list, `lib/ui/thread.dart` a conversation, `lib/ui/hangout_screen.dart` a space, `lib/ui/voice_screen.dart` a call.
-- `lib/ui/settings.dart` and `settings_panes.dart` are Settings, built from the rows in `lib/kit`. `lib/ui/network.dart` is Settings › Routes: each route, the relay in use, Direct, and what checking the relay found.
+- `lib/ui/shell/shell.dart` (`AppShell`) is the frame: the list and what is open beside it, side by side where the window is wide.
+- `lib/ui/chat/conversations.dart` is the list, `lib/ui/chat/thread.dart` a conversation, `lib/ui/calls/hangout_screen.dart` a space, `lib/ui/calls/voice_screen.dart` a call.
+- `lib/ui/settings/settings.dart` and `settings_panes.dart` are Settings, built from the rows in `lib/kit`. `lib/ui/network/network.dart` is Settings › Routes: each route, the relay in use, Direct, and what checking the relay found.
 - `lib/desktop/ui` is what only a computer has: the set-up wizard, the title bar, the update bar. A computer's own voice messages are `lib/desktop/desk_voice.dart` and `desk_player.dart`.
 - `lib/art` holds the icons, `lib/looks.dart` the looks, `lib/custom_theme.dart` a look of the person's own, and `lib/effects.dart`, `stickers.dart` and `reactions.dart` what texts can wear.
 - What a message's words can do: formatting markers drawn as bold, code, quotes and spoilers (`lib/message_format.dart`), and emoji by shortcode as they are typed (`lib/emoji/emoji_shortcodes.dart`).
-- What a conversation can do: be snoozed until a time (`lib/snooze.dart`), be exported as a Markdown file (`lib/export_chat.dart`), and have a person or a message in it reported (`lib/safety/abuse_report.dart`, `lib/ui/report_sheet.dart`).
+- What a conversation can do: be snoozed until a time (`lib/snooze.dart`), be exported as a Markdown file (`lib/export_chat.dart`), and have a person or a message in it reported (`lib/safety/abuse_report.dart`, `lib/ui/chat/report_sheet.dart`).
 
 ## The app's own API
 
@@ -6582,7 +6582,7 @@ On an Android phone where Uplink is the texting app.
 
 1. **The box decides**
 
-   `lib/ui/thread.dart`: words alone to one friend go by the routes (the next section). Anything else is a text: `Sms.instance.send`.
+   `lib/ui/chat/thread.dart`: words alone to one friend go by the routes (the next section). Anything else is a text: `Sms.instance.send`.
 2. **Dart to Kotlin**
 
    `lib/sms.dart` passes `send` to `Sms.calls`. On Android that is the overlay (`lib/standalone/overlay.dart`), which passes a phone number on to the channel `ghost_messaging/sms`, answered in `MainActivity.kt`.
@@ -6696,14 +6696,14 @@ Ringing one friend is the same call with no space made: `FriendCalls.call` (`lib
 
 ## An open space's floor
 
-An [open space](https://uplinkmessenger.com/docs/open-spaces/) is an ordinary call (`VoiceSession`, joined as above) with a floor on top. The floor is the app's alone: the relay passes its messages as it passes the call's offers, sealed, and knows nothing of places or groups. The model is `lib/voice/open_space.dart` (`OpenWorld`, `OpenSpace`, `OpenSpaces`), the drawing `lib/ui/open_space_view.dart`, the chat's bubbles `lib/ui/open_space_chat.dart`.
+An [open space](https://uplinkmessenger.com/docs/open-spaces/) is an ordinary call (`VoiceSession`, joined as above) with a floor on top. The floor is the app's alone: the relay passes its messages as it passes the call's offers, sealed, and knows nothing of places or groups. The model is `lib/voice/open_space.dart` (`OpenWorld`, `OpenSpace`, `OpenSpaces`), the drawing `lib/ui/spaces/open_space_view.dart`, the chat's bubbles `lib/ui/spaces/open_space_chat.dart`.
 
 1. **The kind**
 
    A space's kind travels as `k` wherever the space goes (its JSON, its link, the circle's manifest); an open space's is `open` (`SpaceKind.open`, `lib/voice/voice.dart`). `SpaceKind.of` reads a kind it doesn't know as `voice`, so a build from before open spaces sees one on its own as a plain call where everyone is heard whole, and in a circle as a chat.
 2. **The floor appears**
 
-   `Voice.join` (`lib/voice/channels.dart`) calls `OpenSpaces.follow` before the relay has answered, so the floor (an `OpenSpace` over the session) is there from the first frame. Every surface that draws a call asks `OpenSpaces.isCall(session)`, which looks only at the space's kind, and draws `OpenSpaceFloor` in place of the call's people: the phone's page and the computer's pane in `lib/ui/hangout_screen.dart`, the stage beside the list, and `inlineSpaceCall` in `lib/ui/space_designs`, which draws no call page for it. Should a frame come before the floor is made, `OpenSpaceFloor` says the call is coming in rather than draw anything like another kind of call.
+   `Voice.join` (`lib/voice/channels.dart`) calls `OpenSpaces.follow` before the relay has answered, so the floor (an `OpenSpace` over the session) is there from the first frame. Every surface that draws a call asks `OpenSpaces.isCall(session)`, which looks only at the space's kind, and draws `OpenSpaceFloor` in place of the call's people: the phone's page and the computer's pane in `lib/ui/calls/hangout_screen.dart`, the stage beside the list, and `inlineSpaceCall` in `lib/ui/space_designs`, which draws no call page for it. Should a frame come before the floor is made, `OpenSpaceFloor` says the call is coming in rather than draw anything like another kind of call.
 3. **Where each person stands**
 
    A place is an `os` message, `{t: 'os', x, y, d, w}`: where on the 2400 by 1600 floor, which way they face in degrees, and `w: 1` while walking. `VoiceSession.sayPlace` seals it with the space's key and says it in the call's room on the hub, as the call's offers go. It is said on coming in, whenever someone new joins the call, at most every 100 ms while walking, once on stopping, and every 3 seconds while standing still (`OpenSpace.beatEvery`), for whoever missed it. `VoiceSession` hands `os` and `osg` to `onPlace`; an older build's switch has no case for them and drops them. Someone who never says a place (an older build, a browser guest, the Discord bridge) stands at `OpenWorld.middle`. Each device draws the others eased towards where they last said.
@@ -6742,7 +6742,7 @@ The figure is built for what comes next: the view draws each person through one 
 
 ## Signing in a new device by a scanned code
 
-A phone already signed in hands the account's recovery words to a new device (`lib/account/handover.dart`; the screens are `lib/ui/handover_screens.dart`). The relay needs nothing new: the two meet in an ordinary room.
+A phone already signed in hands the account's recovery words to a new device (`lib/account/handover.dart`; the screens are `lib/ui/account/handover_screens.dart`). The relay needs nothing new: the two meet in an ordinary room.
 
 1. **The new device shows a code**
 
@@ -6828,7 +6828,7 @@ Clone the app with its submodules from [github.com/UplinkMessenger/Uplink](https
 - **Flutter** (stable), which brings Dart. The relay uses the same Dart and nothing else.
 - For Android: the Android SDK and a phone or emulator. For a Mac or iPhone build: Xcode.
 - **Node** for the scripts in `tool/` and the browser extension; **Go** only to build the helper programs in `sidecar/`.
-- **Rust** only for the direct route's core and the link helper. `native/p2p/rust-toolchain.toml` pins the version (1.94.1), and `tool/build-p2p.sh` stops with any other.
+- **Rust** only for the direct route's core and the link helper. `native/p2p/rust-toolchain.toml` pins the version (1.94.1), and `tool/build/build-p2p.sh` stops with any other.
 - For the browser build's end-to-end test: Playwright's Chromium and WebKit (`npx playwright install chromium webkit`).
 
 ## Run it
@@ -6842,17 +6842,17 @@ flutter build macos
 
 A computer's build starts in `lib/desktop/main.dart`; with no phone paired it runs on its own, with an account and no texts. The app talks to the relay at satellite.im unless **Settings › Routes** is given another.
 
-The helper programs for other networks are not built by `flutter run`. Build the one you want first (`tool/build-signalsidecar.sh`, `tool/build-accountsidecar.sh messenger mac`…): on a computer the app looks for it beside itself and then under `build/<name>-sidecar/`, where those scripts put it.
+The helper programs for other networks are not built by `flutter run`. Build the one you want first (`tool/build/build-signalsidecar.sh`, `tool/build/build-accountsidecar.sh messenger mac`…): on a computer the app looks for it beside itself and then under `build/<name>-sidecar/`, where those scripts put it.
 
 ## Build it for a browser
 
 ```
-node tool/build-web.mjs                        # into build/web, to be served under /app/ by a relay
+node tool/build/build-web.mjs                        # into build/web, to be served under /app/ by a relay
 dart run relay/bin/relay.dart --web build/web  # then open http://127.0.0.1:8787/app/
 node tool/web/e2e.mjs                          # two people using it, in Chromium and then WebKit
 ```
 
-`tool/build-web.mjs` is `flutter build web -t lib/web/main.dart` with what the page needs said for it: the engine served from the build's own folder, no code made from text at run time, no service worker, and `main.dart.js` named by its hash. Before it builds it runs `test/web_build_test.dart` (the page's policy, its files and its headers) and `tool/web/check-argon2.mjs` (the Argon2id worker against `test/vectors/argon2id.json`). Its options:
+`tool/build/build-web.mjs` is `flutter build web -t lib/web/main.dart` with what the page needs said for it: the engine served from the build's own folder, no code made from text at run time, no service worker, and `main.dart.js` named by its hash. Before it builds it runs `test/web/web_build_test.dart` (the page's policy, its files and its headers) and `tool/web/check-argon2.mjs` (the Argon2id worker against `test/vectors/argon2id.json`). Its options:
 
 | Option | What it does |
 | --- | --- |
@@ -6866,7 +6866,7 @@ Letters the app's own fonts have no shape for (Chinese, Arabic, mathematics…) 
 ## Run the relay
 
 ```
-cd relay
+cd services/relay
 dart pub get                                   # the test package only
 dart run bin/relay.dart --port 8787 --verbose  # ws://127.0.0.1:8787/hub and /relay/<channel>
 dart compile exe bin/relay.dart -o ghost-relay # one file to run on a server
@@ -6889,15 +6889,15 @@ Put it behind a web server that holds the certificate and passes everything to i
 ## The direct route's core and a link helper
 
 ```
-sh tool/build-p2p.sh mac                       # build/p2p/mac/libghost_p2p.dylib; also: android, ios
+sh tool/build/build-p2p.sh mac                       # build/p2p/mac/libghost_p2p.dylib; also: android, ios
 (cd native/p2p && cargo test --release --locked)
-sh tool/build-link.sh host                     # build/link/host/iroh-relay, for this machine
+sh tool/build/build-link.sh host                     # build/link/host/iroh-relay, for this machine
 (cd native/link-check && cargo run)            # starts that helper and links two nodes through it
 ```
 
 `native/p2p` builds to one library with a small C interface (`include/ghost_p2p.h`), which `lib/net/p2p/node_ffi.dart` loads. Windows and Linux build theirs with a plain `cargo build --release --locked` on their release runners. Nothing is fetched but what `Cargo.lock` names.
 
-A link helper is iroh's own relay server, built from source by `tool/build-link.sh` (`server` for Linux, `host` for this machine) at a pinned version and checksum. `cargo run -- https://your.helper:port` in `native/link-check` checks one that is running somewhere. `relay/deploy/link-helper.toml.example` and `ghost-link.service` are what a server needs.
+A link helper is iroh's own relay server, built from source by `tool/build/build-link.sh` (`server` for Linux, `host` for this machine) at a pinned version and checksum. `cargo run -- https://your.helper:port` in `native/link-check` checks one that is running somewhere. `relay/deploy/link-helper.toml.example` and `ghost-link.service` are what a server needs.
 
 > **Built, not yet loaded.** No build of the app starts a node yet ([the direct route](https://uplinkmessenger.com/docs/developer/architecture/#direct) is switched off in the source), so the app runs the same with or without the library.
 
@@ -6928,9 +6928,9 @@ Where two languages must agree to the byte (Kotlin and Dart on a seal, the app a
 | --- | --- |
 | `tool/build-docs.mjs` | Builds these docs from `website/docs` into `website/public/docs`, with the API reference and the Postman collection. `--check` fails where `website/public/docs` isn't what `website/docs` makes. |
 | `tool/ghost-api.mjs` | A command-line client for [the app's API](https://uplinkmessenger.com/docs/developer/app-api/). |
-| `tool/build-web.mjs`, `tool/web/*.mjs` | The browser build, its end-to-end test, its fallback fonts and its Argon2id worker ([above](https://uplinkmessenger.com/docs/developer/build/#web)). |
-| `tool/build-p2p.sh`, `build-link.sh` | The direct route's core for a Mac, Android or an iPhone, and the link helper ([above](https://uplinkmessenger.com/docs/developer/build/#direct)). |
-| `tool/build-*sidecar.sh`, `build-tdlib.sh` | Build the helper programs and Telegram's library for each platform. `build-accountsidecar.sh <name> [mac\|linux\|windows\|android]` builds any of the account helpers. |
+| `tool/build/build-web.mjs`, `tool/web/*.mjs` | The browser build, its end-to-end test, its fallback fonts and its Argon2id worker ([above](https://uplinkmessenger.com/docs/developer/build/#web)). |
+| `tool/build/build-p2p.sh`, `build-link.sh` | The direct route's core for a Mac, Android or an iPhone, and the link helper ([above](https://uplinkmessenger.com/docs/developer/build/#direct)). |
+| `tool/build/build-*sidecar.sh`, `build-tdlib.sh` | Build the helper programs and Telegram's library for each platform. `build-accountsidecar.sh <name> [mac\|linux\|windows\|android]` builds any of the account helpers. |
 | `tool/release*.mjs` | Build, check and publish a release for Android, Mac, Windows and Linux. The Android and Mac ones run the guard tests first (`tool/lib/guards.mjs`), and each ends by publishing the source (`tool/publish-source.mjs`). |
 | `tool/deploy-relay.mjs`, `deploy-site.mjs`, `deploy-turn.mjs`, `deploy-link.mjs` | Put the relay, the site (and with `--app` the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow `docs/SELF_HOSTING.md`. |
 | `tool/phosphor.mjs`, `cosmetic_art.sh` and the `.py` files | Make the icons, stickers, effects, sounds (the soundboard's among them) and profile decorations the app ships with. |
@@ -6939,7 +6939,7 @@ Where two languages must agree to the byte (Kotlin and Dart on a seal, the app a
 
 The API pages and the Postman collection are made, not written:
 
-- **The app's API** comes from the app's own registry. After changing `lib/api/methods.dart`, run `UPDATE_API_DOCS=1 flutter test test/api_reference_test.dart`, which writes `website/docs/api/app-methods.json`. Without the variable the same test fails where the file is behind the code.
+- **The app's API** comes from the app's own registry. After changing `lib/api/methods.dart`, run `UPDATE_API_DOCS=1 flutter test test/api/api_reference_test.dart`, which writes `website/docs/api/app-methods.json`. Without the variable the same test fails where the file is behind the code.
 - **The relay's routes** are listed in `website/docs/api/relay-routes.mjs`. A route added to `relay/lib` is added there.
 - `node tool/build-docs.mjs` then draws both references and writes the collection.
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * The map of Uplink's relays on the site (Matt, 2026-12-06: "Yes, update the site", of showing the nine relays that
- * work as one network): drawn from the app's own data, so the site's map is the app's (lib/ui/relay_web.dart). The
- * world's land and seas from lib/ui/world_land.dart, each relay where lib/net/official_relays.dart puts it, every link
+ * work as one network): drawn from the app's own data, so the site's map is the app's (lib/ui/network/relay_web.dart). The
+ * world's land and seas from lib/ui/network/world_land.dart, each relay where lib/net/official_relays.dart puts it, every link
  * between two as the same gentle arc, each name above or below its dot as the app places it. Colours are the page's
  * own (classes styled in public/uplink.css), so it follows the site's dark and light looks.
  *
@@ -20,9 +20,9 @@ import { fileURLToPath } from 'node:url';
 import { appDir } from '../src/uplink.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const land = readFileSync(join(appDir, 'lib/ui/world_land.dart'), 'utf8');
+const land = readFileSync(join(appDir, 'lib/ui/network/world_land.dart'), 'utf8');
 const relaysDart = readFileSync(join(appDir, 'lib/net/official_relays.dart'), 'utf8');
-const webDart = readFileSync(join(appDir, 'lib/ui/relay_web.dart'), 'utf8');
+const webDart = readFileSync(join(appDir, 'lib/ui/network/relay_web.dart'), 'utf8');
 
 /** The coasts of a `const name = <List<double>>[ … ];` list: each `[lon, lat, …]` as numbers. */
 function coasts(name) {

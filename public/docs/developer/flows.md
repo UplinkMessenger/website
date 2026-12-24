@@ -10,7 +10,7 @@ On an Android phone where Uplink is the texting app.
 
 1. **The box decides**
 
-   `lib/ui/thread.dart`: words alone to one friend go by the routes (the next section). Anything else is a text: `Sms.instance.send`.
+   `lib/ui/chat/thread.dart`: words alone to one friend go by the routes (the next section). Anything else is a text: `Sms.instance.send`.
 2. **Dart to Kotlin**
 
    `lib/sms.dart` passes `send` to `Sms.calls`. On Android that is the overlay (`lib/standalone/overlay.dart`), which passes a phone number on to the channel `ghost_messaging/sms`, answered in `MainActivity.kt`.
@@ -124,14 +124,14 @@ Ringing one friend is the same call with no space made: `FriendCalls.call` (`lib
 
 ## An open space's floor
 
-An [open space](https://uplinkmessenger.com/docs/open-spaces/) is an ordinary call (`VoiceSession`, joined as above) with a floor on top. The floor is the app's alone: the relay passes its messages as it passes the call's offers, sealed, and knows nothing of places or groups. The model is `lib/voice/open_space.dart` (`OpenWorld`, `OpenSpace`, `OpenSpaces`), the drawing `lib/ui/open_space_view.dart`, the chat's bubbles `lib/ui/open_space_chat.dart`.
+An [open space](https://uplinkmessenger.com/docs/open-spaces/) is an ordinary call (`VoiceSession`, joined as above) with a floor on top. The floor is the app's alone: the relay passes its messages as it passes the call's offers, sealed, and knows nothing of places or groups. The model is `lib/voice/open_space.dart` (`OpenWorld`, `OpenSpace`, `OpenSpaces`), the drawing `lib/ui/spaces/open_space_view.dart`, the chat's bubbles `lib/ui/spaces/open_space_chat.dart`.
 
 1. **The kind**
 
    A space's kind travels as `k` wherever the space goes (its JSON, its link, the circle's manifest); an open space's is `open` (`SpaceKind.open`, `lib/voice/voice.dart`). `SpaceKind.of` reads a kind it doesn't know as `voice`, so a build from before open spaces sees one on its own as a plain call where everyone is heard whole, and in a circle as a chat.
 2. **The floor appears**
 
-   `Voice.join` (`lib/voice/channels.dart`) calls `OpenSpaces.follow` before the relay has answered, so the floor (an `OpenSpace` over the session) is there from the first frame. Every surface that draws a call asks `OpenSpaces.isCall(session)`, which looks only at the space's kind, and draws `OpenSpaceFloor` in place of the call's people: the phone's page and the computer's pane in `lib/ui/hangout_screen.dart`, the stage beside the list, and `inlineSpaceCall` in `lib/ui/space_designs`, which draws no call page for it. Should a frame come before the floor is made, `OpenSpaceFloor` says the call is coming in rather than draw anything like another kind of call.
+   `Voice.join` (`lib/voice/channels.dart`) calls `OpenSpaces.follow` before the relay has answered, so the floor (an `OpenSpace` over the session) is there from the first frame. Every surface that draws a call asks `OpenSpaces.isCall(session)`, which looks only at the space's kind, and draws `OpenSpaceFloor` in place of the call's people: the phone's page and the computer's pane in `lib/ui/calls/hangout_screen.dart`, the stage beside the list, and `inlineSpaceCall` in `lib/ui/space_designs`, which draws no call page for it. Should a frame come before the floor is made, `OpenSpaceFloor` says the call is coming in rather than draw anything like another kind of call.
 3. **Where each person stands**
 
    A place is an `os` message, `{t: 'os', x, y, d, w}`: where on the 2400 by 1600 floor, which way they face in degrees, and `w: 1` while walking. `VoiceSession.sayPlace` seals it with the space's key and says it in the call's room on the hub, as the call's offers go. It is said on coming in, whenever someone new joins the call, at most every 100 ms while walking, once on stopping, and every 3 seconds while standing still (`OpenSpace.beatEvery`), for whoever missed it. `VoiceSession` hands `os` and `osg` to `onPlace`; an older build's switch has no case for them and drops them. Someone who never says a place (an older build, a browser guest, the Discord bridge) stands at `OpenWorld.middle`. Each device draws the others eased towards where they last said.
@@ -170,7 +170,7 @@ The figure is built for what comes next: the view draws each person through one 
 
 ## Signing in a new device by a scanned code
 
-A phone already signed in hands the account's recovery words to a new device (`lib/account/handover.dart`; the screens are `lib/ui/handover_screens.dart`). The relay needs nothing new: the two meet in an ordinary room.
+A phone already signed in hands the account's recovery words to a new device (`lib/account/handover.dart`; the screens are `lib/ui/account/handover_screens.dart`). The relay needs nothing new: the two meet in an ordinary room.
 
 1. **The new device shows a code**
 

@@ -100,7 +100,7 @@ Everything between two Uplink apps (a friend's message, a call's setup, a space'
 | Checking the relay | `lib/net/ledger.dart`, `name_watch.dart` | What the relay says, compared with what friends' devices say. [Below](https://uplinkmessenger.com/docs/developer/architecture/#check). |
 | The app's hold on it all | `lib/net/net.dart` | `Net`: starts the routes, knows who can be reached, and is what the rest of the app sends through. |
 
-The routes are tried in the person's order ([Settings › Routes](https://uplinkmessenger.com/docs/routes/), drawn by `lib/ui/network.dart`); where they have chosen none it is the hub, the direct route, the local network, then SMS (`Switchboard.order`). One is passed over when it is off, down, can't reach that person, can't hold the packet, or costs money and the message isn't one allowed to. Three routes are written: the hub, the direct route and SMS. The order names a local-network route (`lan`) that has no carrier yet.
+The routes are tried in the person's order ([Settings › Routes](https://uplinkmessenger.com/docs/routes/), drawn by `lib/ui/network/network.dart`); where they have chosen none it is the hub, the direct route, the local network, then SMS (`Switchboard.order`). One is passed over when it is off, down, can't reach that person, can't hold the packet, or costs money and the message isn't one allowed to. Three routes are written: the hub, the direct route and SMS. The order names a local-network route (`lan`) that has no carrier yet.
 
 ## Forward secrecy
 
@@ -136,7 +136,7 @@ The relay is trusted with little, and two parts check what is left.
 - **The name watch** (`NameWatch`, `lib/net/name_watch.dart`). A friend added by username was found by asking the relay who holds the name. The app asks the same again about once a day for each such friend, and of its own name as it signs in. An answer that is a different key is shown on that friend, and the friend is told. An add-me link (`lib/friends/add_link.dart`) carries the start of the key after `#`, and `Buddies.add` refuses an answer that doesn't match. The lookups share one budget (`lib/me/lookup_budget.dart`).
 - **The ledger** (`Ledger`, `lib/net/ledger.dart`). The switchboard tells it what was sent to each friend, by which route and what the route said, and what came (`SendLog`). It keeps names and times for seven days, never a message's words, in a folder no backup takes (`lib/net/kept_files.dart`). When a direct stream to a friend's device opens, the two compare (envelope kind `ldg`): what never arrived is sent again straight, and what the relay said of it is put down. It compares only over direct links, so it runs where the direct route does.
 
-Settings › Routes shows what both found (`relayCheckSection`, `lib/ui/network.dart`).
+Settings › Routes shows what both found (`relayCheckSection`, `lib/ui/network/network.dart`).
 
 ## Friends on another relay
 
@@ -165,9 +165,9 @@ A **space** (in the code, a hangout or voice channel) is 32 random bytes, its se
 - `lib/voice/hangout.dart` (`HangoutRoom`): a space's chat. History is passed between members; the hub only holds packets for whoever is away.
 - `lib/voice/rtc.dart`: the call itself, WebRTC from each member to each other. Offers, answers and candidates are sealed with the space's key and said in its room; sound and picture never go through the relay's hub.
 - **A way through when two devices can't reach each other.** A connection looks for a path with public STUN servers, and with a TURN server where the relay has one: the hub hands whoever joins a room a short-lived username and password for it (`relay/lib/turn.dart`, `HubCarrier.callRelay`, `RtcMedia.iceServers`). Where one was handed out, a connection starts through it alone and falls back to trying every path (`FallbackMedia`, `lib/voice/voice.dart`). The TURN server passes WebRTC's own encrypted packets and can't hear the call.
-- `lib/voice/open_space.dart`: an [open space](https://uplinkmessenger.com/docs/open-spaces/), a call with a floor on top. Places and groups are said in the call's room, sealed like its offers, and how far apart two people stand becomes a gain on each one's sound (`PlacedMedia`); the floor is drawn by `lib/ui/open_space_view.dart`. Followed step by step in [How the parts work together](https://uplinkmessenger.com/docs/developer/flows/#open-space).
+- `lib/voice/open_space.dart`: an [open space](https://uplinkmessenger.com/docs/open-spaces/), a call with a floor on top. Places and groups are said in the call's room, sealed like its offers, and how far apart two people stand becomes a gain on each one's sound (`PlacedMedia`); the floor is drawn by `lib/ui/spaces/open_space_view.dart`. Followed step by step in [How the parts work together](https://uplinkmessenger.com/docs/developer/flows/#open-space).
 - `lib/voice/friend_calls.dart` (`FriendCalls`): ringing one friend, with no space made. The call's seed is made from the two friends' names, so only they can work it out; ringing, declining and cancelling are sealed `voice` envelopes sent by the routes. On Android the ringing is `IncomingCall.kt`.
-- In a call: the auto leveler (`lib/voice/leveler.dart`), the soundboard (`lib/voice/soundboard.dart`: only a sound's id is said in the room, each device plays its own copy), the live voice changer (`lib/voice/live_changer.dart`, an effect in `native/voicefx`), and on a computer screen sharing (`lib/ui/screen_share.dart`). Each of the first three is switched by a plugin of the same name in `lib/plugins`.
+- In a call: the auto leveler (`lib/voice/leveler.dart`), the soundboard (`lib/voice/soundboard.dart`: only a sound's id is said in the room, each device plays its own copy), the live voice changer (`lib/voice/live_changer.dart`, an effect in `native/voicefx`), and on a computer screen sharing (`lib/ui/calls/screen_share.dart`). Each of the first three is switched by a plugin of the same name in `lib/plugins`.
 - Spotify in a circle's call (`lib/voice/spotify.dart`): the queue is held by the DJ's device (`spotify_queue.dart`, `spotify_deck.dart`) and said in the call's room as `mu`; the music goes to each listener over a connection of its own (`spotify_link.dart`). On a Mac (`macos/Runner/Spotify.swift`, `SpotifySound.swift`, `MusicLink.swift`) it is AppleScript, a Core Audio tap on Spotify's processes, and a second WebRTC factory whose sound device is that sound; on Windows (`windows/runner/spotify.cpp`, `spotify_sound.cpp`) it is Windows' media controls, WASAPI's loopback of Spotify's process tree, and a track of flutter_webrtc's own. `tool/spotify/check.sh` listens to the Mac's link without a sound.
 - Recordings: `lib/voice/recorder.dart` writes one MP4 with a track for each person, `recording_playback.dart` opens one again in the mixer, and on Windows `mp4_merge.dart` joins the one-track files `windows/runner/call_recorder.cpp` makes.
 - `lib/voice/roles.dart`: a space's roles, as a numbered list signed by its owner.
@@ -218,7 +218,7 @@ The Marketplace (`lib/market`, and `relay/lib/market.dart` on the server) lists 
 | Files | `files.dart`, `files_roster.dart` | Files spaces' sealed pieces and their log. |
 | Marketplace | `market.dart`, `market_pack.dart`, `market_store.dart` | Plugins' submissions, review and listing, and reports of a person or a message (`POST /market/abuse`; the app's half is `lib/safety/abuse_report.dart`). |
 | Calls' fallback | `turn.dart` | Makes the short-lived TURN username and password the hub hands out with a room, from a secret shared with a TURN server (coturn) its keeper runs. Without the secret, calls are direct only. |
-| The app in a browser | `web_app.dart` | Serves the folder `tool/build-web.mjs` built as plain files under `/app/`, with the page's security headers, where the relay is started with `--web`. [Below](https://uplinkmessenger.com/docs/developer/architecture/#web). |
+| The app in a browser | `web_app.dart` | Serves the folder `tool/build/build-web.mjs` built as plain files under `/app/`, with the page's security headers, where the relay is started with `--web`. [Below](https://uplinkmessenger.com/docs/developer/architecture/#web). |
 | Pushes, feedback, bounties | `pushes.dart`, `feedback.dart`, `bounty.dart` | A "New message" push to an iPhone something is held for; feedback sent from the app; souls granted for a tester's fixed bug by a signed `POST /bounty`. Souls one person sends another by a signed `POST /souls/send` are `souls_send.dart`; the counts and receipts are in `handles.dart`. None does anything without its variables. |
 | Keeping | `kept_log.dart` | A keyed store on disk as a log of changes, appended as they happen and written whole again now and then in an isolate. |
 | Arithmetic | `p256.dart`, `secp256k1.dart`, `sha256.dart`, `sha1.dart`, `keccak.dart` | Signature checking and hashes, written out so the relay depends on nothing. |
@@ -251,13 +251,13 @@ Not in a browser, as its own About says (`notInBrowserYet`, `lib/web/settings.da
 
 ## Screens
 
-- `lib/ui/shell.dart` (`AppShell`) is the frame: the list and what is open beside it, side by side where the window is wide.
-- `lib/ui/conversations.dart` is the list, `lib/ui/thread.dart` a conversation, `lib/ui/hangout_screen.dart` a space, `lib/ui/voice_screen.dart` a call.
-- `lib/ui/settings.dart` and `settings_panes.dart` are Settings, built from the rows in `lib/kit`. `lib/ui/network.dart` is Settings › Routes: each route, the relay in use, Direct, and what checking the relay found.
+- `lib/ui/shell/shell.dart` (`AppShell`) is the frame: the list and what is open beside it, side by side where the window is wide.
+- `lib/ui/chat/conversations.dart` is the list, `lib/ui/chat/thread.dart` a conversation, `lib/ui/calls/hangout_screen.dart` a space, `lib/ui/calls/voice_screen.dart` a call.
+- `lib/ui/settings/settings.dart` and `settings_panes.dart` are Settings, built from the rows in `lib/kit`. `lib/ui/network/network.dart` is Settings › Routes: each route, the relay in use, Direct, and what checking the relay found.
 - `lib/desktop/ui` is what only a computer has: the set-up wizard, the title bar, the update bar. A computer's own voice messages are `lib/desktop/desk_voice.dart` and `desk_player.dart`.
 - `lib/art` holds the icons, `lib/looks.dart` the looks, `lib/custom_theme.dart` a look of the person's own, and `lib/effects.dart`, `stickers.dart` and `reactions.dart` what texts can wear.
 - What a message's words can do: formatting markers drawn as bold, code, quotes and spoilers (`lib/message_format.dart`), and emoji by shortcode as they are typed (`lib/emoji/emoji_shortcodes.dart`).
-- What a conversation can do: be snoozed until a time (`lib/snooze.dart`), be exported as a Markdown file (`lib/export_chat.dart`), and have a person or a message in it reported (`lib/safety/abuse_report.dart`, `lib/ui/report_sheet.dart`).
+- What a conversation can do: be snoozed until a time (`lib/snooze.dart`), be exported as a Markdown file (`lib/export_chat.dart`), and have a person or a message in it reported (`lib/safety/abuse_report.dart`, `lib/ui/chat/report_sheet.dart`).
 
 ## The app's own API
 

@@ -115,7 +115,7 @@ export const sections = [
     title: 'Privacy and settings',
     pages: [
       { slug: 'privacy', icon: 'eye', title: 'Privacy and safety', summary: 'What is sealed, what the server sees, blocking, reporting, and signing out.' },
-      // Settings › Security › Encryption method (lib/ui/post_quantum.dart, docs/POST_QUANTUM.md; Matt, 2026-12-05).
+      // Settings › Security › Encryption method (lib/ui/account/post_quantum.dart, docs/POST_QUANTUM.md; Matt, 2026-12-05).
       { slug: 'post-quantum', icon: 'square-radical', title: 'Post-quantum encryption', summary: 'On by default: messages sealed so a quantum computer can\'t open what is recorded today, and what it costs.' },
       { slug: 'app-lock', icon: 'lock-keyhole', title: 'Lock the app', summary: 'A PIN, and your fingerprint or face, before anyone sees your messages.' },
       { slug: 'start-over', icon: 'rotate-ccw-clock', title: 'Start over with new keys', summary: 'If a device of yours was copied: new recovery words and keys, with your friends, circles and files brought along.' },

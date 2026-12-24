@@ -203,7 +203,7 @@ It is iroh's relay server, `iroh-relay`. It is not the Uplink relay, and the two
 
 1. **Build it**
 
-   `tool/build-link.sh host` on the server itself (Rust 1.91 or later) gives `build/link/host/iroh-relay`. Nothing prebuilt is fetched.
+   `tool/build/build-link.sh host` on the server itself (Rust 1.91 or later) gives `build/link/host/iroh-relay`. Nothing prebuilt is fetched.
 2. **Its settings**
 
    Copy `relay/deploy/link-helper.toml.example` to `/etc/ghost-link/config.toml` and put your relay's name in it. As written the helper shares a machine with the web server that has ports 80 and 443, so it takes a port of its own and apps reach it at `https://relay.example.com:7843`. Copy the settings' names, don't retype them: the server passes over one it doesn't know without a word.

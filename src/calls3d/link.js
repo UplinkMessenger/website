@@ -1,7 +1,7 @@
 // Pairing a computer with the phone, as the computer section's picture tells it (./pair.js draws it): what is on
 // each of the two screens when, when a page's pieces lift off its glass and come home, where the two stand, and
 // what the label over them says. Each page is the app's own (apps/website/public/index.html has them, from lib/desktop/ui/wizard.dart
-// and lib/ui/computers.dart), and they come in the order the app has them:
+// and lib/ui/account/computers.dart), and they come in the order the app has them:
 //
 //   the computer shows its code, and the code lifts off the glass          the phone is at "Pair a computer"
 //   "Scan the code" is pressed: the camera opens, finds the code, reads it

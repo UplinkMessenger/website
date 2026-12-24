@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Uplink",
-    "description": "The app's API and the relay server's HTTP routes. Made by tool/build-docs.mjs from the app's own method registry and apps/website/docs/api/relay-routes.mjs; the reference is at https://uplinkmessenger.com/docs/developer/api/. The hub and pairing channels are WebSockets and are documented at https://uplinkmessenger.com/docs/developer/hub/.",
+    "description": "The app's API and the relay server's HTTP routes. Made by tool/build-docs.mjs from the app's own method registry and website/docs/api/relay-routes.mjs; the reference is at https://uplinkmessenger.com/docs/developer/api/. The hub and pairing channels are WebSockets and are documented at https://uplinkmessenger.com/docs/developer/hub/.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

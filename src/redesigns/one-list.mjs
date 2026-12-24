@@ -28,10 +28,11 @@ const face=who=>typeof who==='number'
   : `<b>${who}</b>`;
 
 const card=([app,mark,who,name,text,time,unread],i)=>`
-      <div class="ol-card" data-net="${mark}" style="--i:${i}"><div class="ol-bar"><span class="ol-tile">${net(mark)}</span><span>${app}</span><i>${unread}</i></div>
+      <div class="ol-card" data-net="${mark}" style="--i:${i}"><div class="ol-float"><div class="ol-shell"></div>
+        <div class="ol-bar"><span class="ol-tile">${net(mark)}</span><span>${app}</span><i>${unread}</i></div>
         <div class="ol-row"><span class="ol-face">${face(who)}<span class="ol-badge">${net(mark)}</span></span>
           <span class="ol-text"><span><strong>${name}</strong><time>${time}</time></span><span><span>${text}</span><i></i></span></span></div>
-        <div class="ol-reply"><span>Reply</span></div></div>`;
+        <div class="ol-reply">Reply</div></div></div>`;
 
 const rail=`<div class="ol-rail">
           <span class="ol-logo"><img src="/art/uplink-logo.webp" width="1200" height="918" loading="lazy" alt=""><i>${apps.length-1}</i></span>

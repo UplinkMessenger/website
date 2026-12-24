@@ -4,6 +4,7 @@ const root=document.querySelector('[data-one-list]');
 const stage=root.querySelector('.ol-stage');
 const sides=[...root.querySelectorAll('[data-show]')];
 const pause=root.querySelector('.ol-pause');
+const floats=[...root.querySelectorAll('.ol-float')];
 const still=matchMedia('(prefers-reduced-motion:reduce)');
 let timer,seen=false,paused=false,picked=false;
 
@@ -12,7 +13,10 @@ const shown=()=>root.dataset.state;
 const playing=()=>!paused&&!(picked&&shown()==='list');
 
 function show(state){
+  // Each window comes to rest from wherever it was floating.
+  const from=state==='list'&&!still.matches?floats.map(item=>getComputedStyle(item).translate):[];
   root.dataset.state=state;
+  floats.forEach((item,i)=>from[i]&&from[i]!=='none'&&item.animate?.([{translate:from[i]},{translate:'0px'}],{duration:850,easing:'cubic-bezier(.22,1,.36,1)'}));
   for(const side of sides)side.setAttribute('aria-pressed',String(side.dataset.show===state));
   sync();
 }

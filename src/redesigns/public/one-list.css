@@ -1,6 +1,5 @@
 /* Eight app windows fall into one Uplink list. The section sits in the same
    night as the app tour above it and the features below, in either theme. */
-@property --bob {syntax:'<length>';inherits:true;initial-value:0px}
 .ol {
   --cyan:#a1edff;--quiet:#b4c4ee;--line:#cae6ff59;--ease:cubic-bezier(.22,1,.36,1);
   position:relative;isolation:isolate;z-index:1;overflow:clip;color:#f8fbff;font-family:var(--u-body);
@@ -149,18 +148,28 @@
 .ol [data-net=telegram] :is(.ol-badge,.ol-tile) {padding:0;background:white;color:var(--mark)}
 [data-net=texts] .ol-badge {visibility:hidden}
 
-/* One element is both a row in the list and a window in the pile. */
+/* One element is both a row in the list and a window in the pile. Its size never
+   changes. The parts only move, scale and fade, so no frame needs a new layout. */
 .ol-card {
-  position:absolute;left:0;top:0;overflow:hidden;box-sizing:border-box;
-  width:calc(var(--list) - 16px);height:51px;border:1px solid transparent;border-radius:14px;
-  transform:translate(calc(var(--rail) + 9px),calc(172px + var(--i) * 53px));
+  --row:calc(var(--list) - 16px);--wide:clamp(238px,34.4cqi,380px);--tall:152px;--bar:40px;--drop:45px;--squash:.336;
+  position:absolute;left:0;top:0;z-index:calc(var(--i) + 1);box-sizing:border-box;width:var(--row);height:51px;
+  transform-origin:calc(var(--wide) / 2) calc(var(--tall) / 2);
+  transform:translate(calc(var(--rail) + 9px),calc(172px + var(--i) * 53px)) rotate(0deg);
 }
-.ol-window+.ol-card {background-color:var(--selection)}
-.ol-bar,.ol-reply {height:0;opacity:0;overflow:hidden}
-.ol-bar {display:flex;align-items:center;gap:9px;padding:0 13px;box-sizing:border-box;background:var(--rail-paper);font-size:14px;font-weight:600}
+.ol-shell {
+  position:absolute;left:0;top:0;box-sizing:border-box;width:var(--wide);height:var(--tall);border:1px solid #c4ddff52;border-radius:20px;
+  background:var(--paper);box-shadow:0 18px 36px -10px #01051ee0;opacity:0;transform-origin:0 0;
+  transform:scale(.86,var(--squash));transform:scale(tan(atan2(var(--row),var(--wide))),var(--squash));
+}
+.ol-window+.ol-card .ol-row::before {content:"";position:absolute;inset:-1px;z-index:-1;border-radius:14px;background:var(--selection)}
+.ol-bar,.ol-reply {position:absolute;left:1px;box-sizing:border-box;opacity:0}
+.ol-bar {
+  top:1px;display:flex;align-items:center;gap:9px;width:calc(var(--wide) - 2px);height:var(--bar);padding:0 13px;border-bottom:1px solid var(--hair);
+  border-radius:19px 19px 0 0;background:var(--rail-paper);font-size:14px;font-weight:600;transform:translateY(-8px);
+}
 .ol-bar>span+span {flex:1}
 .ol-bar i {min-width:22px;padding:3px 7px;box-sizing:border-box;border-radius:11px;background:#de3b30;color:white;font:700 12px/1.3 var(--u-body);text-align:center}
-.ol-row {display:flex;align-items:center;gap:12px;height:49px;padding:0 10px}
+.ol-row {position:absolute;inset:1px 1px auto;isolation:isolate;display:flex;align-items:center;gap:12px;height:49px;padding:0 10px}
 .ol-text {flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .ol-text>span {display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap}
 .ol-text strong {font-size:15px;font-weight:650}
@@ -170,18 +179,17 @@
 .ol-text i {flex:none;width:8px;height:8px;border-radius:50%;background:var(--unread)}
 .ol-window+.ol-card .ol-text>span+span>span {color:#c8ced7;font-weight:400}
 .ol-window+.ol-card .ol-text i {opacity:0}
-.ol-reply {padding:0 13px;color:var(--quiet);font-size:13px}
-.ol-reply span {display:flex;align-items:center;height:34px;box-sizing:border-box;padding:0 14px;border:1px solid var(--edge);border-radius:17px;background:var(--compose)}
+.ol-reply {
+  left:14px;top:calc(var(--tall) - 44px);width:calc(var(--wide) - 28px);height:34px;padding:0 14px;border:1px solid var(--edge);border-radius:17px;
+  background:var(--compose);color:var(--quiet);font-size:13px;line-height:32px;transform:translateY(-30px);
+}
 
 [data-state=pile] .ol-window {opacity:0}
-[data-state=pile] .ol-card.ol-card {
-  z-index:calc(var(--i) + 1);width:clamp(238px,34.4cqi,380px);height:152px;border-radius:20px;
-  background-color:var(--paper);border-color:#c4ddff52;box-shadow:0 18px 36px -10px #01051ee0;
-  transform:translate(calc(var(--x) * 1cqi),calc(var(--y) * 1px)) rotate(var(--r));
-}
-[data-state=pile] .ol-bar {height:40px;opacity:1;border-bottom:1px solid var(--hair)}
-[data-state=pile] .ol-row {height:60px;padding:0 13px}
-[data-state=pile] .ol-reply {height:50px;opacity:1}
+[data-state=pile] .ol-card {transform:translate(calc(var(--x) * 1cqi),calc(var(--y) * 1px)) rotate(var(--r))}
+[data-state=pile] :is(.ol-shell,.ol-bar,.ol-reply) {opacity:1;transform:none}
+[data-state=pile] .ol-row {transform:translate(3px,var(--drop))}
+[data-state=pile] .ol-row::before {opacity:0}
+[data-state=pile] .ol-text time {transform:translateX(calc(var(--wide) - var(--row) - 6px))}
 [data-state=pile] :is(.ol-badge,.ol-text i) {opacity:0}
 [data-state=pile] .ol-card .ol-text>span+span>span {color:#c8ced7;font-weight:400}
 .ol-card:nth-child(2) {--x:-.8;--y:28;--r:-8deg}
@@ -194,23 +202,29 @@
 .ol-card:nth-child(9) {--x:65.6;--y:386;--r:7deg}
 
 @media(prefers-reduced-motion:no-preference) {
-  /* Windows stay solid until they land. */
-  .ol {--land:.45s}
-  .ol[data-state=pile] {--land:0s}
-  .is-ready .ol-card {
-    transition:transform .85s var(--ease),width .85s var(--ease),height .85s var(--ease),border-radius .6s,
-      background-color .3s ease var(--land),border-color .3s ease var(--land),box-shadow .3s ease var(--land);
-  }
-  .is-ready :is(.ol-bar,.ol-reply,.ol-row) {transition:height .75s var(--ease),padding .75s var(--ease),opacity .45s}
+  .is-ready :is(.ol-card,.ol-row,.ol-text time) {transition:transform .85s var(--ease),opacity .45s}
   .is-ready :is(.ol-window,.ol-badge,.ol-text i) {transition:opacity .45s}
-  .is-ready .ol-stage {transition:--bob .85s}
-  [data-state=pile] .ol-stage {--bob:7px}
-  .ol-card {animation:ol-bob 6s ease-in-out infinite alternate paused;animation-delay:calc(var(--i) * -1.7s)}
-  .ol-card:nth-child(3n) {animation-duration:7.4s}
-  .ol-card:nth-child(4n) {animation-duration:8.6s}
-  .is-floating .ol-card {animation-play-state:running}
+  .is-ready .ol-row::before {transition:opacity .3s ease .4s}
+  .is-ready[data-state=pile] .ol-row::before {transition:opacity .15s}
+  .ol-card,.ol-row,.ol-shell {will-change:transform}
+  /* A window stays solid until it lands. Its bar and reply box go first, out of the row's way. */
+  .is-ready .ol-shell {transition:transform .85s var(--ease),opacity .3s ease .4s}
+  .is-ready :is(.ol-bar,.ol-reply) {transition:transform .3s ease-out,opacity .16s ease-out}
+  .is-ready[data-state=pile] .ol-shell {transition:transform .85s var(--ease),opacity .08s}
+  .is-ready[data-state=pile] :is(.ol-bar,.ol-reply) {transition:transform .5s var(--ease) .18s,opacity .3s ease .18s}
+  /* The float starts from rest once a window has settled. one-list.js brings it back to rest. */
+  [data-state=pile] .ol-float {animation:ol-bob 12s linear .85s infinite paused}
+  [data-state=pile] .ol-card:nth-child(3n) .ol-float {animation-duration:14.8s}
+  [data-state=pile] .ol-card:nth-child(4n) .ol-float {animation-duration:17.2s}
+  .is-floating .ol-card.ol-card .ol-float {animation-play-state:running}
 }
-@keyframes ol-bob {from{translate:0 calc(var(--bob) * -1)}to{translate:0 var(--bob)}}
+.ol-card {--bob:7px}
+.ol-card:nth-child(odd) {--bob:-7px}
+@keyframes ol-bob {
+  0%,100% {translate:0;animation-timing-function:cubic-bezier(.36,.58,.64,1)}
+  25% {translate:0 var(--bob);animation-timing-function:cubic-bezier(.36,0,.64,1)}
+  75% {translate:0 calc(var(--bob) * -1);animation-timing-function:cubic-bezier(.36,0,.64,.42)}
+}
 @media(prefers-reduced-motion:reduce) {.ol .ol-pause {display:none}}
 
 @media(max-width:1080px) {
@@ -223,15 +237,16 @@
   .ol-stage {--rail:0px;--list:calc(100cqi - 4px);width:min(92%,390px)}
   .ol-rail,.ol-chat,.ol-search kbd {display:none}
   .ol-list {box-sizing:border-box;width:100%;border:0}
-  .ol-card {width:calc(100cqi - 20px);transform:translate(10px,calc(172px + var(--i) * 53px))}
-  .ol-window+.ol-card {background-color:transparent;border-color:transparent}
+  .ol-card {--row:calc(100cqi - 20px);--wide:64cqi;--tall:138px;--bar:36px;--drop:39px;--squash:.37;--bob:4px;transform:translate(10px,calc(172px + var(--i) * 53px)) rotate(0deg)}
+  .ol-card:nth-child(odd) {--bob:-4px}
+  .ol-window+.ol-card .ol-row::before {content:none}
   [data-state=list] .ol-window+.ol-card .ol-text>span+span>span {color:inherit;font-weight:600}
   [data-state=list] .ol-window+.ol-card .ol-text i {opacity:1}
-  [data-state=pile] .ol-stage {--bob:4px}
-  [data-state=pile] .ol-card.ol-card {width:64cqi;height:138px}
-  [data-state=pile] .ol-bar {height:36px}
-  [data-state=pile] .ol-row {height:54px}
-  [data-state=pile] .ol-text time {display:none}
+  /* The windows here are narrower than the rows, so the times wait for the wider row. */
+  [data-state=pile] .ol-text>span+span>span {max-width:calc(var(--wide) - 75px)}
+  [data-state=pile] .ol-text time {opacity:0;transform:none}
+  .is-ready .ol-text :is(time,i) {transition:opacity .3s ease .4s}
+  .is-ready[data-state=pile] .ol-text :is(time,i) {transition:opacity .12s}
   .ol-card:nth-child(2) {--x:0;--y:6;--r:-5deg}
   .ol-card:nth-child(3) {--x:36;--y:34;--r:4deg}
   .ol-card:nth-child(4) {--x:-1.2;--y:124;--r:3deg}

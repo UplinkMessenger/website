@@ -294,6 +294,11 @@ test('eight apps become one list between the tour and the features',()=>{
   assert.match(section,/href="\/inbox\/#network-support"/);
   assert.match(support,/id="network-support"/);
   for(const file of ['one-list.css','one-list.js'])assert.equal(count(home,'"/design/'+file+'"'),1);
+  // Anything else here would lay the page out again on every frame of the switch.
+  const css=readFileSync(new URL('./public/one-list.css',import.meta.url),'utf8').split('/* One element is both')[1];
+  const moved=[...css.matchAll(/transition:([^;}]+)/g)].flatMap(([,value])=>value.replace(/\([^)]*\)/g,'').split(',').map(part=>part.trim().split(' ')[0]));
+  assert.ok(moved.length);
+  assert.deepEqual([...new Set(moved)].sort(),['opacity','transform']);
 });
 
 test('all generated visitor names meet public room name rules',()=>{

@@ -6,8 +6,9 @@
    tokens below are those, with `vw` read as --gm-vw (412, the phone the screenshots were taken on; 750 on a
    computer): a mock is drawn at the phone's own size in CSS pixels on a .gm-stage and scaled to its box by
    mock.js, so every length here is the app's length. Icons are the app's (apps/website/public/mock/icons.svg, made by
-   tool/mock-icons.mjs from lib/art). Dark is the default; html[data-theme="light"] (the site's switch) or
-   .gm-light on a mock turns it light, .gm-dark keeps one dark. */
+   tool/mock-icons.mjs from lib/art). The colours are the app's Orbit theme, its own dark look (app.css
+   [data-theme-preset='orbit']), whichever theme the site is in. test/mock_orbit_test.mjs compares the two.
+   .gm-light on a mock turns it light. */
 
 @font-face {
   font-family: 'GM Inter';
@@ -44,25 +45,37 @@
   --font: 'GM Inter', 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
 
-  /* --- the dark page (ink.css [data-theme='dark']) ------------------------------------------------------------ */
-  --g1: oklch(0.11 0 0);
-  --g2: oklch(0.14 0 0);
-  --g3: oklch(0.17 0 0);
-  --g4: oklch(0.205 0 0);
-  --g5: oklch(0.24 0 0);
-  --g6: oklch(0.28 0 0);
-  --g7: oklch(0.34 0 0);
-  --g8: oklch(0.44 0 0);
-  --g9: oklch(0.6 0 0);
-  --g10: oklch(0.69 0 0);
-  --g11: oklch(0.8 0 0);
-  --g12: oklch(0.965 0 0);
-  --bubble-mine: #ffffff;
-  --on-bubble-mine: #16181d;
+  /* --- the Orbit theme (app.css [data-theme-preset='orbit']) --------------------------------------------------- */
+  --g1: #121418;
+  --g2: #171A1F;
+  --g3: #1F232A;
+  --g4: #262B33;
+  --g5: #303640;
+  --g6: #545C68;
+  --g7: #7F8998;
+  --g8: #959FAE;
+  --g9: #AFB7C2;
+  --g10: #BEC6D1;
+  --g11: #D5DBE3;
+  --g12: #F3F5F8;
+  --primary: #F0F6FF;
+  --hairline: color-mix(in srgb, var(--primary) 3.5%, transparent);
+  --control-rule: color-mix(in srgb, var(--primary) 7%, transparent);
+  --bubble-mine: #33465F;
+  --on-bubble-mine: #FFFFFF;
+  --bubble-theirs: #232931;
   --rim-mine: transparent;
-  --rim-theirs: var(--rule);
-  --online-wash: oklch(0.27 0.06 150);
-  --online-ink: #4cd571;
+  --rim-theirs: transparent;
+  --selection: #242F3D;
+  --selection-stroke: #9ABCE5;
+  --compose: #1D2128;
+  --aside: #101216;
+  --count: #C0D5F0;
+  --unread: #9ABCE5;
+  --online: #7DD3B0;
+  --online-ink: #7DD3B0;
+  --online-wash: color-mix(in srgb, #7DD3B0 16%, var(--g1));
+  --talk: #2FB35A; /* the call's live microphone (voice_pane.dart), in every theme */
   color-scheme: dark;
 
   /* --- what the app names them (ink.css, app.css :root) ------------------------------------------------------- */
@@ -70,21 +83,18 @@
   --paper-2: var(--g3);
   --paper-3: var(--g5);
   --hover: color-mix(in oklch, var(--paper-2), var(--paper-3) 55%);
-  --rule: var(--g4);
-  --border: var(--g6);
+  --rule: var(--hairline);
+  --border: var(--control-rule);
   --ink: var(--g12);
   --ink-2: var(--g11);
   --ink-3: var(--g9);
   --ink-4: var(--g7);
-  --accent: var(--ink);
-  --on-accent: var(--paper);
+  --accent: var(--primary);
+  --on-accent: var(--g1);
   --danger: #dd3a30;
-  --unread: #4f5bd5;
-  --chosen: #4f5bd5;
-  --online: #2fb35a;
+  --chosen: var(--primary);
   --warn: #c27c00;
   --pinned: #d38b00;
-  --bubble-theirs: var(--paper-3);
 
   position: relative;
   font-family: var(--font);
@@ -98,8 +108,7 @@
   letter-spacing: 0;
 }
 
-/* The light page (ink.css :root): the site's switch, or one mock made light. */
-html[data-theme='light'] .gm:not(.gm-dark),
+/* The light page (ink.css :root), for a mock made light. */
 .gm.gm-light {
   --g1: oklch(0.995 0 0);
   --g2: oklch(0.975 0 0);
@@ -113,12 +122,30 @@ html[data-theme='light'] .gm:not(.gm-dark),
   --g10: oklch(0.47 0 0);
   --g11: oklch(0.36 0 0);
   --g12: oklch(0.16 0 0);
+  --rule: var(--g4);
+  --border: var(--g6);
+  --accent: var(--ink);
+  --on-accent: var(--paper);
+  --unread: #4f5bd5;
+  --chosen: #4f5bd5;
+  --online: #2fb35a;
+  --selection: var(--paper-3);
+  --compose: var(--paper-2);
+  --bubble-mine: #ffffff;
+  --on-bubble-mine: #16181d;
   --bubble-theirs: var(--paper-2);
   --rim-mine: var(--rule);
   --online-wash: oklch(0.93 0.04 150);
   --online-ink: #2a9d4b;
   color-scheme: light;
 }
+
+/* The app's list beside a chat, and the rail beside that (app.css .app-side and .app-rail). */
+.gm-side {
+  --paper: #0D0F12; --paper-2: #1A1E24; --paper-3: #242F3D;
+  --ink: #F3F5F8; --ink-2: #C8CED7; --ink-3: #AAB2BF; --ink-4: #8A96A6;
+}
+.gm-rail { --paper: #08090B; --paper-2: #171A1F; --paper-3: #252B34; }
 
 .gm *, .gm *::before, .gm *::after { box-sizing: border-box; }
 .gm :where(p, h1, h2, h3, h4, ul, ol, figure) { margin: 0; padding: 0; }
@@ -145,24 +172,24 @@ html[data-theme='light'] .gm:not(.gm-dark),
 .gm [data-hue='rose']     { --hue: #ff7aa8; }
 .gm [data-hue='magenta']  { --hue: #f07ae0; }
 .gm [data-hue='slate']    { --hue: #8fa3bf; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='blue'], .gm.gm-light [data-hue='blue'] { --hue: #0a6fe0; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='purple'], .gm.gm-light [data-hue='purple'] { --hue: #9a45c9; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='red'], .gm.gm-light [data-hue='red'] { --hue: #dd3a30; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='graphite'], .gm.gm-light [data-hue='graphite'] { --hue: #5f6368; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='coral'], .gm.gm-light [data-hue='coral'] { --hue: #c8643f; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='green'], .gm.gm-light [data-hue='green'] { --hue: #2a9d4b; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='yellow'], .gm.gm-light [data-hue='yellow'] { --hue: #b58400; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='grey'], .gm.gm-light [data-hue='grey'] { --hue: #7c7c82; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='brown'], .gm.gm-light [data-hue='brown'] { --hue: #93724e; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='mint'], .gm.gm-light [data-hue='mint'] { --hue: #1f9e8f; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='amber'], .gm.gm-light [data-hue='amber'] { --hue: #c27c00; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='indigo'], .gm.gm-light [data-hue='indigo'] { --hue: #4f5bd5; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='orange'], .gm.gm-light [data-hue='orange'] { --hue: #d9600d; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='cyan'], .gm.gm-light [data-hue='cyan'] { --hue: #0a86a8; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='lime'], .gm.gm-light [data-hue='lime'] { --hue: #5a8a00; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='rose'], .gm.gm-light [data-hue='rose'] { --hue: #d6336c; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='magenta'], .gm.gm-light [data-hue='magenta'] { --hue: #b5279f; }
-html[data-theme='light'] .gm:not(.gm-dark) [data-hue='slate'], .gm.gm-light [data-hue='slate'] { --hue: #4a5a70; }
+.gm.gm-light [data-hue='blue'] { --hue: #0a6fe0; }
+.gm.gm-light [data-hue='purple'] { --hue: #9a45c9; }
+.gm.gm-light [data-hue='red'] { --hue: #dd3a30; }
+.gm.gm-light [data-hue='graphite'] { --hue: #5f6368; }
+.gm.gm-light [data-hue='coral'] { --hue: #c8643f; }
+.gm.gm-light [data-hue='green'] { --hue: #2a9d4b; }
+.gm.gm-light [data-hue='yellow'] { --hue: #b58400; }
+.gm.gm-light [data-hue='grey'] { --hue: #7c7c82; }
+.gm.gm-light [data-hue='brown'] { --hue: #93724e; }
+.gm.gm-light [data-hue='mint'] { --hue: #1f9e8f; }
+.gm.gm-light [data-hue='amber'] { --hue: #c27c00; }
+.gm.gm-light [data-hue='indigo'] { --hue: #4f5bd5; }
+.gm.gm-light [data-hue='orange'] { --hue: #d9600d; }
+.gm.gm-light [data-hue='cyan'] { --hue: #0a86a8; }
+.gm.gm-light [data-hue='lime'] { --hue: #5a8a00; }
+.gm.gm-light [data-hue='rose'] { --hue: #d6336c; }
+.gm.gm-light [data-hue='magenta'] { --hue: #b5279f; }
+.gm.gm-light [data-hue='slate'] { --hue: #4a5a70; }
 
 /* --- the box: a mock keeps its screenshot's size and is scaled into it ---------------------------------------- */
 /* <div class="gm gm-fit" style="--w:412;--h:892"><div class="gm-stage">…</div></div>
@@ -376,18 +403,19 @@ html[data-theme='light'] .gm:not(.gm-dark) [data-hue='slate'], .gm.gm-light [dat
 
 /* --- the conversation list ------------------------------------------------------------------------------------- */
 .gm-list { display: flex; flex-direction: column; }
-/* One conversation: a card, paper-2, 16 round; pressed paper-3; chosen, a 2px line in the ink. */
+/* One conversation: flat on the list, 16 round; pressed paper-3; chosen, Orbit's selection. In a 3D picture a row
+   lifted off the glass (.c3-lift, .h3-l) keeps a ground of its own. */
 .gm-row {
   display: block; margin: 3px var(--s2);
   border-radius: var(--r-lg);
-  background: var(--paper-2);
   border: 2px solid transparent;
   cursor: pointer;
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease), transform 160ms var(--ease);
 }@media (hover: hover) { .gm-row:hover { background: var(--hover); } }
 
 .gm-row:active, .gm-row.is-pressed { background: var(--paper-3); transform: scale(0.985); }
-.gm-row.is-selected { border-color: var(--ink); }
+.gm-row.c3-lift, .c3-lift > .gm-row, .h3-l > .gm-row { background: var(--paper-2); }
+.gm .gm-row.is-selected { background: var(--selection); }
 .gm-row__in { display: flex; align-items: center; gap: var(--s3); padding: calc(var(--s3) - 2px); }
 .gm-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .gm-row__top { display: flex; align-items: baseline; gap: 8px; }
@@ -418,7 +446,7 @@ html[data-theme='light'] .gm:not(.gm-dark) [data-hue='slate'], .gm.gm-light [dat
   border: 1px solid var(--rule);
   box-shadow: 0 6px 24px rgb(0 0 0 / 0.28);
 }
-html[data-theme='light'] .gm:not(.gm-dark) .gm-dock, .gm.gm-light .gm-dock { box-shadow: 0 6px 24px rgb(0 0 0 / 0.10); }
+.gm.gm-light .gm-dock { box-shadow: 0 6px 24px rgb(0 0 0 / 0.10); }
 .gm-dock--v { flex-direction: column; }
 .gm-dock__btn {
   position: relative;
@@ -529,7 +557,7 @@ html[data-theme='light'] .gm:not(.gm-dark) .gm-dock, .gm.gm-light .gm-dock { box
 .gm-msg--out[data-g='top'] > .gm-bubble { border-bottom-right-radius: var(--small); }
 .gm-msg--out[data-g='mid'] > .gm-bubble { border-top-right-radius: var(--small); border-bottom-right-radius: var(--small); }
 .gm-msg--out[data-g='bottom'] > .gm-bubble { border-top-right-radius: var(--small); }@media (hover: hover) { .gm-msg:hover > .gm-bubble { filter: brightness(0.97); } }
-@media (hover: hover) { html[data-theme='light'] .gm:not(.gm-dark) .gm-msg:hover > .gm-bubble, .gm.gm-light .gm-msg:hover > .gm-bubble { filter: brightness(0.985); } }
+@media (hover: hover) { .gm.gm-light .gm-msg:hover > .gm-bubble { filter: brightness(0.985); } }
 
 .gm-msg:active > .gm-bubble { transform: scale(0.98); }
 .gm-bubble a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
@@ -632,13 +660,13 @@ html[data-theme='light'] .gm:not(.gm-dark) .gm-dock, .gm.gm-light .gm-dock { box
 .gm-composer {
   display: flex; align-items: center; gap: var(--s1);
   min-height: 44px; margin: var(--s2) var(--s3); padding: 4px;
-  border-radius: 22px;
-  background: var(--paper-2);
+  border-radius: 26px;
+  background: var(--compose); box-shadow: 0 0 0 1px var(--border);
   transition: box-shadow var(--fast);
 }
 /* At a phone page's foot: above the gesture bar's room, as the screenshots have it. */
 .gm-composer--foot { margin-bottom: 25px; }
-.gm-composer:focus-within { box-shadow: 0 0 0 1px var(--border); }
+.gm-composer:focus-within { box-shadow: 0 0 0 1px var(--ink-4); }
 .gm-composer__btn {
   width: 36px; height: 36px; flex: none;
   display: grid; place-items: center; border-radius: 50%;

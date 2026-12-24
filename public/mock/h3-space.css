@@ -30,7 +30,6 @@
   /* An admin's name (lib/voice/roles.dart Role.defaultColor), which the owner's is drawn in on either page. */
   --h3s-admin: #e74c3c;
 }
-html[data-theme='light'] .gm.h3-pane[data-view='space']:not(.gm-dark),
 .gm.gm-light.h3-pane[data-view='space'] {
   --h3s-flame: #d69a1e;
 }
@@ -58,7 +57,7 @@ html[data-theme='light'] .gm.h3-pane[data-view='space']:not(.gm-dark),
 .h3s-flame { position: relative; flex: none; display: grid; place-items: center; width: 16px; height: 16px; color: var(--h3s-flame); }
 .h3s-flame > img { position: relative; width: 16px; height: 16px; }
 .h3s-flame::before { content: ''; position: absolute; left: 2.8px; top: 2.8px; width: 10.4px; height: 10.4px; border-radius: 50%; background: color-mix(in srgb, var(--h3s-flame) 55%, transparent); filter: blur(6.04px); }
-html[data-theme='light'] .gm:not(.gm-dark) .h3s-flame::before, .gm.gm-light .h3s-flame::before { content: none; }
+.gm.gm-light .h3s-flame::before { content: none; }
 
 /* --- the tabs (SectionTabs: the kit's toggle, its icons 18 across and unwashed) and the filter (FilterButton) ------ */
 .gm-seg.h3s-seg .gm-seg__tab .gm-i { width: 18px; height: 18px; }
@@ -140,7 +139,7 @@ html[data-theme='light'] .gm:not(.gm-dark) .h3s-flame::before, .gm.gm-light .h3s
 .h3s-person__name { font-size: var(--fs-md); font-weight: 600; line-height: var(--h3s-lh-md); color: var(--ink); overflow: hidden; text-overflow: ellipsis; }
 .h3s-person__name--owner { color: var(--h3s-admin); }
 .h3s-person__state { font-size: var(--fs-sm); line-height: var(--h3s-lh-sm); color: var(--ink-3); }
-.h3s-person__state--talking { font-weight: 600; color: var(--online); }
+.h3s-person__state--talking { font-weight: 600; color: var(--talk); }
 .h3s-person__state--muted { font-weight: 600; color: var(--danger); }
 .h3s-person__mic { flex: none; width: 22px; height: 22px; margin-left: 8px; }
 .h3s-people__rule { display: block; height: 1px; margin-left: 74px; background: var(--rule); }
@@ -148,7 +147,7 @@ html[data-theme='light'] .gm:not(.gm-dark) .h3s-flame::before, .gm.gm-light .h3s
 /* What someone is doing, as their row's microphone says it (_MicMark): quiet ink listening, green talking (and a
    little larger with the voice: 1.14 at this level), red muted. */
 .gm-i.h3s-mic { width: 22px; height: 22px; color: var(--ink-3); }
-.gm-i.h3s-mic--talking { width: 25.08px; height: 25.08px; color: var(--online); }
+.gm-i.h3s-mic--talking { width: 25.08px; height: 25.08px; color: var(--talk); }
 .gm-i.h3s-mic--muted { color: var(--danger); }
 
 /* The rings round whoever talks (RippleAvatar): the kit's, with no face of their own under them, and their reach
@@ -175,10 +174,10 @@ html[data-theme='light'] .gm:not(.gm-dark) .h3s-flame::before, .gm.gm-light .h3s
 /* The microphone, live: a little larger, green, and what it means under it (14 under the round: the room its rings
    have in the app). */
 .gm .h3s-ctl--mic { border-radius: 30px; }
-.h3s-ctl--mic .h3s-ctl__btn { width: 60px; height: 60px; background: var(--online); border-color: var(--online); color: #fff; }
+.h3s-ctl--mic .h3s-ctl__btn { width: 60px; height: 60px; background: var(--talk); border-color: var(--talk); color: #fff; }
 .h3s-ctl--mic .h3s-ctl__btn > .gm-i { width: 26px; height: 26px; }
 .h3s-ctl--mic:active .h3s-ctl__btn { transform: scale(0.95); }
-.h3s-ctl__title { margin-top: 14px; font-size: var(--fs-xs); font-weight: 700; line-height: var(--h3s-lh-xs); color: var(--online); }
+.h3s-ctl__title { margin-top: 14px; font-size: var(--fs-xs); font-weight: 700; line-height: var(--h3s-lh-xs); color: var(--talk); }
 .h3s-ctl__hint { font-size: var(--fs-xs); line-height: var(--h3s-lh-xs); color: var(--ink-3); }
 
 /* --- the line between the call and the chat (SpaceSplit), and the grip on it (SplitHandle, a touch screen's) -------- */

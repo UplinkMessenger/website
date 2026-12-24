@@ -147,7 +147,8 @@
 /* === 2. The mocks =============================================================================================== */
 /* The network's mark on a face's corner (lib/ui/me.dart NetworkMark as a badge, conversations.dart ConversationRow):
    a ring of the row's paper round the disc, at end -3 and bottom -3. */
-.fl .fl-badge { position: absolute; right: -3px; bottom: -3px; width: 24px; height: 24px; padding: 2px; border-radius: 50%; background: var(--paper-2); }
+.fl .fl-badge { position: absolute; right: -3px; bottom: -3px; width: 24px; height: 24px; padding: 2px; border-radius: 50%; background: var(--paper); }
+.fl .gm-row.is-selected .fl-badge { background: var(--selection); }
 .fl .fl-badge svg { display: block; width: 100%; height: 100%; padding: 21%; border-radius: 50%; background: var(--net); fill: var(--on-net); }
 .fl .fl-badge[data-net='telegram'] svg { padding: 0; background: radial-gradient(circle, #fff 58%, transparent 60%); fill: var(--net); }
 .fl .fl-badge--sm { width: 17px; height: 17px; padding: 1.5px; background: var(--paper); }
@@ -158,7 +159,7 @@
 [data-mock^='flow'] .gm-row__main { gap: 0; }
 [data-mock^='flow'] .gm-row.fl-new { animation: fl-new 900ms var(--ease) both; }
 [data-mock^='flow'] .gm-row.fl-new .gm-av { animation: fl-bump 520ms var(--ease-spring); }
-@keyframes fl-new { 0% { background-color: color-mix(in srgb, var(--wire) 42%, var(--paper-2)); box-shadow: 0 0 0 1.5px var(--wire); } 100% { box-shadow: 0 0 0 1.5px transparent; } }
+@keyframes fl-new { 0% { background-color: color-mix(in srgb, var(--wire) 42%, var(--paper)); box-shadow: 0 0 0 1.5px var(--wire); } 100% { box-shadow: 0 0 0 1.5px transparent; } }
 @keyframes fl-bump { 0% { transform: scale(.82); } 100% { transform: none; } }
 [data-mock^='flow'] .gm-row.fl-in { animation: fl-rise 420ms var(--ease) both, fl-new 900ms var(--ease) both; }
 @keyframes fl-rise { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
@@ -175,7 +176,7 @@
 /* The computer's window: the list at the left, the conversation beside it. */
 [data-mock='flow-desk'] > .gm-stage { background: var(--paper); }
 [data-mock='flow-desk'] .gm-split { position: absolute; inset: 0; }
-[data-mock='flow-desk'] .gm-split__list { width: 318px; }
+[data-mock='flow-desk'] .gm-split__list { width: 318px; background: var(--paper); color: var(--ink); }
 [data-mock='flow-desk'] .gm-split__main { --msg-max: 300px; }
 [data-mock='flow-desk'] .gm-scroll { padding-top: 6px; }
 [data-mock='flow-desk'] .gm-head { height: 56px; padding-left: 12px; }

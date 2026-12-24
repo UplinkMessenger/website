@@ -104,9 +104,11 @@
 
 /* The callouts: a tag beside a lifted layer, and a line to it (placed by the script as the phone turns). */
 .h3-tag { position: absolute; left: 0; top: 0; z-index: 3; opacity: 0; pointer-events: none; will-change: transform, opacity; }
-.h3-tag .u-tag { background: rgba(13, 13, 18, .86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: var(--u-ink); font-weight: 700; white-space: nowrap; }
+.h3-tag .u-tag { background: rgba(13, 13, 18, .86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #F3F5F8; font-weight: 700; white-space: nowrap; }
 .h3-tag .u-i { width: .95rem; height: .95rem; }
 .h3-lines { overflow: visible; pointer-events: none; z-index: 2; }
 .h3-lines line { stroke: var(--u-ink); stroke-width: 1; opacity: 0; }
 .h3-lines circle { fill: var(--u-ink); opacity: 0; }
+/* On the light page a line starts there and ends on the app's dark screen, so it takes a gray that shows on both. */
+:root[data-theme='light'] .h3-lines { --u-ink: #7F8998; }
 @media (max-width: 520px) { .h3-tag .u-tag { font-size: .78rem; } }

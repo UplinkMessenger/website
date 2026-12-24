@@ -37,7 +37,6 @@
   --h3p-band-3: #ff7aa8;
   --h3p-band-4: #ff9a4d;
 }
-html[data-theme='light'] .gm.h3-pane[data-view='plugins']:not(.gm-dark),
 .gm.gm-light.h3-pane[data-view='plugins'] {
   --h3p-light: var(--paper);
   --h3p-dark: var(--ink);

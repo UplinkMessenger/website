@@ -10,14 +10,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: UplinkMessenger/Uplink
-          ref: c596085554cf9b730e66521d85f366851ba31346
+          ref: 449bd9f1b02198388ebae6fd27c7646148b17b49
           persist-credentials: false
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          path: apps/website
+          path: website
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: node tool/build-docs.mjs --check
-      - run: node --test apps/website/test/*_test.mjs apps/website/src/redesigns/*.test.mjs
+      - run: node --test website/test/*_test.mjs website/src/redesigns/*.test.mjs

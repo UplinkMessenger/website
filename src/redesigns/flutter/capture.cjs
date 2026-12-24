@@ -1,11 +1,11 @@
-// Build the local Studio fixture with node apps/website/src/redesigns/flutter/build.mjs.
+// Build the local Studio fixture with node website/src/redesigns/flutter/build.mjs.
 // Run this separately from the site build. Requires Playwright Chromium and cwebp.
 const {chromium}=require('playwright');
 const {spawn,execFileSync}=require('node:child_process');
 const {mkdirSync,existsSync,symlinkSync,renameSync}=require('node:fs');
 const {resolve}=require('node:path');
 
-const root=resolve(__dirname,'../../../../..'), temp=resolve(root,'build/orbit-stills');
+const {uplinkDir:root}=require('../../uplink.mjs'), temp=resolve(root,'build/orbit-stills');
 const out=resolve(__dirname,'../public/inside');
 const port=process.env.TOUR_CAPTURE_PORT||'48271';
 const host='http://127.0.0.1:'+port;

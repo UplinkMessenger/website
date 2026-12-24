@@ -87,8 +87,6 @@ test('developer entry points, installation instructions and Markdown use the sam
   assert.equal(integrity, 'sha384-' + createHash('sha384').update(bytes).digest('base64'));
   assert.ok(bytes.equals(readFileSync(new URL('sdk/uplink-chat.js', site))));
   const pin = 'src="https://satellite.im/sdk/' + file + '" integrity="' + integrity + '"';
-  const admin = readFileSync(new URL('../../admin/lib/ui/widget_script.g.dart', import.meta.url), 'utf8');
-  assert.ok(admin.includes('<script ' + pin + ' crossorigin="anonymous" defer></script>'));
   for (const text of [guide, page]) {
     assert.ok(text.includes(pin + ' crossorigin="anonymous" defer'));
     assert.ok(text.includes(pin + ' crossOrigin="anonymous"'));

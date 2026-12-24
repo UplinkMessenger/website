@@ -22,9 +22,9 @@ Uplink is one Flutter app for Android, iPhone, Mac, Windows, Linux and the brows
 
 **Native code**android/, ios/, macos/, windows/, linux/, native/voicefx, native/p2p
 
-**Relay server**relay/: hub, other relays, pairing, files, Marketplace, the app in a browser
+**Relay server**services/relay/: hub, other relays, pairing, files, Marketplace, the app in a browser
 
-**Helper programs**sidecar/, apps/extension/
+**Helper programs**native/bridges/
 
 ## Where things are
 
@@ -42,14 +42,15 @@ Uplink is one Flutter app for Android, iPhone, Mac, Windows, Linux and the brows
 | `packages/uplink_routes` | The carrier interface every route meets, and the routes that need no internet: the local network and LoRa through Meshtastic. Its own repository, [routes](https://github.com/UplinkMessenger/routes); `lib/net/lan` and `lib/net/lora` export it. |
 | `packages/uplink_plugin_kit` | The plugin format, in plain Dart: reading and checking a plugin file, its phrase language, its warnings, its canonical bytes and the reviewer's signature. The app keeps what a plugin is shown and may do, and the installed plugins. Its own repository, [plugin-kit](https://github.com/UplinkMessenger/plugin-kit). |
 | `packages/uplink_voice` | The voice and video engine: calls' WebRTC, the microphone's processing settings, a shared screen's sound, the leveller's arithmetic, and what a call's recording is made of. The call itself, the recorder, captions and the plugins stay in the app. Its own repository, [voice](https://github.com/UplinkMessenger/voice). |
-| `relay/` | The relay server: a Dart program with no dependencies beyond Dart's own library. `relay/deploy` holds what running one needs: a compose file for `relay/Dockerfile`, sample web server blocks, service files and `relay.env.example`. |
-| `sidecar/` | Go programs the app runs beside itself, one for each network that needs one: Google Messages, Signal, WhatsApp, Matrix, Messenger, Instagram, Discord, X and Slack. (`sidecar/linkedin` is in the tree; the app doesn't offer LinkedIn.) |
-| `apps/extension/` | [The browser extension](https://uplinkmessenger.com/docs/browser-extension/), in TypeScript: it reads the sign-in cookies of the networks signed in to in the browser and keeps them, sealed, for the account's devices. |
+| `services/relay/` | The relay server: a Dart program with no dependencies beyond Dart's own library. `services/relay/deploy` holds what running one needs: a compose file for `services/relay/Dockerfile`, sample web server blocks, service files and `relay.env.example`. |
+| `native/bridges/` | Go programs the app runs beside itself, one for each network that needs one: Google Messages, Signal, WhatsApp, Matrix, Messenger, Instagram, Discord, X and Slack. (`native/bridges/linkedin` is in the tree; the app doesn't offer LinkedIn.) |
 | `tool/` | Build, release and deploy scripts, asset generators, the browser build's own checks (`tool/web`), and tests that run against a live relay (`tool/net`). |
-| `apps/website/public/`, `apps/website/docs/` | satellite.im and these docs. `apps/website/docs` is the source; `tool/build-docs.mjs` writes `apps/website/public/docs`. |
+| `website/` | satellite.im and these docs, pinned from [their own repository](https://github.com/UplinkMessenger/website). `website/docs` is the source; `tool/build-docs.mjs` writes `website/public/docs`. |
 | `docs/` | Maintainers' notes, one per large feature: the network (`network.md`), direct links, relays that talk and the browser (`OPEN_NETWORK.md`), forward secrecy (`FORWARD_SECRECY.md`), running a relay (`SELF_HOSTING.md`), the desktop link, friends, groups, the Marketplace. |
 | `examples/plugins` | Example plugins in the [ghost-plugin/1](https://uplinkmessenger.com/docs/plugin-format/) format. |
 | `test/`, `integration_test/` | The app's tests, and the pictures its screen tests are held to (`test/shots`). |
+
+Some of Uplink is in repositories of its own: [the browser extension](https://uplinkmessenger.com/docs/browser-extension/) in [keys-extension](https://github.com/UplinkMessenger/keys-extension), [Uplink Admin](https://uplinkmessenger.com/docs/uplink-admin/) in [admin](https://github.com/UplinkMessenger/admin), Uplink Relay, the relay you host from the menu bar or a server, in [relay-app](https://github.com/UplinkMessenger/relay-app), and the Monad contracts in [contracts](https://github.com/UplinkMessenger/contracts). Admin and Relay use the app's own code, from a pinned copy of its repository.
 
 ## One app, several ways of running
 
@@ -185,7 +186,7 @@ A **space** (in the code, a hangout or voice channel) is 32 random bytes, its se
 | Google Chat, Microsoft Teams | Their own web APIs, straight from the app. |
 | Bluesky, Mastodon | Written (`bluesky.dart`, `mastodon.dart`), listed as coming soon and never started. |
 
-The cookies an account helper signs in with come one of two ways. Pasted: a request copied from the browser's developer tools, read by `lib/inbox/cookie_paste.dart`. Or synced: [the browser extension](https://uplinkmessenger.com/docs/browser-extension/) (`apps/extension/`) reads them, seals them with a key only the account's devices have, and keeps them on the relay; each device reads them back and signs in (`CurlSync`, `lib/inbox/curl_sync.dart`).
+The cookies an account helper signs in with come one of two ways. Pasted: a request copied from the browser's developer tools, read by `lib/inbox/cookie_paste.dart`. Or synced: [the browser extension](https://uplinkmessenger.com/docs/browser-extension/) reads them, seals them with a key only the account's devices have, and keeps them on the relay; each device reads them back and signs in (`CurlSync`, `lib/inbox/curl_sync.dart`).
 
 `lib/inbox/human_check.dart` holds a first message from someone new on a chosen network until its sender answers a small question. Several networks are also cards in Settings › Plugins › Discover, sharing one switch with Settings › Connections (`lib/plugins/networks.dart`).
 

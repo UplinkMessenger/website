@@ -3,14 +3,15 @@
 // duotone under Lucide's names) for what the book opens up. No generated artwork. Run from the app repository's top
 // (this folder is the docs submodule, so the logo and the kit are read from the app around it):
 //
-//   PW=<a node_modules folder>/playwright PW_CHANNEL=chrome node apps/website/docs/book-tech/cover.cjs
+//   PW=<a node_modules folder>/playwright PW_CHANNEL=chrome node website/docs/book-tech/cover.cjs
 //
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { chromium } = require(process.env.PW || 'playwright');
-const ROOT = path.resolve(__dirname, '../../../..');
-const f = (p) => `file://${ROOT}/${p}`;
+const { uplinkDir } = require('../../src/uplink.mjs');
+const ROOT = path.resolve(uplinkDir);
+const f = (p) => `file://${p.startsWith('public/') ? path.resolve(__dirname, '../..') : ROOT}/${p}`;
 
 const kit = ['packages/uplink_icons/lib/lucide.g.dart', 'packages/uplink_icons/lib/lucide_more.dart']
   .filter((p) => fs.existsSync(`${ROOT}/${p}`)).map((p) => fs.readFileSync(`${ROOT}/${p}`, 'utf8')).join('\n');
@@ -35,7 +36,7 @@ const W = 1264, H = 1680;
 const html = `<!doctype html><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@1,700;1,800;1,900&display=swap" rel="stylesheet">
 <style>
-  @font-face { font-family: Inter; src: url(${f('apps/website/public/fonts/InterVariable-latin.ttf')}); font-weight: 100 900; }
+  @font-face { font-family: Inter; src: url(${f('public/fonts/InterVariable-latin.ttf')}); font-weight: 100 900; }
   * { box-sizing: border-box; margin: 0; }
   body { width: ${W}px; height: ${H}px; overflow: hidden; background: #040406; color: #fff; font-family: Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   #card { position: relative; width: ${W}px; height: ${H}px; overflow: hidden; padding: 120px 104px 110px; display: flex; flex-direction: column;
@@ -71,7 +72,7 @@ const html = `<!doctype html><meta charset="utf-8">
 </style>
 <div id="card">
   <div id="grid"></div>
-  <img class="logo" src="${f('apps/website/public/art/uplink-logo.webp')}" alt="">
+  <img class="logo" src="${f('public/art/uplink-logo.webp')}" alt="">
   <div class="kicker"><i></i>The technical book</div>
   <h1>Under<em>the hood.</em></h1>
   <p class="sub">How Uplink is built: its security, how data travels, the relays, the SDK and the chain.</p>

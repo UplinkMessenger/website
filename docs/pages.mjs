@@ -1,4 +1,4 @@
-// The docs' sections and pages, in reading order (tool/build-docs.mjs). Each page is apps/website/docs/pages/<slug>.html.
+// The docs' sections and pages, in reading order (tool/build-docs.mjs). Each page is docs/pages/<slug>.html.
 // `soon` marks a page about something not out yet (Matt, 2026-11-19: "Mark them Coming soon").
 export const sections = [
   {
@@ -27,7 +27,7 @@ export const sections = [
       { slug: 'share-links', icon: 'link-2', title: 'Share files as a link', summary: 'Give anyone a link to a file or folder, with a time limit, a watermark, and a list of who opened it.' },
       { slug: 'blends', icon: 'shapes', title: 'Blends', summary: 'One space shared by up to eight circles: one chat, one call, each person tagged with their circle.' },
       { slug: 'claude', icon: 'bot', title: 'Claude in a circle', summary: 'Ask Claude in any space with @Claude, with your circle\'s own API key.' },
-      // Uplink Admin (apps/admin), and its downloads for every computer (Matt, 2026-12-11: "we should instead offer uplink admin through the docs pages now that I think about it and offer downloads for all systems").
+      // Uplink Admin (UplinkMessenger/admin), and its downloads for every computer (Matt, 2026-12-11: "we should instead offer uplink admin through the docs pages now that I think about it and offer downloads for all systems").
       { slug: 'uplink-admin', icon: 'shield', title: 'Uplink Admin', summary: 'An app for looking after your circles and spaces: people, roles, kicks and bans, invites, the automod and the chat. Downloads for a Mac, Windows and Linux, or in a browser.' },
     ],
   },
@@ -139,8 +139,8 @@ export const sections = [
 // The developer docs: a book of their own at /docs/developer/, with their own sidebar and search, never listed among
 // the pages above (Matt, 2026-11-23: "a developer docs section ... that outlines all the major parts of the app and how
 // they work together, I'd like an API docs complete with a postman file", then "please also list the developer docs at
-// /docs/developer and don't mix them in with /docs"). Each page is apps/website/docs/pages/developer/<name>.html, but the first,
-// which is apps/website/docs/pages/developer.html: the list of them. The two API references are drawn from apps/website/docs/api
+// /docs/developer and don't mix them in with /docs"). Each page is docs/pages/developer/<name>.html, but the first,
+// which is docs/pages/developer.html: the list of them. The two API references are drawn from docs/api
 // (tool/build-docs.mjs), as the Postman collection is.
 export const developer = [
   {
@@ -165,8 +165,8 @@ export const developer = [
 
 // The SDK's docs: a third book, at /docs/sdk/ (Matt, 2026-12-10: "API documentation for all features with a selector to
 // pick the language of the examples"). The libraries are in github.com/UplinkMessenger/sdk; every example on these
-// pages is a piece of a file in apps/website/docs/sdk/<lang>/, which apps/website/docs/sdk/check.mjs builds against them. Each page is
-// apps/website/docs/pages/sdk/<name>.html, but the first, which is apps/website/docs/pages/sdk.html.
+// pages is a piece of a file in docs/sdk/<lang>/, which docs/sdk/check.mjs builds against them. Each page is
+// docs/pages/sdk/<name>.html, but the first, which is docs/pages/sdk.html.
 export const sdk = [
   {
     title: 'Start',

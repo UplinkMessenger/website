@@ -88,16 +88,15 @@ A link helper is iroh's own relay server, built from source by `tool/build-link.
 | --- | --- |
 | `flutter test` | The app: about 270 files in `test/`, by feature. Screen tests draw each screen and compare it with the picture in `test/shots`; `--update-goldens` writes them again. Several start the real relay in the test's own process and send through it. The direct route runs against a stand-in mesh (`test/support/fake_p2p.dart`). |
 | `flutter test test/platform_info_test.dart test/aside_test.dart test/source_guards_test.dart` | The guard tests (`tool/lib/guards.mjs`): they read the source for what would break the browser build without a compile error, and the Android and Mac releases run them before they build anything. |
-| `cd relay && dart test` | The relay, part by part: the hub, relays that talk and their limits, the doors, the app's files and headers, and `self_host_test.dart`, which starts the program with an empty environment and checks the sample env file lists every variable it reads. |
+| `cd services/relay && dart test` | The relay, part by part: the hub, relays that talk and their limits, the doors, the app's files and headers, and `self_host_test.dart`, which starts the program with an empty environment and checks the sample env file lists every variable it reads. |
 | `cd android && ./gradlew :app:testDebugUnitTest` | The Kotlin that needs no phone: the MMS format, the encryption, the link's sealing and session, bubbles, notifications held back, formatting taken out of a preview. |
 | `cd native/p2p && cargo test --release --locked` | The direct route's core: nodes in one process, linked over loopback and through a link helper inside the test. A workflow runs the same on Linux and Windows (`messaging-p2p-core.yml`). |
 | `native/voicefx/test/run.sh` | The microphone engine on this computer: noise down, gain, the limiter, odd block sizes. |
-| `cd extension && npm test` | The browser extension's sealing and its talk with the relay. |
 | `cd packages/uplink_crypto && dart test` | The message cryptography, plain Dart: ML-KEM-768's and Argon2id's vectors, fast GCM, Keccak. |
 | `cd packages/uplink_routes && flutter test` | The routes that need no internet: the local network and LoRa. |
 | `cd packages/uplink_plugin_kit && dart test` | The plugin format, plain Dart: canonical bytes and the review signature. |
 | `cd packages/uplink_voice && flutter test` | The voice engine: MP4 merging, voice meters, the microphone let go. |
-| `go test ./...` in a `sidecar/` folder | That helper program. |
+| `go test ./...` in a `native/bridges/` folder | That helper program. |
 | `node tool/web/e2e.mjs` | The browser build end to end: a relay on this machine serving it, and Chromium and WebKit driving the page as two people. |
 | `flutter test tool/net/live_hub_test.dart --dart-define=HUB=wss://…/hub` | Two made-up installs through a running relay. `tool/net` has one of these for each of the relay's parts. |
 | `flutter test integration_test/… -d macos` | On a real device: the desktop link against a phone, the native recorder and transcripts, a recording played back, a call's video, and the direct route's real core (`p2p_core_test.dart`). |
@@ -108,7 +107,7 @@ Where two languages must agree to the byte (Kotlin and Dart on a seal, the app a
 
 | Script | What it does |
 | --- | --- |
-| `tool/build-docs.mjs` | Builds these docs from `apps/website/docs` into `apps/website/public/docs`, with the API reference and the Postman collection. `--check` fails where `apps/website/public/docs` isn't what `apps/website/docs` makes. |
+| `tool/build-docs.mjs` | Builds these docs from `website/docs` into `website/public/docs`, with the API reference and the Postman collection. `--check` fails where `website/public/docs` isn't what `website/docs` makes. |
 | `tool/ghost-api.mjs` | A command-line client for [the app's API](https://uplinkmessenger.com/docs/developer/app-api/). |
 | `tool/build-web.mjs`, `tool/web/*.mjs` | The browser build, its end-to-end test, its fallback fonts and its Argon2id worker ([above](https://uplinkmessenger.com/docs/developer/build/#web)). |
 | `tool/build-p2p.sh`, `build-link.sh` | The direct route's core for a Mac, Android or an iPhone, and the link helper ([above](https://uplinkmessenger.com/docs/developer/build/#direct)). |
@@ -121,8 +120,8 @@ Where two languages must agree to the byte (Kotlin and Dart on a seal, the app a
 
 The API pages and the Postman collection are made, not written:
 
-- **The app's API** comes from the app's own registry. After changing `lib/api/methods.dart`, run `UPDATE_API_DOCS=1 flutter test test/api_reference_test.dart`, which writes `apps/website/docs/api/app-methods.json`. Without the variable the same test fails where the file is behind the code.
-- **The relay's routes** are listed in `apps/website/docs/api/relay-routes.mjs`. A route added to `relay/lib` is added there.
+- **The app's API** comes from the app's own registry. After changing `lib/api/methods.dart`, run `UPDATE_API_DOCS=1 flutter test test/api_reference_test.dart`, which writes `website/docs/api/app-methods.json`. Without the variable the same test fails where the file is behind the code.
+- **The relay's routes** are listed in `website/docs/api/relay-routes.mjs`. A route added to `relay/lib` is added there.
 - `node tool/build-docs.mjs` then draws both references and writes the collection.
 
 ## How the code is commented

@@ -4,18 +4,20 @@ import {readdirSync,readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {cardImage,cardPath,redirects} from '../../../tool/lib/share_images.mjs';
 import {cards} from '../src/share/catalog.mjs';
+import {app,uplink} from '../src/uplink.mjs';
+
+const {cardImage,cardPath,redirects}=await import(new URL('tool/lib/share_images.mjs',uplink));
 
 const site=fileURLToPath(new URL('../public/',import.meta.url));
 const pages=new Map(readdirSync(site,{recursive:true})
   .filter(file=>file==='index.html'||file.endsWith('/index.html'))
   .map(file=>['/'+file.slice(0,-'index.html'.length),join(site,file)]));
-pages.set('/app/',new URL('../../uplink/web/index.html',import.meta.url));
-pages.set('/app/admin/',new URL('../../admin/web/index.html',import.meta.url));
+pages.set('/app/',new URL('web/index.html',app));
 
 test('every site and app entry point has one Open Graph and large Twitter preview',t=>{
-  assert.deepEqual(new Set(cards.flatMap(c=>[c.path,...c.aliases])),new Set(pages.keys()));
+  // Uplink Admin's page is in UplinkMessenger/admin, whose own test holds it to its card.
+  assert.deepEqual(new Set(cards.flatMap(c=>[c.path,...c.aliases])),new Set([...pages.keys(),'/app/admin/']));
   for(const [path,file] of pages){
     const head=readFileSync(file,'utf8').split('</head>')[0];
     const fields=[...head.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"/g)];

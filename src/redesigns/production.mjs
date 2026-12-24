@@ -4,10 +4,10 @@ import {fileURLToPath} from 'node:url';
 import {concepts} from './concepts.mjs';
 import {frames,headerChat} from './orbit.mjs';
 import {callControls,render,pages} from './render.mjs';
-import {cardPath} from '../../../../tool/lib/share_images.mjs';
+import {uplink,uplinkDir as project,appDir} from '../uplink.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
-const project=join(here,'../../../..');
+const {cardPath}=await import(new URL('tool/lib/share_images.mjs',uplink));
 
 export function writeDesignAssets(site,assets){
   const write=writeFileSync;
@@ -29,7 +29,7 @@ export function writeDesignAssets(site,assets){
   write(join(assets,'cave-stages.css'),stages.slice(firstStage));
   // Use the same preset as the Flutter fixture. Scope its declarations to
   // these six mocks, leaving the rest of the site's theme switch alone.
-  const appCss=readFileSync(join(project,'apps/uplink/assets/css/app.css'),'utf8');
+  const appCss=readFileSync(join(appDir,'assets/css/app.css'),'utf8');
   const preset=appCss.match(/:root[^\n]*\[data-theme-preset='orbit'\]\s*\{([^}]+)\}/)?.[1];
   if(!preset?.includes('--glacier-gray-1:')||!preset.includes('--app-accent:'))throw Error('Missing Orbit app preset');
   write(join(assets,'orbit-preset.css'),`#features[data-cave] .ft-stage {${preset}}\n`);

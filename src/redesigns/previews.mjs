@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {icon, face, faces, sticker, screens, number} from './concepts.mjs';
+import {app} from '../uplink.mjs';
 
 const choice = (value, label, active) =>
   `<button type="button" data-choice="${value}" aria-pressed="${active}">${label}</button>`;
@@ -36,7 +37,7 @@ function signal(){
 
 // These are the application's mono, 22.05 kHz PCM16 clips. Show their real peak levels.
 function waveform(sound, start) {
-  const wav = readFileSync(new URL(`../../../../assets/soundboard/${sound}.wav`, import.meta.url));
+  const wav = readFileSync(new URL(`assets/soundboard/${sound}.wav`, app));
   const data = wav.subarray(wav.indexOf('data') + 8);
   const dt = 5.5 / 120;
   const peaks = Array.from({length:120},(_,i)=>{

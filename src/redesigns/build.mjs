@@ -1,4 +1,4 @@
-// node apps/website/src/redesigns/build.mjs [design id]
+// node website/src/redesigns/build.mjs [design id]
 import {cpSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -12,14 +12,14 @@ import {intros} from './intro.mjs';
 import {tours} from './tours.mjs';
 import {letters} from './letters.mjs';
 import {caverns} from './cavern.mjs';
+import {uplinkDir as project,appDir} from '../uplink.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const project = join(here, '../../../..');
 const pick = process.argv[2];
 const selected = concepts.filter(d=>!pick || d.id===pick);
 if(!selected.length) throw new Error('Choose '+concepts.map(d=>d.id).join(', '));
 const out = join(project, 'build', pick ? 'site-'+pick : 'site-redesigns');
-const site = join(project,'apps/website/public');
+const site = join(here,'../../public');
 const assets = join(out,'design');
 const write = (path,s) => {
   mkdirSync(dirname(path),{recursive:true});
@@ -36,11 +36,11 @@ writeDesignAssets(site,assets);
 for(const [,,img] of Object.values(screens)){
   for(const mode of ['dark','light']){
     const name=img+'-'+mode+'.png';
-    cpSync(join(project,'test/shots',name),join(assets,'screens',name));
+    cpSync(join(appDir,'test/shots',name),join(assets,'screens',name));
   }
 }
 for(const sound of ['applause','drumroll','tada','boing','ding']){
-  cpSync(join(project,'assets/soundboard',sound+'.wav'),join(assets,sound+'.wav'));
+  cpSync(join(appDir,'assets/soundboard',sound+'.wav'),join(assets,sound+'.wav'));
 }
 // Base site functions independently of the optional entrance and closing effects.
 const kit = process.env.UPLINK_MOTION_ASSETS;

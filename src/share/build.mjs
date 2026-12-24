@@ -4,10 +4,11 @@ import {existsSync,mkdirSync,readFileSync,writeFileSync,copyFileSync} from 'node
 import {fileURLToPath} from 'node:url';
 import {basename,join} from 'node:path';
 import {cards} from './catalog.mjs';
+import {uplinkDir as home} from '../uplink.mjs';
 
-const home=fileURLToPath(new URL('../../../../',import.meta.url));
+const here=fileURLToPath(new URL('../../',import.meta.url));
 const out=join(home,'build/link-cards');
-const assets=join(home,'apps/website/public/art/orbit');
+const assets=join(here,'public/art/orbit');
 const path=join(out,'images');
 mkdirSync(path,{recursive:true});
 if(!process.argv.includes('--gallery')){
@@ -48,9 +49,9 @@ if(!process.argv.includes('--gallery')){
 const template=new URL('gallery.html',import.meta.url);
 const ui=join(out,'ui');
 mkdirSync(ui,{recursive:true});
-for(const asset of ['apps/website/public/art/uplink-logo.webp','apps/website/public/fonts/OFL-Inter.txt',
-  ...['InterVariable-latin.woff2','Saira-BlackItalic.woff2','OFL-Saira.txt'].map(f=>'apps/website/src/redesigns/public/'+f)]){
-  copyFileSync(join(home,asset),join(ui,basename(asset)));
+for(const asset of ['public/art/uplink-logo.webp','public/fonts/OFL-Inter.txt',
+  ...['InterVariable-latin.woff2','Saira-BlackItalic.woff2','OFL-Saira.txt'].map(f=>'src/redesigns/public/'+f)]){
+  copyFileSync(join(here,asset),join(ui,basename(asset)));
 }
 const shown=cards.filter(c=>existsSync(join(path,c.file)));
 writeFileSync(join(out,'index.html'),readFileSync(template,'utf8').replace('__CARDS__',()=>JSON.stringify(shown).replaceAll('<','\\u003c')));

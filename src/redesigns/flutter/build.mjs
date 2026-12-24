@@ -3,9 +3,10 @@ import {copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,sym
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {join,resolve} from 'node:path';
+import {uplinkDir as root,appDir as app} from '../../uplink.mjs';
 
 const here=fileURLToPath(new URL('.',import.meta.url));
-const root=join(here,'../../../../..'),app=join(root,'apps/uplink'),out=join(root,'build/orbit-tour'),project=join(out,'project');
+const out=join(root,'build/orbit-tour'),project=join(out,'project');
 for(const folder of ['.dart_tool','web','studio_assets'])mkdirSync(join(project,folder),{recursive:true});
 for(const dir of ['lib','test','assets','shaders']){
   const link=join(project,dir);
@@ -15,7 +16,7 @@ for(const dir of ['lib','test','assets','shaders']){
 for(const name of ['pubspec.lock','.dart_tool/package_graph.json','.dart_tool/version']){
   if(existsSync(join(app,name)))copyFileSync(join(app,name),join(project,name));
 }
-// The project sits outside apps/uplink, so its packages need full paths.
+// The project sits outside the app's folder, so its packages need full paths.
 const config=JSON.parse(readFileSync(join(app,'.dart_tool/package_config.json'),'utf8'));
 for(const entry of config.packages){
   if(entry.rootUri.startsWith('../')&&entry.rootUri!=='../')entry.rootUri=pathToFileURL(resolve(app,'.dart_tool',entry.rootUri)).href;

@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import {readFileSync,existsSync,readdirSync,rmSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
-import {shipCopy} from '../../../../tool/lib/site_ship.mjs';
-import {cardPath,cardImage} from '../../../../tool/lib/share_images.mjs';
 import {Script,runInNewContext} from 'node:vm';
 import {concepts} from './concepts.mjs';
 import {render,pages} from './render.mjs';
@@ -15,6 +13,10 @@ import {intros} from './intro.mjs';
 import {tours} from './tours.mjs';
 import {letters} from './letters.mjs';
 import {caverns} from './cavern.mjs';
+import {uplink} from '../uplink.mjs';
+
+const {shipCopy}=await import(new URL('tool/lib/site_ship.mjs',uplink));
+const {cardPath,cardImage}=await import(new URL('tool/lib/share_images.mjs',uplink));
 
 const original=readFileSync(new URL('../../public/index.html',import.meta.url),'utf8');
 const orbit=concepts.find(d=>d.id==='orbit');
@@ -288,7 +290,7 @@ test('eight apps become one list between the tour and the features',()=>{
     assert.ok(readFileSync(new URL('../../public/'+sprite+'/icons.svg',import.meta.url),'utf8').includes('id="'+id+'"'),id);
   }
   for(const [,id] of section.matchAll(/src="\/design\/faces\/(\d)\.jpg"/g)){
-    assert.ok(existsSync(new URL('../../../../tool/design-studio/faces/'+id+'.jpg',import.meta.url)));
+    assert.ok(existsSync(new URL('tool/design-studio/faces/'+id+'.jpg',uplink)));
   }
   const support=readFileSync(new URL('../../public/inbox/index.html',import.meta.url),'utf8');
   assert.match(section,/href="\/inbox\/#network-support"/);

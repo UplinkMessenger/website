@@ -1,4 +1,4 @@
-apps/website/public/hero3d.js includes three.js 0.187.0 (https://threejs.org), under this licence:
+hero3d.js includes three.js 0.187.0 (https://threejs.org), under this licence:
 
 The MIT License
 

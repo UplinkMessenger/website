@@ -4,6 +4,7 @@ The public website, help pages and site tests for [Uplink](https://github.com/Up
 
 - Edit guides in `docs/` and page sources in `src/`.
 - `public/` holds the published files, including generated documentation, invitation pages and app link verification files.
+- `tool/` builds what the pages carry: the 3D phone and calls pictures, the app's icons and screenshots, the relays' map and the books. Each file says how to run it. The scripts read the app's own sources from the Uplink checkout around this one.
 - `test/` checks the website against the Uplink client.
 
 ## Local development

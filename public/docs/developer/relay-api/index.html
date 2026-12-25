@@ -51,7 +51,7 @@
     <div class="crumb"><span class="needle" aria-hidden="true"></span>APIs</div>
     <h1>Relay server API</h1>
     <p class="lede">The relay server's HTTP routes: files, the Marketplace, feedback and the rest.</p>
-    <p>The relay is mostly two WebSockets, the hub and the pairing relay. Beside them it answers a small set of plain HTTP routes: a circle's sealed files, the plugin Marketplace, feedback, bounties, the pages that link a handle, and, where it is given the folder, the app built for a browser. This page lists every one. Relays that talk to each other, home records and a call's media relay have no HTTP routes of their own: they are spoken over the hub's socket. The public relay is at <code>https://satellite.im</code>. Anyone can run their own from the source: <code>dart run relay/bin/relay.dart --port 8787</code>. The WebSocket protocols are on <a href="/docs/developer/hub/">The hub and pairing protocols</a>, and a Postman collection of these routes is on <a href="/docs/developer/api/">API overview and Postman</a>.</p>
+    <p>The relay is mostly two WebSockets, the hub and the pairing relay. Beside them it answers a small set of plain HTTP routes: a circle's sealed files, the plugin Marketplace, feedback, bounties, the pages that link a handle, and, where it is given the folder, the app built for a browser. This page lists every one. Relays that talk to each other, home records and a call's media relay have no HTTP routes of their own: they are spoken over the hub's socket. The public relay is at <code>https://satellite.im</code>. Anyone can run their own from the source: <code>dart run services/relay/bin/relay.dart --port 8787</code>. The WebSocket protocols are on <a href="/docs/developer/hub/">The hub and pairing protocols</a>, and a Postman collection of these routes is on <a href="/docs/developer/api/">API overview and Postman</a>.</p>
 
 <h2 id="conventions">Conventions</h2>
 <ul>
@@ -245,7 +245,7 @@ POST
 
 <h2 id="own">Running your own</h2>
 <p>The relay is one Dart program with no dependencies beyond Dart's own library. It listens over plain HTTP on this machine alone unless told otherwise, so on a server it sits behind a web server that holds the certificate.</p>
-<pre><code>dart run relay/bin/relay.dart [--host 127.0.0.1] [--port 8787] [--data relay-data] [--web &lt;folder&gt;] [--verbose]</code></pre>
+<pre><code>dart run services/relay/bin/relay.dart [--host 127.0.0.1] [--port 8787] [--data relay-data] [--web &lt;folder&gt;] [--verbose]</code></pre>
 <table>
   <tr><th>Flag</th><th>Default</th><th>Meaning</th></tr>
   <tr><td><code>--host &lt;address&gt;</code></td><td><code>127.0.0.1</code></td><td>Where to listen.</td></tr>
@@ -278,7 +278,7 @@ POST
 <p>Your own relay can run a Marketplace, but the app adds a plugin only when its approval is signed by a review key the app was built with. Approvals from your relay's reviewers mean nothing to an unchanged app.</p>
 </div></aside>
 <p>A relay that links with others makes a key of its own the first time it starts, <code>relay-key.json</code> in the data folder, readable by its own user alone. Its name to other relays is made from that key: keep the file, and keep it private.</p>
-<p>The full list of variables, with each one's least and most, is in the source: <code>relay/lib/files.dart</code>, <code>relay/lib/market.dart</code>, <code>relay/lib/handles.dart</code>, <code>relay/lib/feedback.dart</code>, <code>relay/lib/pushes.dart</code>, <code>relay/lib/federation.dart</code>, <code>relay/lib/turn.dart</code>, <code>relay/lib/ws_door.dart</code> and <code>relay/bin/relay.dart</code>.</p>
+<p>The full list of variables, with each one's least and most, is in the source: <code>services/relay/lib/files.dart</code>, <code>services/relay/lib/market.dart</code>, <code>services/relay/lib/handles.dart</code>, <code>services/relay/lib/feedback.dart</code>, <code>services/relay/lib/pushes.dart</code>, <code>services/relay/lib/federation.dart</code>, <code>services/relay/lib/turn.dart</code>, <code>services/relay/lib/ws_door.dart</code> and <code>services/relay/bin/relay.dart</code>.</p>
 
     <nav class="prevnext"><a class="prev" href="/docs/developer/app-api/"><small>Previous</small>App API</a><a class="next" href="/docs/developer/hub/"><small>Next</small>The hub and pairing protocols</a></nav>
     <footer class="foot"><a href="/about/">About Uplink</a> · <a href="/docs/sdk/web/">Website chat widget</a> · <a href="https://github.com/UplinkMessenger/docs">Edit these docs on GitHub</a> · <a href="https://x.com/UplinkMessenger" rel="me noopener" target="_blank">@UplinkMessenger on X</a></footer>

@@ -72,7 +72,7 @@ flutter build macos</code></pre>
 
 <h2 id="web">Build it for a browser</h2>
 <pre><code>node tool/build/build-web.mjs                        # into build/web, to be served under /app/ by a relay
-dart run relay/bin/relay.dart --web build/web  # then open http://127.0.0.1:8787/app/
+dart run services/relay/bin/relay.dart --web build/web  # then open http://127.0.0.1:8787/app/
 node tool/web/e2e.mjs                          # two people using it, in Chromium and then WebKit</code></pre>
 <p><code>tool/build/build-web.mjs</code> is <code>flutter build web -t lib/web/main.dart</code> with what the page needs said for it: the engine served from the build's own folder, no code made from text at run time, no service worker, and <code>main.dart.js</code> named by its hash. Before it builds it runs <code>test/web/web_build_test.dart</code> (the page's policy, its files and its headers) and <code>tool/web/check-argon2.mjs</code> (the Argon2id worker against <code>test/vectors/argon2id.json</code>). Its options:</p>
 <table>
@@ -89,13 +89,13 @@ node tool/web/e2e.mjs                          # two people using it, in Chromiu
 dart pub get                                   # the test package only
 dart run bin/relay.dart --port 8787 --verbose  # ws://127.0.0.1:8787/hub and /relay/&lt;channel&gt;
 dart compile exe bin/relay.dart -o ghost-relay # one file to run on a server</code></pre>
-<p>It listens on this machine alone unless given <code>--host</code>, keeps everything under <code>--data</code> (<code>relay-data</code>), and serves the browser build under <code>/app/</code> with <code>--web &lt;folder&gt;</code>. Every other choice is a variable in its environment, and none is required: <code>relay/deploy/relay.env.example</code> lists them all, grouped by what each switches on.</p>
-<p>Put it behind a web server that holds the certificate and passes everything to it, WebSockets included: <code>/hub</code>, <code>/relay/*</code>, <code>/files*</code>, <code>/market*</code>, <code>/link/*</code>, <code>/word/*</code>, <code>/feedback</code>, and <code>/app/*</code> where it serves the app. <code>relay/deploy</code> has samples for Caddy and nginx, a systemd service, and a compose file that runs <code>relay/Dockerfile</code> with Caddy in front. Then point an app at it: <span class="ui-path">Settings › Routes</span> takes the hub's address.</p>
+<p>It listens on this machine alone unless given <code>--host</code>, keeps everything under <code>--data</code> (<code>relay-data</code>), and serves the browser build under <code>/app/</code> with <code>--web &lt;folder&gt;</code>. Every other choice is a variable in its environment, and none is required: <code>services/relay/deploy/relay.env.example</code> lists them all, grouped by what each switches on.</p>
+<p>Put it behind a web server that holds the certificate and passes everything to it, WebSockets included: <code>/hub</code>, <code>/relay/*</code>, <code>/files*</code>, <code>/market*</code>, <code>/link/*</code>, <code>/word/*</code>, <code>/feedback</code>, and <code>/app/*</code> where it serves the app. <code>services/relay/deploy</code> has samples for Caddy and nginx, a systemd service, and a compose file that runs <code>services/relay/Dockerfile</code> with Caddy in front. Then point an app at it: <span class="ui-path">Settings › Routes</span> takes the hub's address.</p>
 <table>
   <tr><th>To switch on</th><th>Set</th></tr>
   <tr><td>Passing packets to other relays</td><td><code>GHOST_FED=open</code> or <code>list</code>, with <code>GHOST_PUBLIC_HUB</code>, the address other relays dial to check yours. Off by default.</td></tr>
   <tr><td>Sign-ins bound to your relay's host</td><td><code>GHOST_HUB_NAMES</code></td></tr>
-  <tr><td>Calls through a TURN server</td><td><code>GHOST_TURN_SECRET</code> and <code>GHOST_TURN_URLS</code>, for a coturn you run with the same secret (<code>relay/deploy/turnserver.conf.example</code>).</td></tr>
+  <tr><td>Calls through a TURN server</td><td><code>GHOST_TURN_SECRET</code> and <code>GHOST_TURN_URLS</code>, for a coturn you run with the same secret (<code>services/relay/deploy/turnserver.conf.example</code>).</td></tr>
   <tr><td>Link helpers for direct links</td><td><code>GHOST_LINK_HELPERS</code>, for an <code>iroh-relay</code> you run (below).</td></tr>
   <tr><td>The app in a browser</td><td><code>--web</code> or <code>GHOST_WEB_DIR</code></td></tr>
 </table>
@@ -107,7 +107,7 @@ dart compile exe bin/relay.dart -o ghost-relay # one file to run on a server</co
 sh tool/build/build-link.sh host                     # build/link/host/iroh-relay, for this machine
 (cd native/link-check &amp;&amp; cargo run)            # starts that helper and links two nodes through it</code></pre>
 <p><code>native/p2p</code> builds to one library with a small C interface (<code>include/ghost_p2p.h</code>), which <code>lib/net/p2p/node_ffi.dart</code> loads. Windows and Linux build theirs with a plain <code>cargo build --release --locked</code> on their release runners. Nothing is fetched but what <code>Cargo.lock</code> names.</p>
-<p>A link helper is iroh's own relay server, built from source by <code>tool/build/build-link.sh</code> (<code>server</code> for Linux, <code>host</code> for this machine) at a pinned version and checksum. <code>cargo run -- https://your.helper:port</code> in <code>native/link-check</code> checks one that is running somewhere. <code>relay/deploy/link-helper.toml.example</code> and <code>ghost-link.service</code> are what a server needs.</p>
+<p>A link helper is iroh's own relay server, built from source by <code>tool/build/build-link.sh</code> (<code>server</code> for Linux, <code>host</code> for this machine) at a pinned version and checksum. <code>cargo run -- https://your.helper:port</code> in <code>native/link-check</code> checks one that is running somewhere. <code>services/relay/deploy/link-helper.toml.example</code> and <code>ghost-link.service</code> are what a server needs.</p>
 <aside class="note info"><svg class="i" aria-hidden="true"><use href="/docs/icons.svg#info"/></svg><div><b>Built, not yet loaded</b>No build of the app starts a node yet (<a href="/docs/developer/architecture/#direct">the direct route</a> is switched off in the source), so the app runs the same with or without the library.</div></aside>
 
 <h2 id="tests">Tests</h2>
@@ -139,15 +139,15 @@ sh tool/build/build-link.sh host                     # build/link/host/iroh-rela
   <tr><td><code>tool/build/build-p2p.sh</code>, <code>build-link.sh</code></td><td>The direct route's core for a Mac, Android or an iPhone, and the link helper (<a href="#direct">above</a>).</td></tr>
   <tr><td><code>tool/build/build-*sidecar.sh</code>, <code>build-tdlib.sh</code></td><td>Build the helper programs and Telegram's library for each platform. <code>build-accountsidecar.sh &lt;name&gt; [mac|linux|windows|android]</code> builds any of the account helpers.</td></tr>
   <tr><td><code>tool/release*.mjs</code></td><td>Build, check and publish a release for Android, Mac, Windows and Linux. The Android and Mac ones run the guard tests first (<code>tool/lib/guards.mjs</code>), and each ends by publishing the source (<code>tool/publish-source.mjs</code>).</td></tr>
-  <tr><td><code>tool/deploy-relay.mjs</code>, <code>deploy-site.mjs</code>, <code>deploy-turn.mjs</code>, <code>deploy-link.mjs</code></td><td>Put the relay, the site (and with <code>--app</code> the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow <code>docs/SELF_HOSTING.md</code>.</td></tr>
-  <tr><td><code>tool/phosphor.mjs</code>, <code>cosmetic_art.sh</code> and the <code>.py</code> files</td><td>Make the icons, stickers, effects, sounds (the soundboard's among them) and profile decorations the app ships with.</td></tr>
+  <tr><td><code>tool/release/deploy-relay.mjs</code>, <code>deploy-site.mjs</code>, <code>deploy-turn.mjs</code>, <code>deploy-link.mjs</code></td><td>Put the relay, the site (and with <code>--app</code> the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow <code>docs/SELF_HOSTING.md</code>.</td></tr>
+  <tr><td><code>tool/icons/phosphor.mjs</code>, <code>cosmetic_art.sh</code> and the <code>.py</code> files</td><td>Make the icons, stickers, effects, sounds (the soundboard's among them) and profile decorations the app ships with.</td></tr>
 </table>
 
 <h2 id="api-docs">Keeping the API docs true</h2>
 <p>The API pages and the Postman collection are made, not written:</p>
 <ul>
   <li><b>The app's API</b> comes from the app's own registry. After changing <code>lib/api/methods.dart</code>, run <code>make website</code> and <code>UPDATE_API_DOCS=1 flutter test test/site/api_reference_test.dart</code>, which writes <code>website/docs/api/app-methods.json</code>. Without the variable the same test fails where the file is behind the code.</li>
-  <li><b>The relay's routes</b> are listed in <code>website/docs/api/relay-routes.mjs</code>. A route added to <code>relay/lib</code> is added there.</li>
+  <li><b>The relay's routes</b> are listed in <code>website/docs/api/relay-routes.mjs</code>. A route added to <code>services/relay/lib</code> is added there.</li>
   <li><code>node website/tool/build-docs.mjs</code> then draws both references and writes the collection.</li>
 </ul>
 

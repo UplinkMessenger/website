@@ -118,7 +118,7 @@
 <h2 id="devices">Your own devices on different relays</h2>
 <p>Each device picks its own nearest relay, so your phone may be on one and your computer on another. From 0.13.39 they still stay in step: every device of your account also joins a room of its own on Uplink's relays, which only your devices can open. Copies of what you send, what you've read, catching up, your profile and vouches, and a call being answered or controlled from another device go both by the relay and by that room, and a copy is sent again until another of your devices says it has it. Both devices need 0.13.39 or newer. A device on Uplink's relays and one on a community relay of your own still don't meet.</p>
 
-<p>How to run one (Docker, or systemd behind Caddy or nginx, with coturn for calls) is on its own page: <a href="/docs/self-hosting/">Run your own relay</a>. The sample files are in the repository, in <code>relay/deploy/</code>.</p>
+<p>How to run one (Docker, or systemd behind Caddy or nginx, with coturn for calls) is on its own page: <a href="/docs/self-hosting/">Run your own relay</a>. The sample files are in <a href="https://github.com/UplinkMessenger/relay/tree/main/deploy">the relay's repository</a>, in <code>deploy/</code>.</p>
 
 <h2 id="direct">Direct</h2>
 <p>A second way between Uplink apps, tried after the relay server: straight from one device to another. The relay stays first, because it is fast and keeps a message for someone who is away. The direct route is the way through when the relay can't carry something, for instance when it can't be reached, and the way your app checks what the relay says (below).</p>

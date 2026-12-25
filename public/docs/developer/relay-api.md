@@ -2,7 +2,7 @@
 
 > The relay server's HTTP routes: files, the Marketplace, feedback and the rest.
 
-The relay is mostly two WebSockets, the hub and the pairing relay. Beside them it answers a small set of plain HTTP routes: a circle's sealed files, the plugin Marketplace, feedback, bounties, the pages that link a handle, and, where it is given the folder, the app built for a browser. This page lists every one. Relays that talk to each other, home records and a call's media relay have no HTTP routes of their own: they are spoken over the hub's socket. The public relay is at `https://satellite.im`. Anyone can run their own from the source: `dart run relay/bin/relay.dart --port 8787`. The WebSocket protocols are on [The hub and pairing protocols](https://uplinkmessenger.com/docs/developer/hub/), and a Postman collection of these routes is on [API overview and Postman](https://uplinkmessenger.com/docs/developer/api/).
+The relay is mostly two WebSockets, the hub and the pairing relay. Beside them it answers a small set of plain HTTP routes: a circle's sealed files, the plugin Marketplace, feedback, bounties, the pages that link a handle, and, where it is given the folder, the app built for a browser. This page lists every one. Relays that talk to each other, home records and a call's media relay have no HTTP routes of their own: they are spoken over the hub's socket. The public relay is at `https://satellite.im`. Anyone can run their own from the source: `dart run services/relay/bin/relay.dart --port 8787`. The WebSocket protocols are on [The hub and pairing protocols](https://uplinkmessenger.com/docs/developer/hub/), and a Postman collection of these routes is on [API overview and Postman](https://uplinkmessenger.com/docs/developer/api/).
 
 ## Conventions
 
@@ -972,7 +972,7 @@ Tells the browser to clear what this address keeps. The app's page asks for it a
 The relay is one Dart program with no dependencies beyond Dart's own library. It listens over plain HTTP on this machine alone unless told otherwise, so on a server it sits behind a web server that holds the certificate.
 
 ```
-dart run relay/bin/relay.dart [--host 127.0.0.1] [--port 8787] [--data relay-data] [--web <folder>] [--verbose]
+dart run services/relay/bin/relay.dart [--host 127.0.0.1] [--port 8787] [--data relay-data] [--web <folder>] [--verbose]
 ```
 
 | Flag | Default | Meaning |
@@ -1008,7 +1008,7 @@ Everything else is set in the environment. Each family is optional: a feature wh
 
 A relay that links with others makes a key of its own the first time it starts, `relay-key.json` in the data folder, readable by its own user alone. Its name to other relays is made from that key: keep the file, and keep it private.
 
-The full list of variables, with each one's least and most, is in the source: `relay/lib/files.dart`, `relay/lib/market.dart`, `relay/lib/handles.dart`, `relay/lib/feedback.dart`, `relay/lib/pushes.dart`, `relay/lib/federation.dart`, `relay/lib/turn.dart`, `relay/lib/ws_door.dart` and `relay/bin/relay.dart`.
+The full list of variables, with each one's least and most, is in the source: `services/relay/lib/files.dart`, `services/relay/lib/market.dart`, `services/relay/lib/handles.dart`, `services/relay/lib/feedback.dart`, `services/relay/lib/pushes.dart`, `services/relay/lib/federation.dart`, `services/relay/lib/turn.dart`, `services/relay/lib/ws_door.dart` and `services/relay/bin/relay.dart`.
 
 ---
 

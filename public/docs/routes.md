@@ -48,7 +48,7 @@ Whether a relay talks to others is up to whoever runs it, and it is off until th
 
 Each device picks its own nearest relay, so your phone may be on one and your computer on another. From 0.13.39 they still stay in step: every device of your account also joins a room of its own on Uplink's relays, which only your devices can open. Copies of what you send, what you've read, catching up, your profile and vouches, and a call being answered or controlled from another device go both by the relay and by that room, and a copy is sent again until another of your devices says it has it. Both devices need 0.13.39 or newer. A device on Uplink's relays and one on a community relay of your own still don't meet.
 
-How to run one (Docker, or systemd behind Caddy or nginx, with coturn for calls) is on its own page: [Run your own relay](https://uplinkmessenger.com/docs/self-hosting/). The sample files are in the repository, in `relay/deploy/`.
+How to run one (Docker, or systemd behind Caddy or nginx, with coturn for calls) is on its own page: [Run your own relay](https://uplinkmessenger.com/docs/self-hosting/). The sample files are in [the relay's repository](https://github.com/UplinkMessenger/relay/tree/main/deploy), in `deploy/`.
 
 ## Direct
 

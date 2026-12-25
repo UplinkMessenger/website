@@ -39,13 +39,13 @@ Uplink is one Flutter app for Android, iPhone, Mac, Windows, Linux and the brows
 | `native/link-check` | A Rust program that starts or dials a link helper and links two nodes through it, to prove one works. |
 | `packages/glacier` | Glacier, the UI kit the screens are drawn with. A copy; it is changed in its own repository. |
 | `packages/uplink_crypto` | The message cryptography, in plain Dart with no Flutter: the seal, forward secrecy, hybrid ML-KEM-768 + P-256, AES-GCM, file sealing, packets and the account's keys. Its own repository, [crypto](https://github.com/UplinkMessenger/crypto); the old paths in `lib/net` and `lib/account` export it. |
-| `packages/uplink_routes` | The carrier interface every route meets, and the routes that need no internet: the local network and LoRa through Meshtastic. Its own repository, [routes](https://github.com/UplinkMessenger/routes); `lib/net/lan` and `lib/net/lora` export it. |
+| `packages/uplink_routes` | The carrier interface every route meets, and the routes that need no internet: the local network and LoRa through Meshtastic. Its own repository, [routes](https://github.com/UplinkMessenger/routes); `packages/uplink_routes/lib/lan` and `packages/uplink_routes/lib/lora` export it. |
 | `packages/uplink_plugin_kit` | The plugin format, in plain Dart: reading and checking a plugin file, its phrase language, its warnings, its canonical bytes and the reviewer's signature. The app keeps what a plugin is shown and may do, and the installed plugins. Its own repository, [plugin-kit](https://github.com/UplinkMessenger/plugin-kit). |
 | `packages/uplink_voice` | The voice and video engine: calls' WebRTC, the microphone's processing settings, a shared screen's sound, the leveller's arithmetic, and what a call's recording is made of. The call itself, the recorder, captions and the plugins stay in the app. Its own repository, [voice](https://github.com/UplinkMessenger/voice). |
 | `services/relay/` | The relay server: a Dart program with no dependencies beyond Dart's own library. `services/relay/deploy` holds what running one needs: a compose file for `services/relay/Dockerfile`, sample web server blocks, service files and `relay.env.example`. |
 | `native/bridges/` | Go programs the app runs beside itself, one for each network that needs one: Google Messages, Signal, WhatsApp, Matrix, Messenger, Instagram, Discord, X and Slack. (`native/bridges/linkedin` is in the tree; the app doesn't offer LinkedIn.) |
 | `tool/` | Build, release and deploy scripts, asset generators, the browser build's own checks (`tool/web`), and tests that run against a live relay (`tool/net`). |
-| `website/` | Not part of Uplink: `make website` puts [the website's own repository](https://github.com/UplinkMessenger/website) there, with satellite.im and these docs. Its `docs/` is the source and its `tool/build-docs.mjs` writes `public/docs/`. |
+| `website/` | Not part of Uplink: `make website` puts [the website's own repository](https://github.com/UplinkMessenger/website) there, with satellite.im and these docs. Its `docs/` is the source and its `website/tool/build-docs.mjs` writes `public/docs/`. |
 | `docs/` | Maintainers' notes, one per large feature: the network (`network.md`), direct links, relays that talk and the browser (`OPEN_NETWORK.md`), forward secrecy (`FORWARD_SECRECY.md`), running a relay (`SELF_HOSTING.md`), the desktop link, friends, groups, the Marketplace. |
 | `examples/plugins` | Example plugins in the [ghost-plugin/1](https://uplinkmessenger.com/docs/plugin-format/) format. |
 | `test/`, `integration_test/` | The app's tests, and the pictures some of its screens are held to (`test/expected`). |
@@ -80,22 +80,22 @@ The app keeps no copy of your texts: they live in Android's SMS and MMS database
 | `Bubbles.kt`, `BubbleActivity.kt` | A conversation as a bubble at the side of the screen, in a Flutter engine of its own started at `bubbleMain` (`lib/main.dart`, `lib/bubble.dart`). |
 | `IncomingCall.kt` | A friend's call as a phone shows one: Answer and Decline, full screen while the phone is locked. |
 | `E2e.kt`, `E2eCrypto.kt` | [Encrypted texts](https://uplinkmessenger.com/docs/encryption/) with one person, and the phone's key pair, held under the Android Keystore. |
-| `GmBridge.kt`, `GmWeb.kt` | Running [beside Google Messages](https://uplinkmessenger.com/docs/google-messages/): reading its notifications, or its web connection through `sidecar/gmessages`. |
+| `GmBridge.kt`, `GmWeb.kt` | Running [beside Google Messages](https://uplinkmessenger.com/docs/google-messages/): reading its notifications, or its web connection through `native/bridges/gmessages`. |
 | `Desk.kt`, `DeskSession.kt`, `DeskCrypto.kt`, `DeskService.kt` | The phone's half of the link to [paired computers](https://uplinkmessenger.com/docs/pairing/). |
 
 ## Routes: how apps reach each other
 
-Everything between two Uplink apps (a friend's message, a call's setup, a space's chat) goes through `lib/net`. Its idea is the **route**: one way of getting bytes to another install, behind an interface (`Carrier`, `lib/net/carrier.dart`) so a new one can be added without the app above knowing.
+Everything between two Uplink apps (a friend's message, a call's setup, a space's chat) goes through `lib/net`. Its idea is the **route**: one way of getting bytes to another install, behind an interface (`Carrier`, `packages/uplink_routes/lib/carrier.dart`) so a new one can be added without the app above knowing.
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| Envelope and packet | `lib/net/packet.dart` | An envelope is a small JSON message with a kind (`text`, `call`, `room`, `hello`…). A packet is an envelope as a route carries it: a byte of version and flags, the sender's 16-byte name, then the envelope, sealed. The flags say whether it is sealed, a part, sealed for forward secrecy, or passed on unopened by another device of the account. Long ones cross a short route in parts. |
+| Envelope and packet | `packages/uplink_crypto/lib/packet.dart` | An envelope is a small JSON message with a kind (`text`, `call`, `room`, `hello`…). A packet is an envelope as a route carries it: a byte of version and flags, the sender's 16-byte name, then the envelope, sealed. The flags say whether it is sealed, a part, sealed for forward secrecy, or passed on unopened by another device of the account. Long ones cross a short route in parts. |
 | The switchboard | `lib/net/switchboard.dart` | Chooses a route for each thing sent, falls back to the next, seals and opens, joins parts, drops second copies, and answers what asks for an answer. |
 | The hub route | `lib/net/hub_carrier.dart`, `hub_link.dart` | A connection to the relay server's hub. Also where presence and rooms come from. [Its protocol](https://uplinkmessenger.com/docs/developer/hub/). What carries the connection is behind `HubLink`: `dart:io`'s WebSocket on a phone or a computer (`hub_link_io.dart`), the browser's own in a page (`hub_link_web.dart`). |
 | The direct route | `lib/net/p2p`, `native/p2p` | Packets straight between devices, with no server between. [Below](https://uplinkmessenger.com/docs/developer/architecture/#direct). |
 | The SMS route | `lib/net/sms_carrier.dart`, `android/…/NetSms.kt` | Packets as data texts: 133 bytes each, six at most, costing a text each, and able to wake a closed app. |
-| Keys and sealing | `lib/net/crypto.dart`, `fast_gcm.dart`, `android/…/Net.kt` | P-256 key agreement, HKDF-SHA256 and AES-256-GCM. Kotlin and Dart are held to the same bytes by tests on both sides. `fast_gcm.dart` has two halves that give the same bytes: one for 64-bit integers, one for a browser's. |
-| Forward secrecy | `lib/net/forward_secrecy.dart` | Prekeys each device makes and deletes, and the sealing under a one-off key for each packet. [Below](https://uplinkmessenger.com/docs/developer/architecture/#fs). |
+| Keys and sealing | `packages/uplink_crypto/lib/crypto.dart`, `fast_gcm.dart`, `android/…/Net.kt` | P-256 key agreement, HKDF-SHA256 and AES-256-GCM. Kotlin and Dart are held to the same bytes by tests on both sides. `fast_gcm.dart` has two halves that give the same bytes: one for 64-bit integers, one for a browser's. |
+| Forward secrecy | `packages/uplink_crypto/lib/forward_secrecy.dart` | Prekeys each device makes and deletes, and the sealing under a one-off key for each packet. [Below](https://uplinkmessenger.com/docs/developer/architecture/#fs). |
 | Where people live | `lib/net/home_record.dart`, `homes.dart`, `relay_ask.dart`, `relay_choice.dart` | The signed record of which relay an account uses, looking a username up on another relay, and moving to a relay of one's own. [Below](https://uplinkmessenger.com/docs/developer/architecture/#relays). |
 | Checking the relay | `lib/net/ledger.dart`, `name_watch.dart` | What the relay says, compared with what friends' devices say. [Below](https://uplinkmessenger.com/docs/developer/architecture/#check). |
 | The app's hold on it all | `lib/net/net.dart` | `Net`: starts the routes, knows who can be reached, and is what the rest of the app sends through. |
@@ -104,7 +104,7 @@ The routes are tried in the person's order ([Settings › Routes](https://uplink
 
 ## Forward secrecy
 
-A packet to a friend used to be sealed with the pair's key alone, which comes from the two accounts' long-term keys. Whoever later learned an account's words and had kept the packets could open them all. `ForwardSecrecy` (`lib/net/forward_secrecy.dart`) closes that:
+A packet to a friend used to be sealed with the pair's key alone, which comes from the two accounts' long-term keys. Whoever later learned an account's words and had kept the packets could open them all. `ForwardSecrecy` (`packages/uplink_crypto/lib/forward_secrecy.dart`) closes that:
 
 - Each device makes a key pair of its own, a **prekey**, that is never in the account's backup. It makes a new one every day and deletes each one's private half after fifteen days.
 - A device offers its newest prekey inside the sealed envelopes it sends (`Envelope.fs`), so no server is needed and a relay that knows nothing of it carries it.
@@ -142,7 +142,7 @@ Settings › Routes shows what both found (`relayCheckSection`, `lib/ui/network/
 
 An app talks to one relay. [Anyone can run their own](https://uplinkmessenger.com/docs/routes/), and relays can pass sealed packets to each other, so two friends need not share one.
 
-- **A home record** (`HomeRecord`, `lib/net/home_record.dart`; the relay's twin is `relay/lib/home_record.dart`) is an account's signed statement of the relay addresses it lives at, with a count that only goes up. Both sides are held to `test/home_record_vectors.json`.
+- **A home record** (`HomeRecord`, `lib/net/home_record.dart`; the relay's twin is `services/relay/lib/home_record.dart`) is an account's signed statement of the relay addresses it lives at, with a count that only goes up. Both sides are held to `test/home_record_vectors.json`.
 - `Homes` (`lib/net/homes.dart`) makes this account's record, gives it to the relay as the app signs in, and keeps friends' records. Friends tell each other theirs in a sealed envelope of kind `home` (`lib/friends/buddies.dart`).
 - `@maya@relay.example` names someone on another relay. `Homes.whois` asks the app's own relay, which asks the other over a link. Where its own relay doesn't link with others, the app asks the other relay itself, under a key made for that one question (`whoisAt`, `lib/net/relay_ask.dart`).
 - `lib/net/relay_choice.dart` is moving to another relay: what a typed address becomes, and whether an Uplink relay answers there before the app moves.
@@ -152,7 +152,7 @@ Every packet still goes through the app's own relay. The passing on is [the rela
 ## Who someone is
 
 - **An install** is a P-256 key pair. Its name everywhere on the network is the first 16 bytes of the SHA-256 of its public key, in hex. The relay knows installs by that name and nothing else. Every device of one account holds the same key, so each also has a device name of its own (`hub_device`, made in `Net.start`), which the hub, forward secrecy and circles' keys tell devices apart by.
-- **An account** (`lib/account`) is twelve recovery words. From them come an address that names the account, and the keys that seal its backup, which is kept on the relay sealed twice: once under the password, once under the words. [How your account works](https://uplinkmessenger.com/docs/how-accounts-work/) is the plain account of it. In a browser the password is stretched by `web/argon2id.js` on a worker (`lib/account/argon2_browser.dart`).
+- **An account** (`lib/account`) is twelve recovery words. From them come an address that names the account, and the keys that seal its backup, which is kept on the relay sealed twice: once under the password, once under the words. [How your account works](https://uplinkmessenger.com/docs/how-accounts-work/) is the plain account of it. In a browser the password is stretched by `web/argon2id.js` on a worker (`packages/uplink_crypto/lib/argon2_browser.dart`).
 - **A profile** (`lib/me/me.dart`): the username, linked handles and verified number, kept by the relay's directory as hashes. What dresses a profile (a border, a banner, a name effect) is `lib/me/cosmetics.dart`.
 - **Friends**: by number (`lib/friends/friends.dart`, for people encryption is on with) and by username (`lib/friends/buddies.dart`). Groups of friends are `lib/friends/groups.dart`: each message goes to each member by the routes.
 - **Where an account lives** is its [home record](https://uplinkmessenger.com/docs/developer/architecture/#relays), and **which nodes are its devices** its [device cards](https://uplinkmessenger.com/docs/developer/architecture/#direct). Both are signed by the account's key.
@@ -163,8 +163,8 @@ A **space** (in the code, a hangout or voice channel) is 32 random bytes, its se
 
 - `lib/voice/channels.dart` (`Voice`): the spaces someone is in, and making, sharing, joining and leaving them.
 - `lib/voice/hangout.dart` (`HangoutRoom`): a space's chat. History is passed between members; the hub only holds packets for whoever is away.
-- `lib/voice/rtc.dart`: the call itself, WebRTC from each member to each other. Offers, answers and candidates are sealed with the space's key and said in its room; sound and picture never go through the relay's hub.
-- **A way through when two devices can't reach each other.** A connection looks for a path with public STUN servers, and with a TURN server where the relay has one: the hub hands whoever joins a room a short-lived username and password for it (`relay/lib/turn.dart`, `HubCarrier.callRelay`, `RtcMedia.iceServers`). Where one was handed out, a connection starts through it alone and falls back to trying every path (`FallbackMedia`, `lib/voice/voice.dart`). The TURN server passes WebRTC's own encrypted packets and can't hear the call.
+- `packages/uplink_voice/lib/rtc.dart`: the call itself, WebRTC from each member to each other. Offers, answers and candidates are sealed with the space's key and said in its room; sound and picture never go through the relay's hub.
+- **A way through when two devices can't reach each other.** A connection looks for a path with public STUN servers, and with a TURN server where the relay has one: the hub hands whoever joins a room a short-lived username and password for it (`services/relay/lib/turn.dart`, `HubCarrier.callRelay`, `RtcMedia.iceServers`). Where one was handed out, a connection starts through it alone and falls back to trying every path (`FallbackMedia`, `lib/voice/voice.dart`). The TURN server passes WebRTC's own encrypted packets and can't hear the call.
 - `lib/voice/open_space.dart`: an [open space](https://uplinkmessenger.com/docs/open-spaces/), a call with a floor on top. Places and groups are said in the call's room, sealed like its offers, and how far apart two people stand becomes a gain on each one's sound (`PlacedMedia`); the floor is drawn by `lib/ui/spaces/open_space_view.dart`. Followed step by step in [How the parts work together](https://uplinkmessenger.com/docs/developer/flows/#open-space).
 - `lib/voice/friend_calls.dart` (`FriendCalls`): ringing one friend, with no space made. The call's seed is made from the two friends' names, so only they can work it out; ringing, declining and cancelling are sealed `voice` envelopes sent by the routes. On Android the ringing is `IncomingCall.kt`.
 - In a call: the auto leveler (`lib/voice/leveler.dart`), the soundboard (`lib/voice/soundboard.dart`: only a sound's id is said in the room, each device plays its own copy), the live voice changer (`lib/voice/live_changer.dart`, an effect in `native/voicefx`), and on a computer screen sharing (`lib/ui/calls/screen_share.dart`). Each of the first three is switched by a plugin of the same name in `lib/plugins`.
@@ -172,7 +172,7 @@ A **space** (in the code, a hangout or voice channel) is 32 random bytes, its se
 - Recordings: `lib/voice/recorder.dart` writes one MP4 with a track for each person, `recording_playback.dart` opens one again in the mixer, and on Windows `mp4_merge.dart` joins the one-track files `windows/runner/call_recorder.cpp` makes.
 - `lib/voice/roles.dart`: a space's roles, as a numbered list signed by its owner.
 - `lib/circles`: a **circle** is one seed and a signed manifest listing its spaces, roles and settings (`CircleManifest`, `lib/circles/circle.dart`). Members pass the newest manifest to each other. When someone is put out of a circle its key is changed, so the seed they keep opens nothing said after (`CircleKeys`, `lib/circles/circle_keys.dart`).
-- `lib/files`: a [Files space](https://uplinkmessenger.com/docs/files/). Files are sealed on the device in 256 KiB pieces (`lib/net/file_seal.dart`) and kept by the relay, which sees sizes and never names or contents. [My files](https://uplinkmessenger.com/docs/files/#my-files) (`lib/files/drive.dart`) is one more Files space to the relay: its seed is made from the key the account's devices share (`Me.mineKey`), and every device writes to it with one key pair made from that seed, so each is the drive's owner and none has to be told of it.
+- `lib/files`: a [Files space](https://uplinkmessenger.com/docs/files/). Files are sealed on the device in 256 KiB pieces (`packages/uplink_crypto/lib/file_seal.dart`) and kept by the relay, which sees sizes and never names or contents. [My files](https://uplinkmessenger.com/docs/files/#my-files) (`lib/files/drive.dart`) is one more Files space to the relay: its seed is made from the key the account's devices share (`Me.mineKey`), and every device writes to it with one key pair made from that seed, so each is the drive's owner and none has to be told of it.
 
 ## Other networks
 
@@ -182,7 +182,7 @@ A **space** (in the code, a hangout or voice channel) is 32 random bytes, its se
 | --- | --- |
 | Telegram | TDLib, loaded into the app through `dart:ffi` (`lib/inbox/td_json.dart`, `td_json_io.dart`). |
 | Signal, WhatsApp, Matrix | A helper program each (`sidecar/`), started by the app and spoken to in lines of JSON over its input and output. Each helper's `PROTOCOL.md` says what is said. Their chats are written to disk off the drawing thread by `KeptWriter` (`lib/inbox/kept_writer.dart`). |
-| Messenger, Instagram, Discord, X, Slack | An **account helper** each (`sidecar/messenger`, `instagram`, `discord`, `twitter`, `slack`), all speaking one protocol (`sidecar/ACCOUNT_HELPERS.md`), so one class drives them all: `AccountHelper` (`lib/inbox/account_helper.dart`), told apart by a `HelperService`. None of these services allows other apps. A helper signs in as the person, with the cookies of a browser signed in to their account, and the app says so first. |
+| Messenger, Instagram, Discord, X, Slack | An **account helper** each (`native/bridges/messenger`, `instagram`, `discord`, `twitter`, `slack`), all speaking one protocol (`native/bridges/ACCOUNT_HELPERS.md`), so one class drives them all: `AccountHelper` (`lib/inbox/account_helper.dart`), told apart by a `HelperService`. None of these services allows other apps. A helper signs in as the person, with the cookies of a browser signed in to their account, and the app says so first. |
 | Google Chat, Microsoft Teams | Their own web APIs, straight from the app. |
 | Bluesky, Mastodon | Written (`bluesky.dart`, `mastodon.dart`), listed as coming soon and never started. |
 
@@ -202,11 +202,11 @@ A plugin adds to the conversations list and to texts through a few fixed points 
 
 Which plugins are on is synced between an account's devices (`PluginSync`, `lib/plugins/plugin_sync.dart`): a list in the same sealed slot on the relay as the extension's cookies. A circle can hold some plugins for all its members: the soundboard and the auto leveler are on in a circle's spaces when the circle has them on.
 
-The Marketplace (`lib/market`, and `relay/lib/market.dart` on the server) lists reviewed plugins. An approval is a reviewer's signature over the plugin's id, version and its file's SHA-256, checked against keys the app ships with, at install and at every start: the server can withhold a plugin but can't make one look reviewed.
+The Marketplace (`lib/market`, and `services/relay/lib/market.dart` on the server) lists reviewed plugins. An approval is a reviewer's signature over the plugin's id, version and its file's SHA-256, checked against keys the app ships with, at install and at every start: the server can withhold a plugin but can't make one look reviewed.
 
 ## The relay server
 
-`relay/bin/relay.dart` reads its options and environment, makes each part over one data folder, and starts one HTTP server; `relay/lib/relay.dart` sends each request to its part.
+`services/relay/bin/relay.dart` reads its options and environment, makes each part over one data folder, and starts one HTTP server; `services/relay/lib/relay.dart` sends each request to its part.
 
 | Part | File | What it does |
 | --- | --- | --- |
@@ -242,7 +242,7 @@ The web client is the same Dart, built by dart2js from its own entry (`lib/web/m
 Code that can't compile or run in a browser is split, and the whole of `lib/` goes through the split:
 
 - `lib/platform_info.dart` answers "is this Android?" in place of `dart:io`'s `Platform`, which throws in a browser.
-- `lib/aside.dart` (`runAside`) is `Isolate.run` where there are isolates, and the same work in place where there are none.
+- `packages/uplink_crypto/lib/aside.dart` (`runAside`) is `Isolate.run` where there are isolates, and the same work in place where there are none.
 - Files that need `dart:ffi` or `dart:io` have two halves chosen by a conditional import: `td_json`, `lib/files/apple_sha`, `lib/account/gzip`, `lib/net/hub_link`, `fast_gcm`, `kept_files`, `lib/net/p2p/node_ffi`.
 
 Guard tests read the source to hold it to this (`test/platform_info_test.dart`, `test/aside_test.dart`, `test/source_guards_test.dart`), and the Android and Mac releases run them before they build.
@@ -255,9 +255,9 @@ Not in a browser, as its own About says (`notInBrowserYet`, `lib/web/settings.da
 - `lib/ui/chat/conversations.dart` is the list, `lib/ui/chat/thread.dart` a conversation, `lib/ui/calls/hangout_screen.dart` a space, `lib/ui/calls/voice_screen.dart` a call.
 - `lib/ui/settings/settings.dart` and `settings_panes.dart` are Settings, built from the rows in `lib/kit`. `lib/ui/network/network.dart` is Settings › Routes: each route, the relay in use, Direct, and what checking the relay found.
 - `lib/desktop/ui` is what only a computer has: the set-up wizard, the title bar, the update bar. A computer's own voice messages are `lib/desktop/desk_voice.dart` and `desk_player.dart`.
-- `lib/art` holds the icons, `lib/looks.dart` the looks, `lib/custom_theme.dart` a look of the person's own, and `lib/effects.dart`, `stickers.dart` and `reactions.dart` what texts can wear.
-- What a message's words can do: formatting markers drawn as bold, code, quotes and spoilers (`lib/message_format.dart`), and emoji by shortcode as they are typed (`lib/emoji/emoji_shortcodes.dart`).
-- What a conversation can do: be snoozed until a time (`lib/snooze.dart`), be exported as a Markdown file (`lib/export_chat.dart`), and have a person or a message in it reported (`lib/safety/abuse_report.dart`, `lib/ui/chat/report_sheet.dart`).
+- `lib/art` holds the icons, `lib/appearance/looks.dart` the looks, `lib/appearance/custom_theme.dart` a look of the person's own, and `lib/effects.dart`, `stickers.dart` and `reactions.dart` what texts can wear.
+- What a message's words can do: formatting markers drawn as bold, code, quotes and spoilers (`lib/chat/message_format.dart`), and emoji by shortcode as they are typed (`lib/emoji/emoji_shortcodes.dart`).
+- What a conversation can do: be snoozed until a time (`lib/chat/snooze.dart`), be exported as a Markdown file (`lib/chat/export_chat.dart`), and have a person or a message in it reported (`lib/safety/abuse_report.dart`, `lib/ui/chat/report_sheet.dart`).
 
 ## The app's own API
 

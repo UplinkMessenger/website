@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createPublicKey, ECDH, verify} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import { existsSync,readFileSync} from 'node:fs';
 import {canonical, listing, permissionLabel, readFile, sha256, signedRequest, submission} from '../src/redesigns/public/plugin-market.mjs';
 import {uplink} from '../src/uplink.mjs';
 
@@ -13,7 +13,8 @@ const plugin = {
 const options = {...plugin,notes:'Test note',list:false,webCode:'0'.repeat(32)};
 
 test('the viewer represents the app’s optional built-in plugins', () => {
-  const source = readFileSync(new URL('docs/plugin-catalog.md',uplink),'utf8');
+  const catalog = ['docs/plugin-guides/plugin-catalog.md','docs/plugin-catalog.md'].map(p => new URL(p,uplink)).find(p => existsSync(p));
+  const source = readFileSync(catalog,'utf8');
   const viewer = readFileSync(new URL('../src/redesigns/public/plugins.js',import.meta.url),'utf8');
   const optional = Array.from(source.matchAll(/^\| (\w+) \| [^|]+ \| Plugins \|/gm),m => m[1]);
   assert.ok(optional.length);

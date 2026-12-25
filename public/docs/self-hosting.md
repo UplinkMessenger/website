@@ -56,7 +56,7 @@ It writes only under its data folder (`--data`): pairings, usernames, sealed acc
 - A server with a domain name pointed at it.
 - Ports 80 and 443 open.
 - A few hundred MB of memory.
-- The source: [github.com/UplinkMessenger/Uplink](https://github.com/UplinkMessenger/Uplink). Every sample file named on this page is in `relay/deploy/`, and the image is built from `relay/Dockerfile`.
+- The source: [github.com/UplinkMessenger/relay](https://github.com/UplinkMessenger/relay) (`git clone https://github.com/UplinkMessenger/relay.git`). Every sample file named on this page is in its `relay/deploy/`, and the image is built from `relay/Dockerfile`.
 
 The examples use `relay.example.com`. Put your own domain in its place.
 

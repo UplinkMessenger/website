@@ -36,16 +36,16 @@ A text arriving runs the other way: `SmsDeliverReceiver` in `Messaging.kt` write
    An `Envelope` of kind `text` goes to `Net.send` (`lib/net/net.dart`), and on to `Switchboard.send`.
 3. **Sealed**
 
-   The switchboard (`lib/net/switchboard.dart`) adds this device's prekey to the envelope. Where the friend's devices have offered prekeys of their own it seals the envelope for forward secrecy: `ForwardSecrecy.sealAway` (`lib/net/forward_secrecy.dart`) makes a key pair for this packet alone and wraps the envelope's key for each of their devices. Otherwise it seals with the key the two installs share. Either way the result is wrapped as a packet (`lib/net/packet.dart`).
+   The switchboard (`lib/net/switchboard.dart`) adds this device's prekey to the envelope. Where the friend's devices have offered prekeys of their own it seals the envelope for forward secrecy: `ForwardSecrecy.sealAway` (`packages/uplink_crypto/lib/forward_secrecy.dart`) makes a key pair for this packet alone and wraps the envelope's key for each of their devices. Otherwise it seals with the key the two installs share. Either way the result is wrapped as a packet (`packages/uplink_crypto/lib/packet.dart`).
 4. **Routed**
 
    The routes are tried in order. A message isn't allowed to cost money, so the SMS route is passed over and the hub comes first. [The next section](https://uplinkmessenger.com/docs/developer/flows/#route) says how the choice is made.
 5. **Through the hub**
 
-   `HubCarrier.send` (`lib/net/hub_carrier.dart`) hands it to the relay's hub (`relay/lib/hub.dart`), which passes it to the friend's connected devices, or keeps it and says so. Where nobody of that name is on this relay and the friend's home record names another, the hub gives it to `Federation.pass` (`relay/lib/federation.dart`), and that relay hands it on or keeps it as its own.
+   `HubCarrier.send` (`lib/net/hub_carrier.dart`) hands it to the relay's hub (`services/relay/lib/hub.dart`), which passes it to the friend's connected devices, or keeps it and says so. Where nobody of that name is on this relay and the friend's home record names another, the hub gives it to `Federation.pass` (`services/relay/lib/federation.dart`), and that relay hands it on or keeps it as its own.
 6. **Answered, or waited for**
 
-   Passed on, the sender waits a few seconds for the other app's answer and marks the message delivered. Kept, it is marked sent, and the friend's closed app is woken: an Android phone by an empty data text (at most one every ten minutes), an iPhone by a push from `relay/lib/pushes.dart`. `Friends` sends again what stays unanswered.
+   Passed on, the sender waits a few seconds for the other app's answer and marks the message delivered. Kept, it is marked sent, and the friend's closed app is woken: an Android phone by an empty data text (at most one every ten minutes), an iPhone by a push from `services/relay/lib/pushes.dart`. `Friends` sends again what stays unanswered.
 7. **On the other side**
 
    The packet arrives at `Switchboard`, which joins its parts, opens it (a forward-secret one with the prekey it names), drops it if it has been seen before, and answers. A device that can't open it, because it was sealed for another device of the account, passes it on unopened to the account's own name. `Friends` stores it, and the conversation changes.
@@ -82,7 +82,7 @@ How `Switchboard.send` chooses between the relay and [the direct route](https://
    `Buddies.add` (`lib/friends/buddies.dart`) takes `maya@relay.example` apart. A name with no relay, or with this app's own, is asked of its own relay's directory as ever.
 2. **Asked through its own relay**
 
-   `Homes.whois` (`lib/net/homes.dart`) asks the app's relay, which asks the other over a link between the two (`relay/lib/federation.dart`). The answer is their name, key and home record.
+   `Homes.whois` (`lib/net/homes.dart`) asks the app's relay, which asks the other over a link between the two (`services/relay/lib/federation.dart`). The answer is their name, key and home record.
 3. **Or asked directly**
 
    Where the app's relay links with nobody, or couldn't reach that one, `whoisAt` (`lib/net/relay_ask.dart`) dials the other relay's hub itself, signed in under a key made for this one question and thrown away. Nothing of the account goes there.
@@ -103,10 +103,10 @@ How `Switchboard.send` chooses between the relay and [the direct route](https://
    `Voice.join` (`lib/voice/channels.dart`) checks the hub is reachable and the circle's roles allow voice, and leaves any call already on.
 2. **The microphone**
 
-   `RtcMedia` (`lib/voice/rtc.dart`) opens it, with noise removal from `native/voicefx` in the capture path. On Android a foreground service (`CallService.kt`) keeps the call alive with the screen off.
+   `RtcMedia` (`packages/uplink_voice/lib/rtc.dart`) opens it, with noise removal from `native/voicefx` in the capture path. On Android a foreground service (`CallService.kt`) keeps the call alive with the screen off.
 3. **Into the room**
 
-   `VoiceSession.join` (`lib/voice/voice.dart`) joins the space's room on the hub with the name and token made from the space's seed. The hub answers with who is there, and, where the relay has a TURN server, a username and password for it that stop working after a while (`relay/lib/turn.dart`; kept as `HubCarrier.callRelay`).
+   `VoiceSession.join` (`lib/voice/voice.dart`) joins the space's room on the hub with the name and token made from the space's seed. The hub answers with who is there, and, where the relay has a TURN server, a username and password for it that stop working after a while (`services/relay/lib/turn.dart`; kept as `HubCarrier.callRelay`).
 4. **An offer to each**
 
    The newcomer makes a WebRTC connection to each member and says an offer in the room, sealed with the space's key. Each answers, and both sides exchange candidates the same way.
@@ -137,7 +137,7 @@ An [open space](https://uplinkmessenger.com/docs/open-spaces/) is an ordinary ca
    A place is an `os` message, `{t: 'os', x, y, d, w}`: where on the 2400 by 1600 floor, which way they face in degrees, and `w: 1` while walking. `VoiceSession.sayPlace` seals it with the space's key and says it in the call's room on the hub, as the call's offers go. It is said on coming in, whenever someone new joins the call, at most every 100 ms while walking, once on stopping, and every 3 seconds while standing still (`OpenSpace.beatEvery`), for whoever missed it. `VoiceSession` hands `os` and `osg` to `onPlace`; an older build's switch has no case for them and drops them. Someone who never says a place (an older build, a browser guest, the Discord bridge) stands at `OpenWorld.middle`. Each device draws the others eased towards where they last said.
 4. **Distance into loudness**
 
-   Whenever anyone moves, `OpenSpace._settle` works out who stands in which group and how loud everyone is played, and hands each member's gain to `PlacedMedia.setPlaceGain`. `RtcMedia` (`lib/voice/rtc.dart`) multiplies it into that person's playback with their own volume, the output volume and the auto leveler, so nothing about the call's connections changes and walking back brings them back. The curve is `OpenWorld.gain`: whole within 170 units (`near`; a face is about 56), nothing past 760 (`far`, the ring the view draws round this device), and between them the square of how far through the gap they are, so it falls quickly at first. Two people in the same group are whole to each other wherever they stand in it; where only one of them is in a group, or they are in two, it is times 0.3 (`throughEdge`). Changes under a hundredth aren't set, except to silence or to whole, and on leaving the call every gain goes back to 1.
+   Whenever anyone moves, `OpenSpace._settle` works out who stands in which group and how loud everyone is played, and hands each member's gain to `PlacedMedia.setPlaceGain`. `RtcMedia` (`packages/uplink_voice/lib/rtc.dart`) multiplies it into that person's playback with their own volume, the output volume and the auto leveler, so nothing about the call's connections changes and walking back brings them back. The curve is `OpenWorld.gain`: whole within 170 units (`near`; a face is about 56), nothing past 760 (`far`, the ring the view draws round this device), and between them the square of how far through the gap they are, so it falls quickly at first. Two people in the same group are whole to each other wherever they stand in it; where only one of them is in a group, or they are in two, it is times 0.3 (`throughEdge`). Changes under a hundredth aren't set, except to silence or to whole, and on leaving the call every gain goes back to 1.
 5. **Groups, shared by everyone**
 
    A group (`SpaceGroup`) is an id, a name of up to 32 letters, a middle, one of eight hues and the moment it was last changed. Anyone in the call may make, rename, move or remove one: the change is said as an `osg` message carrying the group, and every device takes the newest word about each id. A device stamps its own change no earlier than one after what it changes, whatever its clock says; at the same moment a removal wins, then the greater name, so every device ends the same. A space holds 24. A removed group is kept as removed for 14 days, so a device that was away doesn't bring it back. Each device keeps what it knows in its own settings (`open_<room>_groups`) and says all of it on coming in and to every newcomer, so the groups are there for whoever comes back to an empty room. Who is in a group is never said: each device works it out from the places (`OpenWorld.radiusFor`: 130 units, plus 38 times the square root of how many are in it, up to 420; in two circles at once, the nearer middle).
@@ -157,7 +157,7 @@ The figure is built for what comes next: the view draws each person through one 
    `StandaloneCalls.on(WebStandaloneStore(…))` becomes `Sms.calls`. The hub's address is the one the build names, or `/hub` beside the page (`hubFor`).
 3. **Username and password**
 
-   `Account.signInWithPassword` (`lib/account/account.dart`) asks the relay for the account's salt and settings, stretches the password with Argon2id on a worker (`web/argon2id.js`, through `lib/account/argon2_browser.dart`), and fetches the sealed backup with the proof, as any new device does.
+   `Account.signInWithPassword` (`lib/account/account.dart`) asks the relay for the account's salt and settings, stretches the password with Argon2id on a worker (`web/argon2id.js`, through `packages/uplink_crypto/lib/argon2_browser.dart`), and fetches the sealed backup with the proof, as any new device does.
 4. **Kept, sealed**
 
    `WebStandaloneStore` (`lib/web/store.dart`) writes the identity, the conversations and every secret to IndexedDB, each record sealed under a key the browser made as not extractable. The recovery words and the password's key are not kept.
@@ -166,7 +166,7 @@ The figure is built for what comes next: the view draws each person through one 
    `startPeople` (`lib/people.dart`) starts the routes, friends, groups, spaces and circles. The hub's connection is the browser's own WebSocket (`lib/net/hub_link_web.dart`); there is no direct route and no SMS route.
 6. **Signing out**
 
-   The whole database is deleted, its key with it, and the page asks its server for `Clear-Site-Data` (`relay/lib/web_app.dart` answers it at `/app/clear-site-data`). A browser removed from the account on another device does the same when it next hears of it.
+   The whole database is deleted, its key with it, and the page asks its server for `Clear-Site-Data` (`services/relay/lib/web_app.dart` answers it at `/app/clear-site-data`). A browser removed from the account on another device does the same when it next hears of it.
 
 ## Signing in a new device by a scanned code
 
@@ -203,7 +203,7 @@ Messenger, Instagram, Discord, X and Slack.
    The app writes one line of JSON, `{"id": …, "op": "sign_in", "cookies": {…}}`, to the helper's input. The helper connects to the service as the website would and answers with who it is signed in as.
 4. **Chats and messages**
 
-   The helper sends `chat` and `message` events as lines; `AccountHelper` turns them into `InboxChat` and `InboxMessage`, and they join the list. `sidecar/ACCOUNT_HELPERS.md` lists every request and event.
+   The helper sends `chat` and `message` events as lines; `AccountHelper` turns them into `InboxChat` and `InboxMessage`, and they join the list. `native/bridges/ACCOUNT_HELPERS.md` lists every request and event.
 
 ## Pairing a computer
 
@@ -230,7 +230,7 @@ Messenger, Instagram, Discord, X and Slack.
    `MarketState` (`lib/market/market_state.dart`) reads the relay's catalog and its list of withdrawals.
 2. **Checked before it is shown**
 
-   For each entry the app checks the reviewer's signature against the keys it ships with (`lib/plugins/pack/review_keys.dart`), fetches the plugin's file, checks its SHA-256, and reads it (`lib/plugins/pack/manifest.dart`). The card is drawn from the checked file, never from what the catalog says of it.
+   For each entry the app checks the reviewer's signature against the keys it ships with (`packages/uplink_plugin_kit/lib/review_keys.dart`), fetches the plugin's file, checks its SHA-256, and reads it (`packages/uplink_plugin_kit/lib/manifest.dart`). The card is drawn from the checked file, never from what the catalog says of it.
 3. **What it may do, then Add**
 
    `addListing` (`lib/ui/market/market_flows.dart`) shows what the plugin reads and adds, from the same file.

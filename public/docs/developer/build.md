@@ -29,7 +29,7 @@ The helper programs for other networks are not built by `flutter run`. Build the
 
 ```
 node tool/build/build-web.mjs                        # into build/web, to be served under /app/ by a relay
-dart run relay/bin/relay.dart --web build/web  # then open http://127.0.0.1:8787/app/
+dart run services/relay/bin/relay.dart --web build/web  # then open http://127.0.0.1:8787/app/
 node tool/web/e2e.mjs                          # two people using it, in Chromium and then WebKit
 ```
 
@@ -53,15 +53,15 @@ dart run bin/relay.dart --port 8787 --verbose  # ws://127.0.0.1:8787/hub and /re
 dart compile exe bin/relay.dart -o ghost-relay # one file to run on a server
 ```
 
-It listens on this machine alone unless given `--host`, keeps everything under `--data` (`relay-data`), and serves the browser build under `/app/` with `--web <folder>`. Every other choice is a variable in its environment, and none is required: `relay/deploy/relay.env.example` lists them all, grouped by what each switches on.
+It listens on this machine alone unless given `--host`, keeps everything under `--data` (`relay-data`), and serves the browser build under `/app/` with `--web <folder>`. Every other choice is a variable in its environment, and none is required: `services/relay/deploy/relay.env.example` lists them all, grouped by what each switches on.
 
-Put it behind a web server that holds the certificate and passes everything to it, WebSockets included: `/hub`, `/relay/*`, `/files*`, `/market*`, `/link/*`, `/word/*`, `/feedback`, and `/app/*` where it serves the app. `relay/deploy` has samples for Caddy and nginx, a systemd service, and a compose file that runs `relay/Dockerfile` with Caddy in front. Then point an app at it: **Settings › Routes** takes the hub's address.
+Put it behind a web server that holds the certificate and passes everything to it, WebSockets included: `/hub`, `/relay/*`, `/files*`, `/market*`, `/link/*`, `/word/*`, `/feedback`, and `/app/*` where it serves the app. `services/relay/deploy` has samples for Caddy and nginx, a systemd service, and a compose file that runs `services/relay/Dockerfile` with Caddy in front. Then point an app at it: **Settings › Routes** takes the hub's address.
 
 | To switch on | Set |
 | --- | --- |
 | Passing packets to other relays | `GHOST_FED=open` or `list`, with `GHOST_PUBLIC_HUB`, the address other relays dial to check yours. Off by default. |
 | Sign-ins bound to your relay's host | `GHOST_HUB_NAMES` |
-| Calls through a TURN server | `GHOST_TURN_SECRET` and `GHOST_TURN_URLS`, for a coturn you run with the same secret (`relay/deploy/turnserver.conf.example`). |
+| Calls through a TURN server | `GHOST_TURN_SECRET` and `GHOST_TURN_URLS`, for a coturn you run with the same secret (`services/relay/deploy/turnserver.conf.example`). |
 | Link helpers for direct links | `GHOST_LINK_HELPERS`, for an `iroh-relay` you run (below). |
 | The app in a browser | `--web` or `GHOST_WEB_DIR` |
 
@@ -78,7 +78,7 @@ sh tool/build/build-link.sh host                     # build/link/host/iroh-rela
 
 `native/p2p` builds to one library with a small C interface (`include/ghost_p2p.h`), which `lib/net/p2p/node_ffi.dart` loads. Windows and Linux build theirs with a plain `cargo build --release --locked` on their release runners. Nothing is fetched but what `Cargo.lock` names.
 
-A link helper is iroh's own relay server, built from source by `tool/build/build-link.sh` (`server` for Linux, `host` for this machine) at a pinned version and checksum. `cargo run -- https://your.helper:port` in `native/link-check` checks one that is running somewhere. `relay/deploy/link-helper.toml.example` and `ghost-link.service` are what a server needs.
+A link helper is iroh's own relay server, built from source by `tool/build/build-link.sh` (`server` for Linux, `host` for this machine) at a pinned version and checksum. `cargo run -- https://your.helper:port` in `native/link-check` checks one that is running somewhere. `services/relay/deploy/link-helper.toml.example` and `ghost-link.service` are what a server needs.
 
 > **Built, not yet loaded.** No build of the app starts a node yet ([the direct route](https://uplinkmessenger.com/docs/developer/architecture/#direct) is switched off in the source), so the app runs the same with or without the library.
 
@@ -113,15 +113,15 @@ Where two languages must agree to the byte (Kotlin and Dart on a seal, the app a
 | `tool/build/build-p2p.sh`, `build-link.sh` | The direct route's core for a Mac, Android or an iPhone, and the link helper ([above](https://uplinkmessenger.com/docs/developer/build/#direct)). |
 | `tool/build/build-*sidecar.sh`, `build-tdlib.sh` | Build the helper programs and Telegram's library for each platform. `build-accountsidecar.sh <name> [mac\|linux\|windows\|android]` builds any of the account helpers. |
 | `tool/release*.mjs` | Build, check and publish a release for Android, Mac, Windows and Linux. The Android and Mac ones run the guard tests first (`tool/lib/guards.mjs`), and each ends by publishing the source (`tool/publish-source.mjs`). |
-| `tool/deploy-relay.mjs`, `deploy-site.mjs`, `deploy-turn.mjs`, `deploy-link.mjs` | Put the relay, the site (and with `--app` the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow `docs/SELF_HOSTING.md`. |
-| `tool/phosphor.mjs`, `cosmetic_art.sh` and the `.py` files | Make the icons, stickers, effects, sounds (the soundboard's among them) and profile decorations the app ships with. |
+| `tool/release/deploy-relay.mjs`, `deploy-site.mjs`, `deploy-turn.mjs`, `deploy-link.mjs` | Put the relay, the site (and with `--app` the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow `docs/SELF_HOSTING.md`. |
+| `tool/icons/phosphor.mjs`, `cosmetic_art.sh` and the `.py` files | Make the icons, stickers, effects, sounds (the soundboard's among them) and profile decorations the app ships with. |
 
 ## Keeping the API docs true
 
 The API pages and the Postman collection are made, not written:
 
 - **The app's API** comes from the app's own registry. After changing `lib/api/methods.dart`, run `make website` and `UPDATE_API_DOCS=1 flutter test test/site/api_reference_test.dart`, which writes `website/docs/api/app-methods.json`. Without the variable the same test fails where the file is behind the code.
-- **The relay's routes** are listed in `website/docs/api/relay-routes.mjs`. A route added to `relay/lib` is added there.
+- **The relay's routes** are listed in `website/docs/api/relay-routes.mjs`. A route added to `services/relay/lib` is added there.
 - `node website/tool/build-docs.mjs` then draws both references and writes the collection.
 
 ## How the code is commented

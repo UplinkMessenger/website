@@ -65,7 +65,7 @@ Put it behind a web server that holds the certificate and passes everything to i
 | Link helpers for direct links | `GHOST_LINK_HELPERS`, for an `iroh-relay` you run (below). |
 | The app in a browser | `--web` or `GHOST_WEB_DIR` |
 
-`docs/SELF_HOSTING.md` in the repository is the full guide, and says what a relay of your own does and doesn't reach. [Running your own](https://uplinkmessenger.com/docs/developer/relay-api/#own) has the short version.
+`docs/network/self-hosting.md` in the repository is the full guide, and says what a relay of your own does and doesn't reach. [Running your own](https://uplinkmessenger.com/docs/developer/relay-api/#own) has the short version.
 
 ## The direct route's core and a link helper
 
@@ -112,8 +112,8 @@ Where two languages must agree to the byte (Kotlin and Dart on a seal, the app a
 | `tool/build/build-web.mjs`, `tool/web/*.mjs` | The browser build, its end-to-end test, its fallback fonts and its Argon2id worker ([above](https://uplinkmessenger.com/docs/developer/build/#web)). |
 | `tool/build/build-p2p.sh`, `build-link.sh` | The direct route's core for a Mac, Android or an iPhone, and the link helper ([above](https://uplinkmessenger.com/docs/developer/build/#direct)). |
 | `tool/build/build-*sidecar.sh`, `build-tdlib.sh` | Build the helper programs and Telegram's library for each platform. `build-accountsidecar.sh <name> [mac\|linux\|windows\|android]` builds any of the account helpers. |
-| `tool/release*.mjs` | Build, check and publish a release for Android, Mac, Windows and Linux. The Android and Mac ones run the guard tests first (`tool/lib/guards.mjs`), and each ends by publishing the source (`tool/publish-source.mjs`). |
-| `tool/release/deploy-relay.mjs`, `deploy-site.mjs`, `deploy-turn.mjs`, `deploy-link.mjs` | Put the relay, the site (and with `--app` the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow `docs/SELF_HOSTING.md`. |
+| `tool/release*.mjs` | Build, check and publish a release for Android, Mac, Windows and Linux. The Android and Mac ones run the guard tests first (`tool/lib/guards.mjs`), and each ends by publishing the source (`tool/release/publish-source.mjs`). |
+| `tool/release/deploy-relay.mjs`, `deploy-site.mjs`, `deploy-turn.mjs`, `deploy-link.mjs` | Put the relay, the site (and with `--app` the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow `docs/network/self-hosting.md`. |
 | `tool/icons/phosphor.mjs`, `cosmetic_art.sh` and the `.py` files | Make the icons, stickers, effects, sounds (the soundboard's among them) and profile decorations the app ships with. |
 
 ## Keeping the API docs true

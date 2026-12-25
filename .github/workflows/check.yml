@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: UplinkMessenger/Uplink
-          ref: ff238ffc991e88e3f141bb98d22c49d5b424ed2a
+          ref: 373e4e59287bf4451104c4ca317cb481e711573f
           persist-credentials: false
       # The examples the docs link, and the app's icons and styles.
       - run: git submodule update --init --depth 1 docs/plugins packages/glacier packages/uplink_icons

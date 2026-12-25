@@ -58,7 +58,7 @@ For a day after an account moves to new keys, your other devices still holding t
 - Friends on very old versions of Uplink don't get the move; they need to add you again.
 - Files spaces outside a circle aren't moved.
 
-The full design is [docs/COMPROMISE_RECOVERY.md](https://github.com/Satellite-im/Uplink/blob/main/docs/COMPROMISE_RECOVERY.md) in the source.
+The full design is [docs/security/compromise-recovery.md](https://github.com/UplinkMessenger/Uplink/blob/main/docs/security/compromise-recovery.md) in the source.
 
 ---
 

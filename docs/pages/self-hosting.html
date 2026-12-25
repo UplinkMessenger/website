@@ -229,4 +229,4 @@ journalctl -u ghost-relay -f                    # or: docker compose logs -f rel
   <li><b>The link helper:</b> build again, install the program over the old one, and <code>sudo systemctl restart ghost-link</code>.</li>
 </ul>
 <p>A restart drops whoever is connected, and the apps reconnect by themselves. It also loses held packets and presence, which are only in memory unless you set <code>GHOST_HUB_KEEP_HELD=1</code>.</p>
-<p>The same guide, with more about how relays talk to each other, is in the repository: <a href="https://github.com/UplinkMessenger/Uplink/blob/main/docs/SELF_HOSTING.md">docs/SELF_HOSTING.md</a>.</p>
+<p>The same guide, with more about how relays talk to each other, is in the repository: <a href="https://github.com/UplinkMessenger/Uplink/blob/main/docs/network/self-hosting.md">docs/network/self-hosting.md</a>.</p>

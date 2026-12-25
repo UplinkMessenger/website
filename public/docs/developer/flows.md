@@ -163,7 +163,7 @@ The figure is built for what comes next: the view draws each person through one 
    `WebStandaloneStore` (`lib/web/store.dart`) writes the identity, the conversations and every secret to IndexedDB, each record sealed under a key the browser made as not extractable. The recovery words and the password's key are not kept.
 5. **The network starts**
 
-   `startPeople` (`lib/people.dart`) starts the routes, friends, groups, spaces and circles. The hub's connection is the browser's own WebSocket (`lib/net/hub_link_web.dart`); there is no direct route and no SMS route.
+   `startPeople` (`lib/friends/people.dart`) starts the routes, friends, groups, spaces and circles. The hub's connection is the browser's own WebSocket (`lib/net/hub_link_web.dart`); there is no direct route and no SMS route.
 6. **Signing out**
 
    The whole database is deleted, its key with it, and the page asks its server for `Clear-Site-Data` (`services/relay/lib/web_app.dart` answers it at `/app/clear-site-data`). A browser removed from the account on another device does the same when it next hears of it.

@@ -46,7 +46,7 @@ dart compile exe bin/relay.dart -o ghost-relay # one file to run on a server</co
   <tr><td>Link helpers for direct links</td><td><code>GHOST_LINK_HELPERS</code>, for an <code>iroh-relay</code> you run (below).</td></tr>
   <tr><td>The app in a browser</td><td><code>--web</code> or <code>GHOST_WEB_DIR</code></td></tr>
 </table>
-<p><code>docs/SELF_HOSTING.md</code> in the repository is the full guide, and says what a relay of your own does and doesn't reach. <a href="/docs/developer/relay-api/#own">Running your own</a> has the short version.</p>
+<p><code>docs/network/self-hosting.md</code> in the repository is the full guide, and says what a relay of your own does and doesn't reach. <a href="/docs/developer/relay-api/#own">Running your own</a> has the short version.</p>
 
 <h2 id="direct">The direct route's core and a link helper</h2>
 <pre><code>sh tool/build/build-p2p.sh mac                       # build/p2p/mac/libghost_p2p.dylib; also: android, ios
@@ -85,8 +85,8 @@ sh tool/build/build-link.sh host                     # build/link/host/iroh-rela
   <tr><td><code>tool/build/build-web.mjs</code>, <code>tool/web/*.mjs</code></td><td>The browser build, its end-to-end test, its fallback fonts and its Argon2id worker (<a href="#web">above</a>).</td></tr>
   <tr><td><code>tool/build/build-p2p.sh</code>, <code>build-link.sh</code></td><td>The direct route's core for a Mac, Android or an iPhone, and the link helper (<a href="#direct">above</a>).</td></tr>
   <tr><td><code>tool/build/build-*sidecar.sh</code>, <code>build-tdlib.sh</code></td><td>Build the helper programs and Telegram's library for each platform. <code>build-accountsidecar.sh &lt;name&gt; [mac|linux|windows|android]</code> builds any of the account helpers.</td></tr>
-  <tr><td><code>tool/release*.mjs</code></td><td>Build, check and publish a release for Android, Mac, Windows and Linux. The Android and Mac ones run the guard tests first (<code>tool/lib/guards.mjs</code>), and each ends by publishing the source (<code>tool/publish-source.mjs</code>).</td></tr>
-  <tr><td><code>tool/release/deploy-relay.mjs</code>, <code>deploy-site.mjs</code>, <code>deploy-turn.mjs</code>, <code>deploy-link.mjs</code></td><td>Put the relay, the site (and with <code>--app</code> the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow <code>docs/SELF_HOSTING.md</code>.</td></tr>
+  <tr><td><code>tool/release*.mjs</code></td><td>Build, check and publish a release for Android, Mac, Windows and Linux. The Android and Mac ones run the guard tests first (<code>tool/lib/guards.mjs</code>), and each ends by publishing the source (<code>tool/release/publish-source.mjs</code>).</td></tr>
+  <tr><td><code>tool/release/deploy-relay.mjs</code>, <code>deploy-site.mjs</code>, <code>deploy-turn.mjs</code>, <code>deploy-link.mjs</code></td><td>Put the relay, the site (and with <code>--app</code> the browser build), a TURN server and a link helper on Uplink's own server. They are written for that server; for your own, follow <code>docs/network/self-hosting.md</code>.</td></tr>
   <tr><td><code>tool/icons/phosphor.mjs</code>, <code>cosmetic_art.sh</code> and the <code>.py</code> files</td><td>Make the icons, stickers, effects, sounds (the soundboard's among them) and profile decorations the app ships with.</td></tr>
 </table>
 

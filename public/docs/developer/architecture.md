@@ -46,7 +46,7 @@ Uplink is one Flutter app for Android, iPhone, Mac, Windows, Linux and the brows
 | `native/bridges/` | Go programs the app runs beside itself, one for each network that needs one: Google Messages, Signal, WhatsApp, Matrix, Messenger, Instagram, Discord, X and Slack. (`native/bridges/linkedin` is in the tree; the app doesn't offer LinkedIn.) |
 | `tool/` | Build, release and deploy scripts, asset generators, the browser build's own checks (`tool/web`), and tests that run against a live relay (`tool/net`). |
 | `website/` | Not part of Uplink: `make website` puts [the website's own repository](https://github.com/UplinkMessenger/website) there, with satellite.im and these docs. Its `docs/` is the source and its `website/tool/build-docs.mjs` writes `public/docs/`. |
-| `docs/` | Maintainers' notes, one per large feature: the network (`network.md`), direct links, relays that talk and the browser (`OPEN_NETWORK.md`), forward secrecy (`FORWARD_SECRECY.md`), running a relay (`SELF_HOSTING.md`), the desktop link, friends, groups, the Marketplace. |
+| `docs/` | Maintainers' notes, in folders (`README.md` is the index): the routes a message takes (`network/routes.md`), direct links, relays that talk and the browser (`network/open-network.md`), forward secrecy (`security/forward-secrecy.md`), running a relay (`network/self-hosting.md`), the desktop link, friends, groups, the Marketplace. |
 | `examples/plugins` | Example plugins in the [ghost-plugin/1](https://uplinkmessenger.com/docs/plugin-format/) format. |
 | `test/`, `integration_test/` | The app's tests, and the pictures some of its screens are held to (`test/expected`). |
 
@@ -64,7 +64,7 @@ Every screen asks for what it needs through one object, `Sms.instance` (`lib/sms
 | `LinkCalls` | `lib/desktop/remote.dart` | A computer paired with an Android phone: each call becomes a sealed request to the phone. |
 | `DeskOwnCalls` | `lib/desktop/own_calls.dart` | A paired computer the phone has handed its identity to: friends and circles run on the computer itself, texts still come from the phone. |
 
-`lib/main.dart` chooses: a computer goes to `desktopMain()` (`lib/desktop/main.dart`), an iPhone starts on its own, and Android starts on the channel. A browser's build has its own entry, `lib/web/main.dart`, which goes to `lib/web/app.dart`. From there both paths load the person's choices (`AppState`, `lib/app_state.dart`), the plugins, the API, and then the network through `startPeople` (`lib/people.dart`), which starts the routes, friends, what checks the relay, groups, spaces and circles in that order.
+`lib/main.dart` chooses: a computer goes to `desktopMain()` (`lib/desktop/main.dart`), an iPhone starts on its own, and Android starts on the channel. A browser's build has its own entry, `lib/web/main.dart`, which goes to `lib/web/app.dart`. From there both paths load the person's choices (`AppState`, `lib/app_state.dart`), the plugins, the API, and then the network through `startPeople` (`lib/friends/people.dart`), which starts the routes, friends, what checks the relay, groups, spaces and circles in that order.
 
 ## Texts on Android
 
@@ -77,7 +77,7 @@ The app keeps no copy of your texts: they live in Android's SMS and MMS database
 | `Messaging.kt` | Sending (`Sender`) and the receivers for texts arriving, MMS arriving, and sent and delivered reports. |
 | `Pdu.kt` | The MMS wire format, written and read by hand. |
 | `Notifier.kt`, `NotifyHush.kt`, `MarkdownPlain.kt` | Notifications, with Reply and Mark as read. None is shown for a text the list hides: the plugins' rules are written down for Kotlin by `lib/plugins/notify_hush.dart`, since the app may be closed when a text arrives. A preview's formatting markers are taken out. |
-| `Bubbles.kt`, `BubbleActivity.kt` | A conversation as a bubble at the side of the screen, in a Flutter engine of its own started at `bubbleMain` (`lib/main.dart`, `lib/bubble.dart`). |
+| `Bubbles.kt`, `BubbleActivity.kt` | A conversation as a bubble at the side of the screen, in a Flutter engine of its own started at `bubbleMain` (`lib/main.dart`, `lib/app/bubble.dart`). |
 | `IncomingCall.kt` | A friend's call as a phone shows one: Answer and Decline, full screen while the phone is locked. |
 | `E2e.kt`, `E2eCrypto.kt` | [Encrypted texts](https://uplinkmessenger.com/docs/encryption/) with one person, and the phone's key pair, held under the Android Keystore. |
 | `GmBridge.kt`, `GmWeb.kt` | Running [beside Google Messages](https://uplinkmessenger.com/docs/google-messages/): reading its notifications, or its web connection through `native/bridges/gmessages`. |
@@ -111,7 +111,7 @@ A packet to a friend used to be sealed with the pair's key alone, which comes fr
 - A packet to someone whose devices have offered prekeys is sealed under a key pair made for that packet alone and forgotten after. The pair's key still goes into the sealing, which is what says who sent it.
 - To a build from before, or over a route that carries only small packets (a data text), the switchboard seals the old way. A device that can't open a forward-secret packet answers with its prekey (envelope kind `fsk`) so the next try reaches it.
 
-A circle's key is changed when someone is put out of it (`lib/circles/circle_keys.dart`). `docs/FORWARD_SECRECY.md` in the repository is the whole design.
+A circle's key is changed when someone is put out of it (`lib/circles/circle_keys.dart`). `docs/security/forward-secrecy.md` in the repository is the whole design.
 
 ## The direct route
 
@@ -223,7 +223,7 @@ The Marketplace (`lib/market`, and `services/relay/lib/market.dart` on the serve
 | Keeping | `kept_log.dart` | A keyed store on disk as a log of changes, appended as they happen and written whole again now and then in an isolate. |
 | Arithmetic | `p256.dart`, `secp256k1.dart`, `sha256.dart`, `sha1.dart`, `keccak.dart` | Signature checking and hashes, written out so the relay depends on nothing. |
 
-What it can see is the same throughout: which installs talk, when, and how much. Linked to other relays, it also sees which of its people talk to people on which relay. [Its HTTP routes](https://uplinkmessenger.com/docs/developer/relay-api/) and [its WebSocket protocols](https://uplinkmessenger.com/docs/developer/hub/) are documented in full, and `docs/SELF_HOSTING.md` in the repository says how to run one and what a relay of your own reaches.
+What it can see is the same throughout: which installs talk, when, and how much. Linked to other relays, it also sees which of its people talk to people on which relay. [Its HTTP routes](https://uplinkmessenger.com/docs/developer/relay-api/) and [its WebSocket protocols](https://uplinkmessenger.com/docs/developer/hub/) are documented in full, and `docs/network/self-hosting.md` in the repository says how to run one and what a relay of your own reaches.
 
 > **A relay in the app.** The relay is plain Dart so that the app can one day run the same hub in itself, and the seams for it are in place (`HubLink`, `HubSocket`, the `ghost-relay://` address a home record can hold). The hosting itself is not in the source yet.
 
@@ -255,7 +255,7 @@ Not in a browser, as its own About says (`notInBrowserYet`, `lib/web/settings.da
 - `lib/ui/chat/conversations.dart` is the list, `lib/ui/chat/thread.dart` a conversation, `lib/ui/calls/hangout_screen.dart` a space, `lib/ui/calls/voice_screen.dart` a call.
 - `lib/ui/settings/settings.dart` and `settings_panes.dart` are Settings, built from the rows in `lib/kit`. `lib/ui/network/network.dart` is Settings › Routes: each route, the relay in use, Direct, and what checking the relay found.
 - `lib/desktop/ui` is what only a computer has: the set-up wizard, the title bar, the update bar. A computer's own voice messages are `lib/desktop/desk_voice.dart` and `desk_player.dart`.
-- `lib/art` holds the icons, `lib/appearance/looks.dart` the looks, `lib/appearance/custom_theme.dart` a look of the person's own, and `lib/effects.dart`, `stickers.dart` and `reactions.dart` what texts can wear.
+- `lib/art` holds the icons, `lib/appearance/looks.dart` the looks, `lib/appearance/custom_theme.dart` a look of the person's own, and `lib/chat/effects.dart`, `stickers.dart` and `reactions.dart` what texts can wear.
 - What a message's words can do: formatting markers drawn as bold, code, quotes and spoilers (`lib/chat/message_format.dart`), and emoji by shortcode as they are typed (`lib/emoji/emoji_shortcodes.dart`).
 - What a conversation can do: be snoozed until a time (`lib/chat/snooze.dart`), be exported as a Markdown file (`lib/chat/export_chat.dart`), and have a person or a message in it reported (`lib/safety/abuse_report.dart`, `lib/ui/chat/report_sheet.dart`).
 

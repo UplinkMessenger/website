@@ -100,7 +100,7 @@ With `ui.spaces`, `rules.spaces.features` lists `channels` and optionally `pins`
 
 ## Visual plugins
 
-Choose `ghost-plugin/3` for typing effects. A visual pack declares scoped permissions and a `rules.effects` array. The [visual plugin guide](https://github.com/UplinkMessenger/Uplink/blob/main/docs/plugin-effects.md) includes a complete example, a validator and instructions for trying your pack locally. Workspace forms use `ghost-plugin/2`.
+Choose `ghost-plugin/3` for typing effects. A visual pack declares scoped permissions and a `rules.effects` array. The [visual plugin guide](https://github.com/UplinkMessenger/Uplink/blob/main/docs/plugin-guides/plugin-effects.md) includes a complete example, a validator and instructions for trying your pack locally. Workspace forms use `ghost-plugin/2`.
 
 A plugin is one file of JSON, named `<id>.uplinkplugin`, in the **uplink-plugin/1** format. One object holds the fields below. It's at most 256 KB (262,144 bytes) and nested at most 8 deep. Numbers in it are whole numbers, and `null` appears only where a field says it may. A key the format doesn't have is a problem at any depth (`unknown_field`), so a reviewer sees everything a plugin holds. Developer mode loads any file name, and the file laid out however you like.
 

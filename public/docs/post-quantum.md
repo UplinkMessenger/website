@@ -36,7 +36,7 @@ Only with friends it's in use with. Nothing changes for anyone else.
 - **Not yet:** the sound and picture of calls (sealed by the call itself, with DTLS-SRTP), and texts over SMS and LoRa, which stay standard.
 - **Who you are** is still proven with P-256, your account's own key. That can't open old messages, and no quantum computer exists today to pretend to be you with it.
 
-The full design, with the wire format and how it works with older versions, is [docs/POST_QUANTUM.md](https://github.com/Satellite-im/Uplink/blob/main/docs/POST_QUANTUM.md) in the source.
+The full design, with the wire format and how it works with older versions, is [docs/security/post-quantum.md](https://github.com/UplinkMessenger/Uplink/blob/main/docs/security/post-quantum.md) in the source.
 
 ---
 

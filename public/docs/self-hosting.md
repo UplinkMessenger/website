@@ -280,7 +280,7 @@ Everyone you want in a circle, a space or a call with has to set the same addres
 
 A restart drops whoever is connected, and the apps reconnect by themselves. It also loses held packets and presence, which are only in memory unless you set `GHOST_HUB_KEEP_HELD=1`.
 
-The same guide, with more about how relays talk to each other, is in the repository: [docs/SELF_HOSTING.md](https://github.com/UplinkMessenger/Uplink/blob/main/docs/SELF_HOSTING.md).
+The same guide, with more about how relays talk to each other, is in the repository: [docs/network/self-hosting.md](https://github.com/UplinkMessenger/Uplink/blob/main/docs/network/self-hosting.md).
 
 ---
 

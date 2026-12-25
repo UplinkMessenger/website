@@ -4,7 +4,7 @@ The illustrations were made with the built-in image generator. The brief uses th
 
 ## Files
 
-The preview loads optimized assets from `apps/website/src/redesigns/public/art/`. The full-size PNGs are in `build/uplink-orbit-art.zip`. The original images and alternate sprite sheets are included for editing. Use `archipelago-transparent.png` for the one-piece foreground cutout.
+The preview loads optimized assets from `src/redesigns/public/art/`. The full-size PNGs are in `build/uplink-orbit-art.zip`. The original images and alternate sprite sheets are included for editing. Use `archipelago-transparent.png` for the one-piece foreground cutout.
 
 - `sky-still` is the static star field and distant cloud sea. `planet` supplies the higher-resolution ring detail.
 - `island` is the radio station. `dome` is the observatory base. For `telescope.webp`, keep the 840 × 700 canvas of `east.webp` and its original pixels in the padded rectangle from (384, 32) to (576, 192), exclusive of the far edges. Clear the rest to transparent black and encode losslessly. This keeps the CSS pivot and clip path aligned.
@@ -18,20 +18,20 @@ The three windmills and seven waterfall highlights run on the browser animation 
 
 Keep the first cloud and valley painting available at startup. Both appear in the newsletter transition. The device frames, walkthroughs, cave ledges and core artwork load as they approach the viewport. The small embedded core paintings remain available if the high-resolution images fail.
 
-The WOFF2 files use all original glyphs, weights and hinting data. To regenerate them with FontTools and Brotli, use `fontTools.ttLib.woff2.compress(source, destination, transform_tables=set())` on `apps/website/public/fonts/InterVariable-latin.ttf` and `apps/website/src/redesigns/public/Saira-BlackItalic.ttf`. Write both outputs in `apps/website/src/redesigns/public/`.
+The WOFF2 files use all original glyphs, weights and hinting data. To regenerate them with FontTools and Brotli, use `fontTools.ttLib.woff2.compress(source, destination, transform_tables=set())` on `public/fonts/InterVariable-latin.ttf` and `src/redesigns/public/Saira-BlackItalic.ttf`. Write both outputs in `src/redesigns/public/`.
 
 ## App tour
 
 The header’s `clouds` and `mist` overlap the `aurora-sky` illustration. Postcard is the default newsletter design, with the existing `hello` pose in the stamp. The other two previews use `star-mail` and `flight`. The `crystal-valley` illustration fades in below the signup. `public/valley.js` draws the looping stars inside the crystals and keeps the meadow in motion between gusts. The `star-laptop` and `pocket-shell` frames hold separate 2304 × 1440 and 1170 × 2280 Flutter screenshots. The `orbit-charm` swings independently of the phone. The original assets are in `build/uplink-orbit-devices.zip`. See [the artwork prompts](tour-artwork.md).
 
-Both screens show the Orbit theme from **Settings → Appearance → Theme**. The Studio fixture selects it for Messages, Spaces, Voice and Files. The app keeps each person’s own choice. The colors live in `apps/uplink/assets/css/app.css`. The drawn screens on this site take the same colors, and `apps/website/test/mock_orbit_test.mjs` compares them with the app. Captures come directly from Flutter at 2304 × 1440 for the laptop and 1170 × 2280 for the phone. The PNGs are in `build/orbit-stills/`.
+Both screens show the Orbit theme from **Settings → Appearance → Theme**. The Studio fixture selects it for Messages, Spaces, Voice and Files. The app keeps each person’s own choice. The colors live in `apps/uplink/assets/css/app.css`. The drawn screens on this site take the same colors, and `test/mock_orbit_test.mjs` compares them with the app. Captures come directly from Flutter at 2304 × 1440 for the laptop and 1170 × 2280 for the phone. The PNGs are in `build/orbit-stills/`.
 
-The website uses the lossless WebP files in `apps/website/src/redesigns/public/inside/`. To refresh them from the current app, run these commands from the repository root with Flutter, Playwright Chromium and cwebp installed. Then refresh the link previews, which show some of them, with `node apps/website/src/share/build.mjs --write`.
+The website uses the lossless WebP files in `src/redesigns/public/inside/`. To refresh them from the current app, run these commands from the repository root with Flutter, Playwright Chromium and cwebp installed. Then refresh the link previews, which show some of them, with `node src/share/build.mjs --write`.
 
 ```sh
-node apps/website/src/redesigns/flutter/build.mjs
-node apps/website/src/redesigns/flutter/capture.cjs
-node apps/website/src/redesigns/build.mjs
+node src/redesigns/flutter/build.mjs
+node src/redesigns/flutter/capture.cjs
+node src/redesigns/build.mjs
 ```
 
 Set `TOUR_BROWSER=chrome` for installed Chrome. Pass `desktop` or `phone` to the capture script to refresh just that device. The capture uses the in-memory Studio fixtures in `apps/uplink/test/studio/website.dart`. The site build only needs the finished images.

@@ -2,7 +2,7 @@
 """Cuts the app's own screenshots into the pictures satellite.im uses (public/shots/).
 
 Matt, 2026-11-15: "the phone isn't using a real screenshot from the app, i'd like it to be composed of an "exploded"
-view of the app". The screen tests draw the app pixel for pixel (test/shots/*-light.png, at twice size), so the site
+view of the app". The screen tests draw the app pixel for pixel (build/shots/*-light.png, at twice size), so the site
 shows the real thing: whole screens, and the pieces of one conversation lifted apart for the hero's exploded view.
 The site is mostly white (Matt: "a white green so a mostly white with a hint of teal / bluegreen"), so the light
 screens are used. Each piece is cut from the app's near-white background (253, 253, 253), which is made see-through
@@ -20,14 +20,14 @@ from PIL import Image, ImageDraw
 def _uplink():
     """Uplink's checkout, which holds this one (src/uplink.mjs)."""
     for at in Path(__file__).resolve().parents:
-        if (at / "tool/build-docs.mjs").exists():
+        if (at / "packages/uplink_icons/pubspec.yaml").exists():
             return at
     sys.exit("Check this repository out inside Uplink's, at website/.")
 
 
 ROOT = Path(__file__).resolve().parent.parent
 UPLINK = _uplink()
-SHOTS = (UPLINK / "apps/uplink" if (UPLINK / "apps/uplink/pubspec.yaml").exists() else UPLINK) / "test" / "shots"
+SHOTS = UPLINK / "build" / "shots"
 OUT = ROOT / "public" / "shots"
 
 # Each theme's background in the app, and how near a pixel must be to count as it (a bubble's grey is not). The site

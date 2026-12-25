@@ -16,7 +16,7 @@
 // null), lens (the upper lens on the back: where it is, in the phone's own lengths), and size.
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, MeshPhysicalMaterial, Object3D, Shape, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
 
-/** How wide the phone's page is written: the phone the app's own pictures were taken on (test/shots). */
+/** How wide the phone's page is written: the phone the app's own pictures were taken on (build/shots). */
 export const PAGE = 412;
 
 const bytes = (b64) => {

@@ -15,21 +15,24 @@ The source of Uplink's user and developer docs, served at https://uplinkmessenge
   The build expands `<widget-script/>` and `<widget-script framework="next"/>` from the verified widget release.
   Use [the rendered Markdown](https://uplinkmessenger.com/docs/sdk/web.md) for complete code examples.
 - `docs.css`, `docs.js`: the docs' look and their search, contents, theme switch and the SDK's language switch.
+- `measuring-website-chat.md`: how a change to the website chat is released, and how its use is measured.
 - `book/`: the book's chapters (Markdown, with the same tags in `<figure>` blocks), the reader's CSS and script, and
   the EPUB's CSS.
 
 ## Building
 
-The docs are built inside Uplink (https://github.com/UplinkMessenger/Uplink), where this repository is the submodule
-`docs-src`, since the build reads the app's icons, design tokens and example plugins:
+The build reads the app's icons, design tokens and example plugins, so this repository is checked out inside
+[Uplink](https://github.com/UplinkMessenger/Uplink), at `website/`:
 
-    git clone --recurse-submodules https://github.com/UplinkMessenger/Uplink
+    git clone https://github.com/UplinkMessenger/Uplink
     cd Uplink
-    node tool/build-docs.mjs          # the docs, into site/docs
-    node tool/build-docs.mjs --check  # whether site/docs is what this makes
-    node tool/build-book.mjs          # the book's reader and EPUB, into site/docs/the_book
+    make parts website
+    cd website
+    node tool/build-docs.mjs          # docs/ into public/docs/
+    node tool/build-docs.mjs --check  # whether public/docs/ is what docs/ makes
+    node tool/build-book.mjs          # the book's reader and EPUB, into public/docs/the_book/
 
-A change to the app that changes what a page says belongs in the same change as that page: commit here, push, then
-commit the new `docs-src` pointer in Uplink.
+When a change to the app changes what a page says, change that page here too. Uplink's `test/site` checks that the two
+still agree.
 
 Licensed under the MIT License (`LICENSE`), as Uplink is.

@@ -1,5 +1,5 @@
 // The home page's hero: a real space's chat on the Duo's outer screen, drawn as the app draws a chat (the kit in
-// apps/website/public/mock: its header, bubbles and composer), and carried by the SDK. The SDK's own element, /sdk/uplink-chat.js, is in the page out of
+// public/mock: its header, bubbles and composer), and carried by the SDK. The SDK's own element, /sdk/uplink-chat.js, is in the page out of
 // sight: it keeps the visitor's key, connects, holds the roster and runs the automod; this file only draws.
 (() => {
   const box = document.getElementById('hero-chat'), engine = document.getElementById('hero-engine');
@@ -7,7 +7,7 @@
   const $ = (id) => document.getElementById(id);
   const list = $('hc-list'), form = $('hc-form'), input = $('hc-input'), sub = $('hc-sub'), note = $('hc-note');
   const join = $('hc-join'), nameIn = $('hc-name'), meBtn = $('hc-me');
-  // The page's own automod (apps/website/src/hero-automod), stricter than the space's: no swearing, in what is sent or shown.
+  // The page's own automod (src/hero-automod), stricter than the space's: no swearing, in what is sent or shown.
   // Without it nothing can be sent, and nothing of anyone's is shown.
   const rules = window.heroAutomod || { fits: () => false, nameFits: () => false };
   const NO_NAME = 'Please choose another username. That one isn’t allowed here.', NO_WORDS = 'That can’t be sent here. No swearing or hateful words, please.';
@@ -141,7 +141,7 @@
   });
   meBtn.addEventListener('click', () => { nameIn.value = name; name = ''; ask(); nameIn.focus(); nameIn.select(); });
 
-  // The phone buzzes and wears its banner until it is used (apps/website/public/pages.css, .is-calling): a touch or a key ends both for
+  // The phone buzzes and wears its banner until it is used (public/pages.css, .is-calling): a touch or a key ends both for
   // this visit.
   const stage = $('stage');
   const answered = () => stage.classList.remove('is-calling');

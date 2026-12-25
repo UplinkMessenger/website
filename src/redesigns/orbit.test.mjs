@@ -16,7 +16,7 @@ import {caverns} from './cavern.mjs';
 import {uplink} from '../uplink.mjs';
 
 const {shipCopy}=await import(new URL('tool/lib/site_ship.mjs',uplink));
-const {cardPath,cardImage}=await import(new URL('tool/lib/share_images.mjs',uplink));
+const {cardPath,cardImage}=await import('../../tool/lib/share_images.mjs');
 
 const original=readFileSync(new URL('../../public/index.html',import.meta.url),'utf8');
 const orbit=concepts.find(d=>d.id==='orbit');

@@ -337,13 +337,13 @@ a.ek-card:hover { border-color: rgba(var(--ac), .85); transform: translateY(-3px
 .pv-apart { position: relative; overflow: hidden; padding-bottom: 3rem; }
 .pv-apart .stage { max-width: 46rem; margin: 0 auto; }
 
-/* The home page's hero: the Duo held still, a live chat on its outer screen (apps/website/public/index.html, .stage--chat). */
+/* The home page's hero: the Duo held still, a live chat on its outer screen (public/index.html, .stage--chat). */
 .stage--chat .hero-chat { background: transparent; }
 .stage--chat .h3-screen[data-screen='cover'] { clip-path: inset(0 round 4px 52px 52px 4px); }
 .stage--chat uplink-chat[hidden] { display: none; }
 /* Until somebody uses it, the phone buzzes every few seconds and has a banner over its edge. */
 /* The phone stands in the middle of its stage, as large as the stage's width and height both allow (fitShut in
-   apps/website/src/hero3d/main.js). .hero-fit is the stage, and what is in it has the phone's own box at any size. It shakes about its own middle, and faint rings go out
+   src/hero3d/main.js). .hero-fit is the stage, and what is in it has the phone's own box at any size. It shakes about its own middle, and faint rings go out
    from behind it with each of the two buzzes. */
 .stage--chat .h3 { transform-origin: 50% 50%; }
 .hero-fit { position: absolute; inset: 0; container-type: size; pointer-events: none; }
@@ -412,7 +412,7 @@ a.ek-card:hover { border-color: rgba(var(--ac), .85); transform: translateY(-3px
 @media (prefers-reduced-motion: reduce) { .hc-join__go { animation: none; } }
 .hc-me { margin-left: auto; margin-right: 44px; max-width: 9rem; height: 28px; padding: 0 10px; border: 0; border-radius: 14px; background: var(--paper-2); color: var(--ink-2); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 
-/* The home page's call to try (apps/website/public/index.html #call, apps/website/public/call.js): words at one side, the card that is the call at the
+/* The home page's call to try (public/index.html #call, public/call.js): words at one side, the card that is the call at the
    other, one over the other where there is no room. */
 .cl { padding: 4rem 0; scroll-margin-top: 5rem; }
 .cl-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 2.5rem 4rem; align-items: center; }

@@ -1,6 +1,6 @@
 # Orbit underground artwork
 
-The built-in image generation tool created the scenes and transparent bridge. The full-resolution PNGs are in `build/orbit-core`. The site loads the WebP versions from `apps/website/src/redesigns/public/core` and animates the light beam, crystal glints, embers and the glow of the core in separate layers.
+The built-in image generation tool created the scenes and transparent bridge. The full-resolution PNGs are in `build/orbit-core`. The site loads the WebP versions from `src/redesigns/public/core` and animates the light beam, crystal glints, embers and the glow of the core in separate layers.
 
 The foreground bridge joins the feature cave to the observatories. The SDK guide and download links share a continuous background. Both slices use the same responsive picture. The build embeds a compact copy of each painting in the stylesheet so the art stays in place during loading and if the main image fails. `chasm.webp` is the desktop version and `vault.webp` is its portrait counterpart. CSS reserves the bottom 272 and 282 source pixels respectively for the round core and stretches only the walls above it. The observatories use the upper part of `resonance.webp`. `mantle.webp` and `heart.webp` are earlier studies.
 

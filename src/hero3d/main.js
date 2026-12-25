@@ -5,7 +5,7 @@
 //
 // Two pictures share one camera. The phone is WebGL: the model at /model/duo.bin where the site has it (./duo.js),
 // and a plain foldable of our own where it has not (./phone.js). What is on its screens is the app's own HTML
-// (apps/website/public/mock), each screen a `.h3-screen` given the phone's own matrix as a CSS transform, each piece of the app a
+// (public/mock), each screen a `.h3-screen` given the phone's own matrix as a CSS transform, each piece of the app a
 // `.h3-l` layer that lifts along its screen's normal. HTML is always drawn over the canvas, so the app is shown only
 // on a screen that faces the camera with nothing of the phone before it: a screen goes dark before the phone folds
 // or turns its back, as a real one's does.
@@ -38,7 +38,7 @@ const SCENES = {
   plugins: { screen: 'inner', out: 16.2, held: 17.8, back: 22.6, home: 23.5 },
   space: { screen: 'inner', out: 25.6, held: 27.2, back: 31.8, home: 32.7 },
 };
-/** The conversation on the outer screen plays before it is lifted apart (apps/website/public/mock/hero.js): the reply is typed
+/** The conversation on the outer screen plays before it is lifted apart (public/mock/hero.js): the reply is typed
  *  from `play` and has been sent by `sent`; it is as it opened again from `reset`, while that screen is dark. */
 const CUE = { play: 0.4, sent: 1.9, reset: 12.9 };
 /** When the phone begins to shut. */
@@ -345,7 +345,7 @@ function start(stage, phone) {
   }
 
   // --- running ---------------------------------------------------------------------------------------------------
-  // The conversation's scene (apps/website/public/mock/hero.js), told when by this clock.
+  // The conversation's scene (public/mock/hero.js), told when by this clock.
   const talk = views.thread && views.thread.panes[0];
   const say = (what) => talk && talk.dispatchEvent(new CustomEvent('h3:cue', { detail: what }));
   let told = -1;

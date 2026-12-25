@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { app as uplinkApp } from '../src/uplink.mjs';
+import { uplink as uplinkApp } from '../src/uplink.mjs';
 
 const site = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const app = readFileSync(new URL('assets/css/app.css', uplinkApp), 'utf8');

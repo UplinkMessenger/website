@@ -3,7 +3,7 @@
    A board (.fl-board): on its left a panel of every network, each in its own colour (lib/ui/me.dart NetworkMark's,
    Simple Icons' where the app has none), the ones linked in the app above and the ones signed in to once in Chrome
    inside a small browser window with the Uplink keys extension. From each a wire runs to a computer's window and a
-   phone, which show the same list: apps/website/public/mock/inbox.js sends each network's chats down its wire into both, links one
+   phone, which show the same list: public/mock/inbox.js sends each network's chats down its wire into both, links one
    through the extension first, and answers on the computer so the phone follows. Without the script, and where
    nothing may move, the markup in index.html is the still picture (the script still draws the wires).
 

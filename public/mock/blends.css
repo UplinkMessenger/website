@@ -1,11 +1,11 @@
-/* Blends, on the landing page (apps/website/public/index.html, #blends; played by apps/website/public/mock/blends.js).
+/* Blends, on the landing page (public/index.html, #blends; played by public/mock/blends.js).
 
    A blend is a space several circles share: one chat and one call, each message tagged with the circle it is said
    from (lib/circles/blend.dart). Its mark is three circles of red, green and blue light overlapping as light does,
    cyan, magenta and yellow where two meet and white where all three do (lib/ui/circles/blend_ui.dart, BlendMark),
    and that mark is the picture here: each circle a disc of its own light, apart at first, then drawn together.
 
-   Beside them a phone has the blend's chat as the app draws it (test/shots/21-hangout-chat-dark.png): the name over
+   Beside them a phone has the blend's chat as the app draws it (build/shots/21-hangout-chat-dark.png): the name over
    a run of bubbles, and beside it the pill in the writer's circle's colour (CircleTagChip). The board is always
    night: light only adds up on a dark page. Behind it, the site's stars. */
 

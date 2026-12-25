@@ -217,7 +217,7 @@ export function stunBeside(turn) {
 
 /**
  * One channel: who is in it before joining, and being in it. [onChange] is called whenever anything shown changes.
- * The home page's calls (apps/website/public/call.js) ask for two things more: [relayOnly], every connection through the relay, so
+ * The home page's calls (public/call.js) ask for two things more: [relayOnly], every connection through the relay, so
  * nobody in the call is told anybody's address; and [most], how many may be in it, whoever comes after being turned
  * away ([full]).
  */

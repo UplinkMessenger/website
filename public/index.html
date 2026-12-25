@@ -36,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:ital,wght@0,500;0,600;0,700;1,700;1,800;1,900&amp;display=swap">
 <link rel="stylesheet" href="/uplink.css">
-<!-- The app's screens are drawn in HTML by the mock kit (apps/website/public/mock): mock.css/js, then each section's own. -->
+<!-- The app's screens are drawn in HTML by the mock kit (public/mock): mock.css/js, then each section's own. -->
 <link rel="stylesheet" href="/mock/mock.css">
 <link rel="stylesheet" href="/mock/hero.css">
 <link rel="stylesheet" href="/mock/hero3d.css">
@@ -162,8 +162,8 @@
     </div>
 
     <div class="stage stage--chat" id="stage" data-nosnippet>
-      <!-- The Duo, standing still and skewed, with a real chat on its outer screen. The phone is apps/website/public/hero3d.js held at
-           one pose (data-pose; apps/website/src/hero3d/main.js); the chat is the SDK's own element, /sdk/uplink-chat.js,
+      <!-- The Duo, standing still and skewed, with a real chat on its outer screen. The phone is public/hero3d.js held at
+           one pose (data-pose; src/hero3d/main.js); the chat is the SDK's own element, /sdk/uplink-chat.js,
            laid on the screen as the app's views were. The folding phone lifted apart is on /inbox/ now. -->
       <div class="hero-fit" aria-hidden="true"><div class="hero-rings"><i></i><i></i><i></i></div></div>
       <div class="h3" id="h3" data-pose="fold=0,tilt=16,yaw=0,spin=0,zoom=1">
@@ -205,7 +205,7 @@
   </div>
 </div>
 
-<!-- A call to try, in the page. apps/website/public/call.js runs it; one part shows at a time. -->
+<!-- A call to try, in the page. public/call.js runs it; one part shows at a time. -->
 <div class="pv-tone" style="--ac:74,222,128"><section id="call" class="cl" aria-labelledby="call-h" data-state="start">
   <div class="u-wrap cl-in">
     <div class="cl-copy">
@@ -303,7 +303,7 @@
     </div>
   </div>
   <div class="u-wrap after-head">
-    <!-- The features, a card each, one open at a time (apps/website/public/mock/features.css and features.js: the script opens them in
+    <!-- The features, a card each, one open at a time (public/mock/features.css and features.js: the script opens them in
          turn and plays each one's stage; without it the cards show their words alone). A stage's markup is its last
          frame, which is what shows where nothing may move. -->
     <div class="ft">
@@ -725,7 +725,7 @@
     g.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(); more.focus(); } });
   }
 
-  // Dark or light: the page's colours. The app's screens (apps/website/public/mock) follow html[data-theme] by CSS alone.
+  // Dark or light: the page's colours. The app's screens (public/mock) follow html[data-theme] by CSS alone.
   const root = document.documentElement, mode = document.getElementById('mode');
   const shots = () => {
     const light = root.dataset.theme === 'light';
@@ -739,7 +739,7 @@
     shots();
   });
 
-  // The hero's phone (apps/website/public/hero3d.js draws it). Until it has, the page shows the outer screen flat: at the size the
+  // The hero's phone (public/hero3d.js draws it). Until it has, the page shows the outer screen flat: at the size the
   // phone will first be drawn, so nothing jumps when it arrives.
   const stage = document.getElementById('stage'), h3 = document.getElementById('h3');
   const fit = () => h3.style.setProperty('--h3-fit', Math.min((stage.clientWidth * 0.8) / 436, (stage.clientHeight * 0.86) / 624).toFixed(4));
@@ -756,7 +756,7 @@
 <script src="/hero-chat.js" defer></script>
 <script type="module" src="/call.js"></script>
 <script type="module">
-  // The page's 3D pictures after the hero (apps/website/public/calls3d.js, which brings three.js with it: the calls section's and
+  // The page's 3D pictures after the hero (public/calls3d.js, which brings three.js with it: the calls section's and
   // the computer section's, and the community section's phone) are fetched as the first of their stages comes near, or at once where the page's
   // address holds one at a moment (?c3t=..., ?p3t=...). Each begins by itself when its own stage is near.
   const stages = ['calls-stage', 'pair-stage', 'community-stage'].map((id) => document.getElementById(id)).filter(Boolean);
@@ -769,7 +769,7 @@
 </script>
 <script src="/stats.js" defer></script>
 <script>
-  // The relays' tiled map (apps/website/public/map/relay-map.js), fetched only as its section comes near and only where WebGL is.
+  // The relays' tiled map (public/map/relay-map.js), fetched only as its section comes near and only where WebGL is.
   (() => {
     const g = document.getElementById('rm-tiles');
     if (!g || !('IntersectionObserver' in window)) return;

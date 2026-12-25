@@ -1,6 +1,6 @@
 # Uplink · Orbit cave artwork
 
-The nine original PNGs in `build/orbit-cave/` were generated with the built-in image generation tool. The web versions live in `apps/website/src/redesigns/public/cave/`. Use the matching file names below for each pair.
+The nine original PNGs in `build/orbit-cave/` were generated with the built-in image generation tool. The web versions live in `src/redesigns/public/cave/`. Use the matching file names below for each pair.
 
 - `descent` joins the meadow to the cave. The animation uses the original 2172 × 724 coordinates for the flower stems, crystal faces and water droplets.
 - `grotto` and `cove` are the two cave backgrounds. The waterfalls and dripping mushroom caps follow the 1774 × 887 paintings. The scene clips the lower edge of both illustrations above the old waterline.

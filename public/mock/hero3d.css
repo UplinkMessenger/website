@@ -1,7 +1,7 @@
-/* The hero's phone, in 3D (apps/website/public/hero3d.js, built from apps/website/src/hero3d by tool/build-hero3d.mjs).
+/* The hero's phone, in 3D (public/hero3d.js, built from src/hero3d by tool/build-hero3d.mjs).
 
    The phone is a foldable of our own, drawn in WebGL; what is on its screens is the app, drawn in HTML by the kit
-   (apps/website/public/mock/mock.css), laid over the phone with the same camera. A screen is a PANE at the app's own size, and
+   (public/mock/mock.css), laid over the phone with the same camera. A screen is a PANE at the app's own size, and
    every piece of the app on it is a LAYER of that pane, placed in the app's pixels. Flat, the layers make the
    screen; lifted apart along the screen's own normal they are the exploded view.
 

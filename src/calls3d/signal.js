@@ -1,5 +1,5 @@
 // The sound the calls section draws: nobody's voice, only shapes that move as a voice and as music do, each a
-// function of the clock so that any moment can be drawn by itself (as the hero's is: apps/website/src/hero3d/main.js).
+// function of the clock so that any moment can be drawn by itself (as the hero's is: src/hero3d/main.js).
 
 export const TAU = Math.PI * 2;
 export const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);

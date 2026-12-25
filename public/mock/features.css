@@ -2,7 +2,7 @@
 
    A deck of cards (.ft-deck), one open at a time. The open one is wide and plays its feature on a small stage of the
    app (.ft-stage, drawn with the mock kit); the closed ones stand beside it as narrow tabs, their names turned on
-   their side. apps/website/public/mock/features.js opens them in turn. On a narrow screen the deck is a column and the open card is
+   their side. public/mock/features.js opens them in turn. On a narrow screen the deck is a column and the open card is
    tall instead of wide.
 
    Without the script (a deck with no data-live) the cards lie in a grid with their words and no stage: a stage is

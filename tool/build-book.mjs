@@ -16,7 +16,7 @@
 //
 // Markdown read: '# ' title (one per file), '## ', '### ', paragraphs, '- ' and '1. ' lists, '> ' asides ('> **Tip.** …'),
 // '| tables |', **bold**, *italic*, `code`, '---'. A figure is raw HTML from a line '<figure>' to a line '</figure>',
-// holding the docs' mock tags (Uplink's tool/build-docs.mjs) and a <figcaption>. A file named like '07-part.md' is a part's page.
+// holding the docs' mock tags (tool/build-docs.mjs) and a <figcaption>. A file named like '07-part.md' is a part's page.
 // A fenced block, from a line '```' to the next, is code, kept as written (the technical book's excerpts and diagrams).
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -26,11 +26,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
 import { indexNarration } from './lib/book_audio.mjs';
-import { uplink, uplinkDir } from '../src/uplink.mjs';
+import { uplinkDir } from '../src/uplink.mjs';
 
-const { decode } = await import(new globalThis.URL('tool/lib/html_md.mjs', uplink));
-const { ORIGIN } = await import(new globalThis.URL('tool/lib/site_facts.mjs', uplink));
-const { cardTags } = await import(new globalThis.URL('tool/lib/share_images.mjs', uplink));
+import { decode } from './lib/html_md.mjs';
+import { ORIGIN } from './lib/site_facts.mjs';
+import { cardTags } from './lib/share_images.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HERE = join(ROOT, 'docs/book'); // the reader's CSS and script, the EPUB's CSS (and the guide's chapters)
@@ -193,7 +193,7 @@ const tmp = join(uplinkDir, 'build/book-tmp'); mkdirSync(tmp, { recursive: true 
 const pieces = figures.map((f) => f.replace(/^\s*<figure[^>]*>/, '').replace(/<\/figure>\s*$/, ''));
 // The bar's own icons ride along with the last piece, so they are in the sprite too.
 writeFileSync(join(tmp, 'figs-in.json'), JSON.stringify([...pieces, '<m-btn icon="list"/><m-btn icon="type"/><m-btn icon="sun-moon"/><m-btn icon="x"/>']));
-execFileSync('node', [join(uplinkDir, 'tool/build-docs.mjs'), '--expand', join(tmp, 'figs-in.json'), join(tmp, 'figs-out.json')], { cwd: uplinkDir, stdio: 'inherit' });
+execFileSync('node', [fileURLToPath(new globalThis.URL('build-docs.mjs', import.meta.url)), '--expand', join(tmp, 'figs-in.json'), join(tmp, 'figs-out.json')], { cwd: uplinkDir, stdio: 'inherit' });
 const drawn = JSON.parse(readFileSync(join(tmp, 'figs-out.json'), 'utf8'));
 const figHtml = drawn.pieces.slice(0, figures.length).map((h) => h.replace(/\/docs\/icons\.svg#/g, '#'));
 const sprite = drawn.sprite.replace('<svg ', '<svg style="display:none" ');

@@ -1,6 +1,6 @@
 # Orbit newsletter and app tour artwork
 
-The built-in image generator created the artwork below. The web files are in `apps/website/src/redesigns/public/art/`. The Postcard stamp uses `hello.webp` from the existing Echo mascot rig over `aurora-sky.webp`. The alternate Star Mail version uses `star-mail.webp`. Echo uses the existing `flight.webp` pose. The transparent laptop, phone shell and star charm have separate layers. The gold ring stays on the phone while the star swings from it. The eight app views in `apps/website/src/redesigns/public/inside/` are screenshots of the Flutter app running with sample data.
+The built-in image generator created the artwork below. The web files are in `src/redesigns/public/art/`. The Postcard stamp uses `hello.webp` from the existing Echo mascot rig over `aurora-sky.webp`. The alternate Star Mail version uses `star-mail.webp`. Echo uses the existing `flight.webp` pose. The transparent laptop, phone shell and star charm have separate layers. The gold ring stays on the phone while the star swings from it. The eight app views in `src/redesigns/public/inside/` are screenshots of the Flutter app running with sample data.
 
 The PNG originals and screenshots are in `build/uplink-orbit-devices.zip`. The last two prompts document the phone references used to create the final separate layers.
 

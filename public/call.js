@@ -1,5 +1,5 @@
-// The home page's calls. A call is a voice space whose seed comes from its code (apps/website/public/call-code.js), joined as the
-// join page joins one (apps/website/public/voice.js), with two things of its own: everything goes through the relay, so strangers
+// The home page's calls. A call is a voice space whose seed comes from its code (public/call-code.js), joined as the
+// join page joins one (public/voice.js), with two things of its own: everything goes through the relay, so strangers
 // given a code are not given each other's addresses, and six is the most. Voice only. Nothing is connected or asked of
 // the visitor until a call is started, or a link with one in it is opened.
 import { identity, connectHub, Hangout, openMic } from './voice.js';

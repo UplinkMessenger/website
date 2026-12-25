@@ -1,4 +1,4 @@
-// A person's row in the space on the laptop's screen (apps/website/public/mock/h3-space.css's `.h3s-person`, as the app draws it:
+// A person's row in the space on the laptop's screen (public/mock/h3-space.css's `.h3s-person`, as the app draws it:
 // lib/ui/space_designs/telegram.dart): their face with its rings, what they are doing, and their microphone's mark.
 
 /** The pieces of `who`'s row in `pane` that change as they talk. */

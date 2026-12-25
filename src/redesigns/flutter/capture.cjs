@@ -15,7 +15,7 @@ if(!existsSync(resolve(app,'main.dart.js')))throw Error('Build the Studio fixtur
 mkdirSync(out,{recursive:true});
 mkdirSync(resolve(temp,'fixture/design'),{recursive:true});
 if(!existsSync(fixture))symlinkSync(app,fixture,'dir');
-const server=spawn(process.execPath,['tool/serve-site.mjs',resolve(temp,'fixture'),port],{cwd:root,stdio:['ignore','pipe','inherit']});
+const server=spawn(process.execPath,[resolve(__dirname,'../../../tool/serve-site.mjs'),resolve(temp,'fixture'),port],{cwd:root,stdio:['ignore','pipe','inherit']});
 
 async function shoot(){
   await new Promise((accept,reject)=>{

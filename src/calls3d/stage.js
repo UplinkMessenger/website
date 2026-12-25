@@ -1,7 +1,7 @@
 // A stage: what the page's 3D pictures after the hero are both drawn on (the calls section's, ./calls.js, and the
-// computer section's, ./pair.js). It is made as the hero's phone is (apps/website/src/hero3d/main.js, which says how in
+// computer section's, ./pair.js). It is made as the hero's phone is (src/hero3d/main.js, which says how in
 // full): two pictures share one camera. The things themselves are WebGL; what is on a screen of theirs is the app's
-// own HTML, drawn by the kit in apps/website/public/mock: a `.c3-screen` given its glass's matrix as a CSS transform. Over them,
+// own HTML, drawn by the kit in public/mock: a `.c3-screen` given its glass's matrix as a CSS transform. Over them,
 // lines in an SVG, each through the stage's own space as the same camera sees it, and labels on the page.
 //
 // THE BOX the things are drawn in (.c3) is all of the section, behind its words, so that nothing of them is cut off
@@ -36,7 +36,7 @@ export const inBack = (t, s = 1.15) => (s + 1) * t * t * t - s * t * t;
 export const GAP = 84;
 
 /** How far out a piece is at `t`: 0 on the glass, 1 lifted. `sc` says when (out, held, back, home, in seconds);
- *  `r` is the piece's rank (1 the highest) and `j` its own small lag. The hero's (apps/website/src/hero3d/main.js). */
+ *  `r` is the piece's rank (1 the highest) and `j` its own small lag. The hero's (src/hero3d/main.js). */
 export function lifted(sc, t, r, j) {
   if (t <= sc.out || t >= sc.home) return 0;
   if (t < sc.back) {

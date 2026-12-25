@@ -45,10 +45,10 @@ Uplink is one Flutter app for Android, iPhone, Mac, Windows, Linux and the brows
 | `services/relay/` | The relay server: a Dart program with no dependencies beyond Dart's own library. `services/relay/deploy` holds what running one needs: a compose file for `services/relay/Dockerfile`, sample web server blocks, service files and `relay.env.example`. |
 | `native/bridges/` | Go programs the app runs beside itself, one for each network that needs one: Google Messages, Signal, WhatsApp, Matrix, Messenger, Instagram, Discord, X and Slack. (`native/bridges/linkedin` is in the tree; the app doesn't offer LinkedIn.) |
 | `tool/` | Build, release and deploy scripts, asset generators, the browser build's own checks (`tool/web`), and tests that run against a live relay (`tool/net`). |
-| `website/` | satellite.im and these docs, pinned from [their own repository](https://github.com/UplinkMessenger/website). `website/docs` is the source; `tool/build-docs.mjs` writes `website/public/docs`. |
+| `website/` | Not part of Uplink: `make website` puts [the website's own repository](https://github.com/UplinkMessenger/website) there, with satellite.im and these docs. Its `docs/` is the source and its `tool/build-docs.mjs` writes `public/docs/`. |
 | `docs/` | Maintainers' notes, one per large feature: the network (`network.md`), direct links, relays that talk and the browser (`OPEN_NETWORK.md`), forward secrecy (`FORWARD_SECRECY.md`), running a relay (`SELF_HOSTING.md`), the desktop link, friends, groups, the Marketplace. |
 | `examples/plugins` | Example plugins in the [ghost-plugin/1](https://uplinkmessenger.com/docs/plugin-format/) format. |
-| `test/`, `integration_test/` | The app's tests, and the pictures its screen tests are held to (`test/shots`). |
+| `test/`, `integration_test/` | The app's tests, and the pictures some of its screens are held to (`test/expected`). |
 
 Some of Uplink is in repositories of its own: [the browser extension](https://uplinkmessenger.com/docs/browser-extension/) in [keys-extension](https://github.com/UplinkMessenger/keys-extension), [Uplink Admin](https://uplinkmessenger.com/docs/uplink-admin/) in [admin](https://github.com/UplinkMessenger/admin), Uplink Relay, the relay you host from the menu bar or a server, in [relay-app](https://github.com/UplinkMessenger/relay-app), and the Monad contracts in [contracts](https://github.com/UplinkMessenger/contracts). Admin and Relay use the app's own code, from a pinned copy of its repository.
 

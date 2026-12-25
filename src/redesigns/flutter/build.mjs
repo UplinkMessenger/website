@@ -3,7 +3,7 @@ import {copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,sym
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {join,resolve} from 'node:path';
-import {uplinkDir as root,appDir as app} from '../../uplink.mjs';
+import {uplinkDir as root} from '../../uplink.mjs';
 
 const here=fileURLToPath(new URL('.',import.meta.url));
 const out=join(root,'build/orbit-tour'),project=join(out,'project');
@@ -11,18 +11,18 @@ for(const folder of ['.dart_tool','web','studio_assets'])mkdirSync(join(project,
 for(const dir of ['lib','test','assets','shaders']){
   const link=join(project,dir);
   if(lstatSync(link,{throwIfNoEntry:false})?.isSymbolicLink())unlinkSync(link);
-  symlinkSync(join(app,dir),link,'dir');
+  symlinkSync(join(root,dir),link,'dir');
 }
 for(const name of ['pubspec.lock','.dart_tool/package_graph.json','.dart_tool/version']){
-  if(existsSync(join(app,name)))copyFileSync(join(app,name),join(project,name));
+  if(existsSync(join(root,name)))copyFileSync(join(root,name),join(project,name));
 }
 // The project sits outside the app's folder, so its packages need full paths.
-const config=JSON.parse(readFileSync(join(app,'.dart_tool/package_config.json'),'utf8'));
+const config=JSON.parse(readFileSync(join(root,'.dart_tool/package_config.json'),'utf8'));
 for(const entry of config.packages){
-  if(entry.rootUri.startsWith('../')&&entry.rootUri!=='../')entry.rootUri=pathToFileURL(resolve(app,'.dart_tool',entry.rootUri)).href;
+  if(entry.rootUri.startsWith('../')&&entry.rootUri!=='../')entry.rootUri=pathToFileURL(resolve(root,'.dart_tool',entry.rootUri)).href;
 }
 writeFileSync(join(project,'.dart_tool/package_config.json'),JSON.stringify(config));
-const pub=readFileSync(join(app,'pubspec.yaml'),'utf8');
+const pub=readFileSync(join(root,'pubspec.yaml'),'utf8');
 writeFileSync(join(project,'pubspec.yaml'),pub.replace('  assets:\n','  assets:\n    - studio_assets/images.json\n'));
 const cover=join(here,'../public/art/aurora.webp'),preview=join(out,'preview.webp');
 // The app keeps a preview of up to 18 KB with a message (SpaceFile.maxThumb).

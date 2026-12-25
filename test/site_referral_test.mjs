@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
-import { app } from '../src/uplink.mjs';
+import { uplink } from '../src/uplink.mjs';
 
 const html = readFileSync(new URL('../public/add/index.html', import.meta.url), 'utf8');
 const script = html.match(/<script>([\s\S]+?)<\/script>/)[1];
@@ -88,7 +88,7 @@ test('invalid invites cannot inject links, and a plain add-me link stays a frien
 });
 
 test('the current host routes /add/ on both mobile platforms', () => {
-  const read = file => readFileSync(new URL(file, app), 'utf8');
+  const read = file => readFileSync(new URL(file, uplink), 'utf8');
   const apple = JSON.parse(readFileSync(new URL('../public/.well-known/apple-app-site-association', import.meta.url), 'utf8'));
   assert.ok(apple.applinks.details.some(d => d.paths.includes('/add/*') && d.appID === 'F6ZAL7ANAD.com.infamousvague.ghostmessaging'));
   for (const flavor of ['', '+Vpn']) assert.match(read('ios/Runner/Runner'+flavor+'.entitlements'), /applinks:uplinkmessenger\.com/);

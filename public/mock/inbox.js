@@ -1,4 +1,4 @@
-/* One inbox, as a flow (apps/website/public/mock/inbox.css), comes alive on top of mock.js (window.GM).
+/* One inbox, as a flow (public/mock/inbox.css), comes alive on top of mock.js (window.GM).
 
    - The wires are drawn here, from where things stand on the page: one from each source's row (Uplink's own chats,
      then every network) to a fork, and from the fork to the computer's window and to the phone. Drawn again whenever

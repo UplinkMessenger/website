@@ -60,7 +60,7 @@ if len(sys.argv) < 3 or sys.argv[1] not in ('laptop', 'mic', 'phone'):
 def _uplink():
     """Uplink's checkout, which holds this one (src/uplink.mjs)."""
     for at in Path(__file__).resolve().parents:
-        if (at / 'tool/build-docs.mjs').exists():
+        if (at / 'packages/uplink_icons/pubspec.yaml').exists():
             return at
     sys.exit("Check this repository out inside Uplink's, at website/.")
 

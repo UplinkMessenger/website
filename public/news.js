@@ -34,7 +34,7 @@
     count.querySelector('b').textContent = n.toLocaleString('en-US');
     count.hidden = false;
   }).catch(() => {});
-  // The card's outcome, never the address (apps/website/public/stats.js).
+  // The card's outcome, never the address (public/stats.js).
   const stat = (result) => { try { window.uplinkStats && window.uplinkStats('site_newsletter_signup', { result }); } catch (_) {} };
 
   // reCAPTCHA, invisible, fetched the first time someone touches the card. ready resolves to the widget's id.

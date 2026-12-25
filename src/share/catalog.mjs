@@ -1,7 +1,7 @@
 import {sections,developer,sdk} from '../../docs/pages.mjs';
 import {uplink} from '../uplink.mjs';
 
-const {cardPath,redirects}=await import(new URL('tool/lib/share_images.mjs',uplink));
+import {cardPath,redirects} from '../../tool/lib/share_images.mjs';
 
 // A bar marks a deliberate line break. The last line uses the same Saira
 // italic as the corresponding heading on the website.

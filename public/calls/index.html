@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="/uplink.css">
-<!-- The app's screens are drawn in HTML by the mock kit (apps/website/public/mock): mock.css/js, then each section's own. -->
+<!-- The app's screens are drawn in HTML by the mock kit (public/mock): mock.css/js, then each section's own. -->
 <link rel="stylesheet" href="/mock/mock.css">
 <link rel="stylesheet" href="/mock/hero.css">
 <link rel="stylesheet" href="/mock/hero3d.css">
@@ -137,8 +137,8 @@
 <div class="pv-crumb"><div class="u-wrap"><span class="ek-num">01 <i>/</i> Voice and video</span><span class="pv-crumb-pn"><a href="/inbox/">One inbox →</a></span></div></div>
 <section class="calls u-night u-stars" id="calls">
   <div class="u-slot u-slot--bg u-night"><img class="u-slot-img" src="/art/space/calls.webp" alt="" loading="lazy" onerror="this.remove()"></div>
-  <!-- The sound between a microphone and a laptop, in 3D (apps/website/public/calls3d.js, built by tool/build-calls3d.mjs from
-       apps/website/src/calls3d; apps/website/public/mock/calls3d.css says how it is written). The microphone, the laptop and the cable
+  <!-- The sound between a microphone and a laptop, in 3D (public/calls3d.js, built by tool/build-calls3d.mjs from
+       src/calls3d; public/mock/calls3d.css says how it is written). The microphone, the laptop and the cable
        between them are WebGL: each of the two its model where the site has one (/model/, never in this repository)
        and a plain one of our own where it has not. What is on the laptop's screen is the app, in HTML, as below;
        the sound is lines the script draws.
@@ -152,11 +152,11 @@
       <div class="gm c3-screen" data-screen="laptop">
         <div class="c3-paper"></div>
 
-        <!-- the space, as the app has it on a wide window (test/shots/22-hangout-wide-*.png): the list at the
-             left, the space in its call beside it. The pieces are the hero's own (apps/website/public/mock/h3-space.css),
+        <!-- the space, as the app has it on a wide window (build/shots/22-hangout-wide-*.png): the list at the
+             left, the space in its call beside it. The pieces are the hero's own (public/mock/h3-space.css),
              laid out here as that screen lays them out. The laptop is yours: you are the one talking.
              A piece marked .c3-lift is lifted off the glass when the page is taken apart, data-z steps of the gap, as the
-             hero's layers are (apps/website/public/mock/hero3d.css). -->
+             hero's layers are (public/mock/hero3d.css). -->
         <div class="c3-pane c3-real">
           <aside class="c3-list gm-side">
             <div class="c3-list__row c3-lift" data-z="0.8">
@@ -347,7 +347,7 @@
     g.addEventListener('keydown', (e) => { if (e.key === 'Escape') { shut(); more.focus(); } });
   }
 
-  // Dark or light: the page's colours. The app's screens (apps/website/public/mock) follow html[data-theme] by CSS alone.
+  // Dark or light: the page's colours. The app's screens (public/mock) follow html[data-theme] by CSS alone.
   const root = document.documentElement, mode = document.getElementById('mode');
   const shots = () => {
     const light = root.dataset.theme === 'light';
@@ -361,7 +361,7 @@
     shots();
   });
 
-  // The hero's phone (apps/website/public/hero3d.js draws it). Until it has, the page shows the outer screen flat: at the size the
+  // The hero's phone (public/hero3d.js draws it). Until it has, the page shows the outer screen flat: at the size the
   // phone will first be drawn, so nothing jumps when it arrives.
   const stage = document.getElementById('stage'), h3 = document.getElementById('h3');
   const fit = () => h3.style.setProperty('--h3-fit', Math.min((stage.clientWidth * 0.8) / 436, (stage.clientHeight * 0.86) / 624).toFixed(4));
@@ -369,7 +369,7 @@
 </script>
 
 <script type="module">
-  // The page's 3D pictures after the hero (apps/website/public/calls3d.js, which brings three.js with it: the calls section's and
+  // The page's 3D pictures after the hero (public/calls3d.js, which brings three.js with it: the calls section's and
   // the computer section's, and the community section's phone) are fetched as the first of their stages comes near, or at once where the page's
   // address holds one at a moment (?c3t=..., ?p3t=...). Each begins by itself when its own stage is near.
   const stages = ['calls-stage', 'pair-stage', 'community-stage'].map((id) => document.getElementById(id)).filter(Boolean);
@@ -382,7 +382,7 @@
 </script>
 <script src="/stats.js" defer></script>
 <script>
-  // The relays' tiled map (apps/website/public/map/relay-map.js), fetched only as its section comes near and only where WebGL is.
+  // The relays' tiled map (public/map/relay-map.js), fetched only as its section comes near and only where WebGL is.
   (() => {
     const g = document.getElementById('rm-tiles');
     if (!g || !('IntersectionObserver' in window)) return;

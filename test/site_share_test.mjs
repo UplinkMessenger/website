@@ -5,15 +5,15 @@ import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {cards} from '../src/share/catalog.mjs';
-import {app,uplink} from '../src/uplink.mjs';
+import {uplink} from '../src/uplink.mjs';
 
-const {cardImage,cardPath,redirects}=await import(new URL('tool/lib/share_images.mjs',uplink));
+import {cardImage,cardPath,redirects} from '../tool/lib/share_images.mjs';
 
 const site=fileURLToPath(new URL('../public/',import.meta.url));
 const pages=new Map(readdirSync(site,{recursive:true})
   .filter(file=>file==='index.html'||file.endsWith('/index.html'))
   .map(file=>['/'+file.slice(0,-'index.html'.length),join(site,file)]));
-pages.set('/app/',new URL('web/index.html',app));
+pages.set('/app/',new URL('web/index.html',uplink));
 
 test('every site and app entry point has one Open Graph and large Twitter preview',t=>{
   // Uplink Admin's page is in UplinkMessenger/admin, whose own test holds it to its card.

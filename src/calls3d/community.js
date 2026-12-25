@@ -5,7 +5,7 @@
 //
 // It stands on a stage (./stage.js, which says how one is made). The phone is WebGL: /model/duo.bin where the site
 // has it (../hero3d/duo.js), the plain foldable of ../hero3d/phone.js where it has not. On its outer screen is the
-// channel in HTML (.c3-screen[data-screen="cover"] in apps/website/public/index.html, styled in apps/website/public/mock/community3d.css): each
+// channel in HTML (.c3-screen[data-screen="cover"] in public/index.html, styled in public/mock/community3d.css): each
 // message and event a `.cm-item` with the second it arrives at (data-at), shown from then on, so the feed fills and
 // scrolls as a live one does and starts over with the loop.
 //

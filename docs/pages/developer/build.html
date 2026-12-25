@@ -60,7 +60,7 @@ sh tool/build/build-link.sh host                     # build/link/host/iroh-rela
 <h2 id="tests">Tests</h2>
 <table>
   <tr><th>Run</th><th>What it covers</th></tr>
-  <tr><td><code>flutter test</code></td><td>The app: about 270 files in <code>test/</code>, by feature. Screen tests draw each screen and compare it with the picture in <code>test/shots</code>; <code>--update-goldens</code> writes them again. Several start the real relay in the test's own process and send through it. The direct route runs against a stand-in mesh (<code>test/support/fake_p2p.dart</code>).</td></tr>
+  <tr><td><code>flutter test</code></td><td>The app: about 270 files in <code>test/</code>, by feature. Some screens are compared with the pictures in <code>test/expected</code>; <code>--update-goldens</code> writes those again, and draws the other screens into <code>build/shots</code> to look at. Several start the real relay in the test's own process and send through it. The direct route runs against a stand-in mesh (<code>test/support/fake_p2p.dart</code>).</td></tr>
   <tr><td><code>flutter test test/platform_info_test.dart test/aside_test.dart test/source_guards_test.dart</code></td><td>The guard tests (<code>tool/lib/guards.mjs</code>): they read the source for what would break the browser build without a compile error, and the Android and Mac releases run them before they build anything.</td></tr>
   <tr><td><code>cd services/relay &amp;&amp; dart test</code></td><td>The relay, part by part: the hub, relays that talk and their limits, the doors, the app's files and headers, and <code>self_host_test.dart</code>, which starts the program with an empty environment and checks the sample env file lists every variable it reads.</td></tr>
   <tr><td><code>cd android &amp;&amp; ./gradlew :app:testDebugUnitTest</code></td><td>The Kotlin that needs no phone: the MMS format, the encryption, the link's sealing and session, bubbles, notifications held back, formatting taken out of a preview.</td></tr>
@@ -80,7 +80,7 @@ sh tool/build/build-link.sh host                     # build/link/host/iroh-rela
 <h2 id="scripts">Scripts</h2>
 <table>
   <tr><th>Script</th><th>What it does</th></tr>
-  <tr><td><code>tool/build-docs.mjs</code></td><td>Builds these docs from <code>website/docs</code> into <code>website/public/docs</code>, with the API reference and the Postman collection. <code>--check</code> fails where <code>website/public/docs</code> isn't what <code>website/docs</code> makes.</td></tr>
+  <tr><td><code>website/tool/build-docs.mjs</code></td><td>In <a href="https://github.com/UplinkMessenger/website">the website's repository</a>, which <code>make website</code> fetches: builds these docs from its <code>docs/</code> into its <code>public/docs/</code>, with the API reference and the Postman collection. <code>--check</code> fails where the second isn't what the first makes.</td></tr>
   <tr><td><code>tool/ghost-api.mjs</code></td><td>A command-line client for <a href="/docs/developer/app-api/">the app's API</a>.</td></tr>
   <tr><td><code>tool/build/build-web.mjs</code>, <code>tool/web/*.mjs</code></td><td>The browser build, its end-to-end test, its fallback fonts and its Argon2id worker (<a href="#web">above</a>).</td></tr>
   <tr><td><code>tool/build/build-p2p.sh</code>, <code>build-link.sh</code></td><td>The direct route's core for a Mac, Android or an iPhone, and the link helper (<a href="#direct">above</a>).</td></tr>
@@ -93,9 +93,9 @@ sh tool/build/build-link.sh host                     # build/link/host/iroh-rela
 <h2 id="api-docs">Keeping the API docs true</h2>
 <p>The API pages and the Postman collection are made, not written:</p>
 <ul>
-  <li><b>The app's API</b> comes from the app's own registry. After changing <code>lib/api/methods.dart</code>, run <code>UPDATE_API_DOCS=1 flutter test test/api/api_reference_test.dart</code>, which writes <code>website/docs/api/app-methods.json</code>. Without the variable the same test fails where the file is behind the code.</li>
+  <li><b>The app's API</b> comes from the app's own registry. After changing <code>lib/api/methods.dart</code>, run <code>make website</code> and <code>UPDATE_API_DOCS=1 flutter test test/site/api_reference_test.dart</code>, which writes <code>website/docs/api/app-methods.json</code>. Without the variable the same test fails where the file is behind the code.</li>
   <li><b>The relay's routes</b> are listed in <code>website/docs/api/relay-routes.mjs</code>. A route added to <code>relay/lib</code> is added there.</li>
-  <li><code>node tool/build-docs.mjs</code> then draws both references and writes the collection.</li>
+  <li><code>node website/tool/build-docs.mjs</code> then draws both references and writes the collection.</li>
 </ul>
 
 <h2 id="comments">How the code is commented</h2>

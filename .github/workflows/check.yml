@@ -10,10 +10,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: UplinkMessenger/Uplink
-          ref: 6ab1909900f77b6e9f1d463934d359ed162a94ae
+          ref: ff238ffc991e88e3f141bb98d22c49d5b424ed2a
           persist-credentials: false
-      # The examples the docs link.
-      - run: git submodule update --init --depth 1 docs/plugins
+      # The examples the docs link, and the app's icons and styles.
+      - run: git submodule update --init --depth 1 docs/plugins packages/glacier packages/uplink_icons
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: website
@@ -21,5 +21,5 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: node tool/build-docs.mjs --check
+      - run: node website/tool/build-docs.mjs --check
       - run: node --test website/test/*_test.mjs website/src/redesigns/*.test.mjs

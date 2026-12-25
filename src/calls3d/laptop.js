@@ -1,6 +1,6 @@
 // The laptop the calls section shows until there is a model of one to show (Matt, 2026-11-28: "it should just be an
 // overlay with 3d models for a phone and laptop (i'll provide the models)"): a plain one of our own, made here from
-// slabs, as the hero's plain phone is (apps/website/src/hero3d/phone.js). It is NOT a model of anyone's product: a lid, a
+// slabs, as the hero's plain phone is (src/hero3d/phone.js). It is NOT a model of anyone's product: a lid, a
 // deck with its keys and a pad, a hinge, of no maker in particular.
 //
 // Lengths are the stage's: the app's pixels on the phone's outer screen (412 across it). The laptop is drawn smaller

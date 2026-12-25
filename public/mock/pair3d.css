@@ -1,4 +1,4 @@
-/* The computer section's picture (apps/website/public/calls3d.js, from apps/website/src/calls3d: pair.js and link.js): a laptop showing the
+/* The computer section's picture (public/calls3d.js, from src/calls3d: pair.js and link.js): a laptop showing the
    code that pairs it with a phone, the code off its glass, and a phone that scans it and is linked with it a step at
    a time.
 
@@ -14,9 +14,9 @@
      .p3-scan                          the phone's camera: what it sees is the script's, on the glass under the page
 
    Every page is the app's own, with the app's numbers: lib/desktop/ui/wizard.dart and lib/ui/computers.dart for the
-   steps, test/shots/mac-2-code, mac-3-digits, mac-4-conversations and 10-pair-* for how they lie. */
+   steps, build/shots/mac-2-code, mac-3-digits, mac-4-conversations and 10-pair-* for how they lie. */
 
-/* The section is a night card with its picture behind everything, as the calls section is (apps/website/public/index.html has
+/* The section is a night card with its picture behind everything, as the calls section is (public/index.html has
    `.desk`); the picture's box is all of the card, under the words, and it is drawn in two decks (calls3d.css): the
    laptop and its page, then the phone and its page. */
 .p3-stage { height: 37rem; }
@@ -74,7 +74,7 @@
 .p3-qr.is-read { box-shadow: 0 0 0 3px var(--c3-gold), 0 0 38px color-mix(in srgb, var(--c3-gold) 70%, transparent); }
 .p3-wait { display: flex; align-items: center; justify-content: center; gap: var(--s2); font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
 
-/* --- the computer, paired: the app (test/shots/mac-4-conversations): the list, and the conversation beside it ------- */
+/* --- the computer, paired: the app (build/shots/mac-4-conversations): the list, and the conversation beside it ------- */
 .p3-app { display: flex; }
 .p3-app__list { flex: none; width: 380px; position: relative; display: flex; flex-direction: column; box-sizing: border-box; border-right: 1px solid var(--rule); padding-top: 4px; }
 .p3-app__row { display: flex; align-items: center; gap: 10px; margin: 0 var(--s2); }
@@ -110,7 +110,7 @@
 .p3-lead--then .p3-spin { margin-top: 0; }
 
 /* Paired, the phone is at the conversation the computer has open (the app's own conversation screen, as the hero
-   has it: apps/website/src/hero3d/views/thread.html): its header, the thread, where a message is written. */
+   has it: src/hero3d/views/thread.html): its header, the thread, where a message is written. */
 .p3-chat { display: flex; flex-direction: column; padding-top: 44px; }
 .gm-head.p3-chat__head { flex: none; background: transparent; }
 .p3-chat__thread { flex: 1; min-height: 0; justify-content: flex-end; }

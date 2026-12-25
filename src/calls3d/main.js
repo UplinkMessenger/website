@@ -1,4 +1,4 @@
-// The page's 3D pictures after the hero, in one file (apps/website/public/calls3d.js, built by tool/build-calls3d.mjs): the calls
+// The page's 3D pictures after the hero, in one file (public/calls3d.js, built by tool/build-calls3d.mjs): the calls
 // section's (./calls.js: a microphone, a laptop, a cable, and the sound crossing between them) and the computer
 // section's (./pair.js: a laptop's code scanned by a phone, and the two linked). They share a stage (./stage.js),
 // the laptop (./thin.js, ./laptop.js) and three.js, which is why they are one file: the page fetches it as the

@@ -1,5 +1,5 @@
 /**
- * The relays on a map of the world: the world drawn by MapLibre GL (apps/website/public/map/maplibre-gl.mjs, BSD) from OpenStreetMap's map tiles cut to zoom 5
+ * The relays on a map of the world: the world drawn by MapLibre GL (public/map/maplibre-gl.mjs, BSD) from OpenStreetMap's map tiles cut to zoom 5
  * (Protomaps' build, /map/world.pmtiles, read a piece at a time with pmtiles.js; tool/map-tiles.mjs makes it), flat,
  * from Alaska east and from the Arctic to Cape Horn as the app's is, with each relay where lib/net/official_relays.dart
  * puts it and every pair linked along the shortest way round the world where that stays on the map.

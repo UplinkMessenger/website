@@ -27,7 +27,7 @@ import { makeStage, RAD, GAP, lifted } from './stage.js';
 import story, { T } from './link.js';
 
 const TAU = Math.PI * 2;
-/** How wide the computer's page is written: the window the app's own pictures of it were taken in (test/shots/mac-*). */
+/** How wide the computer's page is written: the window the app's own pictures of it were taken in (build/shots/mac-*). */
 const DESK = 1100;
 /** How much of the scene the phone's camera takes in, top to bottom, in degrees. */
 const LENS = 56;

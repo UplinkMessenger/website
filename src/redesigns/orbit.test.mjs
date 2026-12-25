@@ -425,9 +425,9 @@ test('Orbit defers lower scenes without sacrificing the static artwork or the fe
   assert.equal(seen.size,0);
 });
 
-test('the production package has only Orbit pages and assets, preserving native links and call invites',t=>{
+test('the production package has only Orbit pages and assets, preserving native links and call invites',async t=>{
   const site=fileURLToPath(new URL('../../public',import.meta.url));
-  const {dir,temp}=shipCopy(site,{apk:{version:'1.2.3'}},undefined,{pagesOnly:true});
+  const {dir,temp}=await shipCopy(site,{apk:{version:'1.2.3'}},undefined,{pagesOnly:true});
   t.after(()=>rmSync(temp,{recursive:true,force:true}));
   const read=file=>readFileSync(join(dir,file),'utf8');
   const files=readdirSync(dir,{recursive:true,withFileTypes:true}).filter(entry=>entry.isFile());

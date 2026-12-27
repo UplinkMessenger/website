@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.uplinkmessenger.book"
-    android:versionCode="2" android:versionName="2.0">
+    android:versionCode="3" android:versionName="2.1">
   <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
   <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
   <application android:label="Under the Hood" android:icon="@mipmap/icon" android:allowBackup="false"
       android:theme="@style/Book" android:hardwareAccelerated="true">
     <activity android:name=".Book" android:exported="true" android:launchMode="singleTask"

@@ -2094,6 +2094,7 @@ body { font-size: var(--read-size); }
 /* The line being read, in the brand's greys. */
 .page .reading { background: color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 0; border-left: 3px solid var(--ink-2); margin-left: -1.1rem; margin-right: -.8rem; padding: .45rem .8rem .45rem calc(1.1rem - 3px); transition: background .25s; }
 .page li.reading { margin-left: calc(-1.1rem - 1.2em); padding-left: calc(1.1rem + 1.2em - 3px); }
+.page pre.reading { margin-left: 0; margin-right: 0; padding: 1rem; outline: 2px solid var(--ink-2); outline-offset: 2px; border-left-width: 1px; }
 .player {
   position: fixed; z-index: 40; left: .75rem; right: .75rem; bottom: max(.75rem, env(safe-area-inset-bottom));
   max-width: 44rem; margin: 0 auto; display: flex; align-items: center; gap: .45rem; padding: .5rem .6rem;
@@ -2117,7 +2118,7 @@ body.listening .toast { bottom: 5.5rem; }
 /* A picture that can be described aloud: a press says what it shows. */
 .page pre.pic { position: relative; cursor: pointer; }
 .page pre.pic:hover, .page pre.pic:focus-visible { outline: 1px solid var(--rule-2); outline-offset: 2px; }
-.pic-say { position: sticky; left: 100%; float: right; margin: -.2rem -.2rem .3rem .6rem; padding: .3rem .6rem; border-radius: 999px;
+.pic-say { position: sticky; right: 0; float: right; margin: -.2rem -.2rem .3rem .6rem; padding: .3rem .6rem; border-radius: 999px;
   border: 1px solid var(--rule-2); background: var(--paper); color: var(--ink-2); font: 600 .74rem/1 var(--font); cursor: pointer; }
 .page pre.pic.saying { outline: 2px solid var(--ink-2); outline-offset: 2px; }
 .page pre.pic.saying .pic-say { background: var(--ink); color: var(--bg); }

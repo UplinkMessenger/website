@@ -1,5 +1,5 @@
 // Uplink: Under the Hood, offline (written by tool/build-book.mjs).
-const PAGE = 'book-page-243072f1c727', MEDIA = 'book-media';
+const PAGE = 'book-page-98f5bdf50922', MEDIA = 'book-media';
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(PAGE).then((c) => c.addAll(['./', 'cover.jpg', 'icon-192.png', 'icon-512.png']))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('book-page-') && k !== PAGE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

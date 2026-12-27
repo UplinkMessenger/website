@@ -16,7 +16,7 @@
   function map(id) {
     var d = data[id]; var sec = $(id); lines = [];
     if (!d || !sec) return;
-    var els = sec.querySelectorAll('h1, h2, h3, p, li, tr');
+    var els = sec.querySelectorAll('h1, h2, h3, p, li, tr, pre.code');
     lines = d.t.map(function (t, i) { return { t: t, el: els[d.positions[i]] }; });
   }
   function fmt(s) { s = Math.max(0, Math.floor(s || 0)); var m = Math.floor(s / 60); return m + ':' + ('0' + (s % 60)).slice(-2); }

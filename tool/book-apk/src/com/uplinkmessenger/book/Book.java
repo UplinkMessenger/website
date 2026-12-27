@@ -28,6 +28,7 @@ import java.io.InputStream;
 public class Book extends Activity {
   static final String HOME = "https://uplinkmessenger.com/docs/under_the_hood/";
   WebView web;
+  Update update;
 
   @Override protected void onCreate(Bundle saved) {
     super.onCreate(saved);
@@ -58,7 +59,12 @@ public class Book extends Activity {
     });
     setContentView(web);
     if (saved != null) web.restoreState(saved); else web.loadUrl(HOME);
+    update = new Update(this);
   }
+
+  @Override protected void onStart() { super.onStart(); update.look(); }
+
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); update.answer(i); }
 
   /** Whether the page shown is the one that came with the app, the site's own being out of reach. */
   volatile boolean inside;

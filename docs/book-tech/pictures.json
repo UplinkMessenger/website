@@ -351,13 +351,13 @@
   "file": "52-spaces-rosters-chat.md",
   "n": 5,
   "kind": "code",
-  "text": null
+  "text": "This example makes a role for newcomers. It adds a role called Commenter, with rank five, that may invite and comment, and sets it as the role every newcomer gets. It then makes a host an ordinary member, and sends the words, in with you, as a comment under a post."
  },
  {
   "file": "52-spaces-rosters-chat.md",
   "n": 6,
   "kind": "code",
-  "text": null
+  "text": "This example shows a host working with held messages. When a message is held, the app is told, with the message and the reason, and can show it for review. Approving it shows it to everyone. The last line sets the word filter to strict, signed, for the whole space."
  },
  {
   "file": "53-web-cards-dashboard.md",
@@ -369,7 +369,7 @@
   "file": "53-web-cards-dashboard.md",
   "n": 1,
   "kind": "code",
-  "text": null
+  "text": "This example is the whole of what a web page needs. One script tag loads the chat from satellite.im, with its version and a fingerprint in the address, so the browser refuses a changed file. Then one uplink-chat tag carries the space's join link."
  },
  {
   "file": "53-web-cards-dashboard.md",
@@ -387,13 +387,13 @@
   "file": "53-web-cards-dashboard.md",
   "n": 4,
   "kind": "code",
-  "text": null
+  "text": "This example shows a page answering a press on a card. It listens for the embed event and takes the card and the button pressed, if there was one. When the card is a trade, it keeps the link from opening and opens the page's own trade screen instead, using the trade number the card carried."
  },
  {
   "file": "53-web-cards-dashboard.md",
   "n": 5,
   "kind": "code",
-  "text": null
+  "text": "This example sends a card from the command line. The uplink send command carries the message, New position, and beside it an embed of the kind trade, titled Long BTC perp, whose data holds the trade's number, forty-two."
  },
  {
   "file": "54-members-only.md",
@@ -417,7 +417,7 @@
   "file": "54-members-only.md",
   "n": 3,
   "kind": "code",
-  "text": null
+  "text": "This example waits for an invitation. When one arrives on the hub, it opens that space under the name Alice, with the list of members that came in the invitation."
  },
  {
   "file": "54-members-only.md",
@@ -429,7 +429,7 @@
   "file": "54-members-only.md",
   "n": 5,
   "kind": "code",
-  "text": null
+  "text": "This example is a server that looks after a members-only space. It opens an admin with the owner's keys and the state it saved before. It adds Alice and Bob in one signed update, which sends an invitation to each, and removes lapsed members, which starts a new epoch for everyone left. It lets newcomers read the last thirty days, ticks once an hour so that a new epoch begins each day, and saves its state after every change."
  },
  {
   "file": "55-threads-groups-push.md",
@@ -471,19 +471,19 @@
   "file": "56-examples-tests-roadmap.md",
   "n": 1,
   "kind": "code",
-  "text": null
+  "text": "This example is a first session on the command line. It makes a space called Acme Lobby and keeps its key in a file only you can read. Two settings then hold the space's link and the key. After that, one command sends a welcome, one follows the chat as it arrives, and one makes somebody a moderator."
  },
  {
   "file": "56-examples-tests-roadmap.md",
   "n": 2,
   "kind": "code",
-  "text": null
+  "text": "This example is a small bot. It reads its key and the space's link from the settings, connects to the hub as lobby-bot, and opens the chat. Whenever somebody writes the command, rules, it replies to that message with, be kind, no spam."
  },
  {
   "file": "56-examples-tests-roadmap.md",
   "n": 3,
   "kind": "code",
-  "text": null
+  "text": "This example sends a full card: a trade called Long BTC perp, with a link, a green colour, and two fields, an entry of sixty-four thousand two hundred and a stop of sixty-three thousand one hundred. It has one button, Open trade, and carries the trade's number for the app's own screens."
  },
  {
   "file": "56-examples-tests-roadmap.md",
@@ -495,13 +495,13 @@
   "file": "56-examples-tests-roadmap.md",
   "n": 5,
   "kind": "code",
-  "text": null
+  "text": "This example sets up a members-only space called Pro desk. It makes two channels: Calls, where hosts post and everyone may comment, and General, for anyone who may chat. It then makes a server an admin of the roster, and adds it as a member, so that it can look after the list too."
  },
  {
   "file": "56-examples-tests-roadmap.md",
   "n": 6,
   "kind": "code",
-  "text": null
+  "text": "This example is a single command, uplink keep. Given the space's link and the owner's key file, it keeps running and looks after the space."
  },
  {
   "file": "61-why-a-chain.md",

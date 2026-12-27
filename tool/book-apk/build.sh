@@ -22,3 +22,7 @@ if [ ! -f "$KS" ]; then mkdir -p "$(dirname "$KS")"; umask 077; openssl rand -he
 mkdir -p $ROOT/public/downloads
 $BT/apksigner sign --v4-signing-enabled false --ks "$KS" --ks-pass file:"$PW" --ks-key-alias book --out $ROOT/public/downloads/uplink-under-the-hood.apk $O/aligned.apk
 $BT/apksigner verify $ROOT/public/downloads/uplink-under-the-hood.apk && ls -l $ROOT/public/downloads/uplink-under-the-hood.apk
+# What the app asks for as it is opened (Update.java): the newest version, and the file it must be.
+A=$ROOT/public/downloads/uplink-under-the-hood
+printf '{"version": %s, "name": "%s", "sha256": "%s"}\n' "$(sed -n 's/.*versionCode="\([0-9]*\)".*/\1/p' AndroidManifest.xml)" "$(sed -n 's/.*versionName="\([^"]*\)".*/\1/p' AndroidManifest.xml)" "$(shasum -a 256 $A.apk | cut -d' ' -f1)" > $A.json
+cat $A.json

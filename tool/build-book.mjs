@@ -22,6 +22,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
@@ -58,7 +59,7 @@ const BOOKS = {
     cover: join(ROOT, 'docs/book-tech/cover.jpg'), // drawn by docs/book-tech/cover.cjs from the site's look
     dir: 'under_the_hood',
     pictures: join(ROOT, 'docs/book-tech/pictures.json'), // each drawn block's spoken description
-    audio: join(uplinkDir, 'build/audiobook/under_the_hood'), // the chapters read aloud, with each line's start (Read along)
+    audio: process.env.UPLINK_AUDIOBOOK || join(homedir(), '.config/uplink/audiobook/under_the_hood'), // the chapters read aloud (tool/audiobook)
     epub: 'Uplink-Under-the-Hood.epub',
     md: 'uplink-under-the-hood.md',
     title: 'Uplink: Under the Hood',
@@ -241,7 +242,7 @@ const pics = {};
 const picText = BOOK.pictures && existsSync(BOOK.pictures) ? JSON.parse(readFileSync(BOOK.pictures, 'utf8')) : [];
 if (AUDIO_SRC) {
   for (const p of picText) {
-    if (p.kind !== 'picture' || !p.text) continue;
+    if (!p.text) continue;
     const key = `${p.file.replace(/\.md$/, '')}-${p.n}`;
     const a = join(AUDIO_SRC, 'pictures', `${key}.m4a`);
     if (!existsSync(a)) continue;
@@ -251,6 +252,7 @@ if (AUDIO_SRC) {
   for (const c of chapters) {
     const base = c.file.replace(/\.md$/, '');
     let n = 0;
+    c.printed = c.html; // the EPUB's: its pictures are drawn, not spoken
     c.html = c.html.replace(/<pre class="code">/g, () => {
       const key = `${base}-${n++}`;
       return pics[key] ? `<pre class="code pic" data-pic="${key}" tabindex="0" role="button" aria-label="${esc(pics[key].text.slice(0, 120))}…"><button type="button" class="pic-say" tabindex="-1" aria-hidden="true">▶ Describe</button>` : '<pre class="code">';
@@ -490,7 +492,7 @@ const codeAt = new Map();
 const codePage = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 3 });
 await codePage.setContent('<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#fff}pre{display:inline-block;margin:0;padding:12px 14px;font:13px/1.45 Menlo,"DejaVu Sans Mono",monospace;color:#111;background:#fff;white-space:pre}</style></head><body><pre id="d"></pre></body></html>');
 for (const c of chapters) {
-  for (const m of c.html.matchAll(/<pre class="code"><code>([\s\S]*?)<\/code><\/pre>/g)) {
+  for (const m of (c.printed ?? c.html).matchAll(/<pre class="code"><code>([\s\S]*?)<\/code><\/pre>/g)) {
     if (codeAt.has(m[0])) continue;
     await codePage.evaluate((h) => { document.getElementById('d').innerHTML = h; }, m[1]);
     codeAt.set(m[0], images.length);
@@ -527,7 +529,7 @@ docs.push({ id: 'cover', href: 'cover.xhtml', title: 'Cover', html: xhtml(TITLE,
 const contents = [];
 chapters.forEach((c, n) => {
   const href = `c${String(n).padStart(2, '0')}.xhtml`;
-  let body = c.html.replace(/<pre class="code"><code>[\s\S]*?<\/code><\/pre>/g, (b) => `<div class="figure diagram"><img src="img/fig-${codeAt.get(b)}.png" alt="A diagram"/></div>`)
+  let body = (c.printed ?? c.html).replace(/<pre class="code"><code>[\s\S]*?<\/code><\/pre>/g, (b) => `<div class="figure diagram"><img src="img/fig-${codeAt.get(b)}.png" alt="A diagram"/></div>`)
     .replace(/@@FIG(\d+)@@/g, (_, i) => `<div class="figure"><img src="img/fig-${i}.png" alt="${xesc(capOf(+i).replace(/<[^>]+>/g, ''))}"/>${capOf(+i) ? `<p class="caption">${capOf(+i)}</p>` : ''}</div>`);
   body = c.isPart
     ? `<div class="part"><p class="kicker">${esc(c.title.split(':')[0])}</p><h1>${esc(c.title.replace(/^Part [A-Za-z]+:\s*/, ''))}</h1>${body}</div>`

@@ -1,4 +1,4 @@
-# 11. Files, calls and media
+# 12. Files, calls and media
 
 Two kinds of traffic do not fit the packet pattern. Files are large and must resume and be read from the middle, so they travel over HTTPS to a file store beside the relay. Calls are live, so their sound and picture travel over WebRTC, with the relay used to set them up and, when needed, to pass the media along.
 
@@ -122,7 +122,7 @@ Many devices sit behind routers that will not let a stranger's packets in. The r
 3. **Then direct, only to friends.** If that fails, the side that offered starts over trying every path at once, direct included. But a connection goes direct only to a friend's device, only while Direct is on and "only through link helpers" is off. Anyone else in a call (a stranger in a circle's voice space) always connects through the relay, so they never learn this device's network address.
 4. **Only the relay's own STUN.** For finding its public address, a device asks only the STUN service on the relay's TURN server. Public STUN servers were removed on 2026-12-04, because they told a third party the address of every device in every call that might go direct.[^2]
 
-> **Careful.** The Tor, relay-hop and VPN options (chapter 12) do not carry call media: WebRTC makes its own sockets, and Tor cannot carry live sound well. The relay's TURN server sees the device's address for any call it carries. With any of those options on, Direct is off and calls go through the relay alone.
+> **Careful.** The Tor, relay-hop and VPN options (chapter 13) do not carry call media: WebRTC makes its own sockets, and Tor cannot carry live sound well. The relay's TURN server sees the device's address for any call it carries. With any of those options on, Direct is off and calls go through the relay alone.
 
 ### Keeping a call alive
 
@@ -152,6 +152,10 @@ When the relay connection comes back, every call connection is made again. Cross
 The app rewrites each WebRTC offer and answer to ask for these. **Music mode** sends the microphone untouched (no echo cancellation, noise suppression or gain control) at 510 kb/s stereo, for an instrument. Otherwise noise removal can be WebRTC's own, RNNoise, or DeepFilterNet, applied before the sound is sent; a device that cannot run the chosen one falls back to the next best.
 
 > **Note.** There is no lossless audio in a call. WebRTC carries Opus, not FLAC; 510 kb/s Opus is as close as a live call gets, and beyond what people hear as different from the source.
+
+### Whispers
+
+In a group call, holding someone's picture speaks to them alone. The microphone is closed to the room before anything is said: the gate sits inside the capture path, before voice effects, recording and captions, and puts silence in the room's sound. The words go to that one person as small sealed packets under a key they made for this call, by a kind of delivery that is never kept. If any piece isn't ready, nothing is sent, and the room's microphone stays closed until the hold is let go.
 
 ### Picture
 

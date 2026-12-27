@@ -10,12 +10,12 @@ There are seven parts. Each is meant to be read in a sitting: most take between 
 
 | Part | What it covers |
 |---|---|
-| One: The shape of Uplink | The programs that make up Uplink, how they fit together, identities and devices, and what is stored where |
+| One: The shape of Uplink | The programs that make up Uplink, how they fit together, identities and devices, what is stored where, and the new core that is about to hold the app's rules |
 | Two: How security works | The cryptography, how a message is sealed, forward secrecy, the post-quantum layer, groups, calls, recovery, and what each party can see |
 | Three: How data travels | A message's path end to end, delivery to a phone that's asleep, devices kept in step, files, calls, and the other routes besides the relays |
 | Four: The relays | The servers in the middle: what they keep, how they link into one network, and how to run your own |
 | Five: Building on Uplink | The SDK: putting Uplink's chat into your own app, bots, cards in messages, Uplink Admin, members-only spaces, threads, groups of channels, and pushes that carry no words |
-| Six: On Monad | The parts that touch a blockchain: usernames anyone can check, Stardust, paid circles and the wallet |
+| Six: On Monad | The parts that touch a blockchain: usernames anyone can check, Stardust, tips, paid circles and the wallet |
 | Seven: Extending Uplink | Plugins and their sandbox, bridges to other chat networks, the browser extension, and AI on your device and beside it |
 
 You can read the parts in any order. Part Two leans on Part One's vocabulary; Part Four leans on Part Three's; everything else stands on its own.
@@ -50,4 +50,4 @@ Security writing tends to promise too much. This book tries not to. Where Uplink
 - Gaps and unfinished work are named as such.
 
 [^1]: Like this one. The app's documentation is at uplinkmessenger.com/docs, and Uplink's source is open at github.com/UplinkMessenger. It is under the MIT licence, except most of the helpers that talk to other chat networks, which are built on AGPL projects and stay under that licence.
-[^2]: Uplink 0.13.65, December 2026.
+[^2]: Uplink 0.16.6, 25 December 2026. This is the book's second edition; the first described 0.13.65. The new core, in Chapter 5, comes after 0.16.6 and is described as it stood on 27 December.

@@ -1,4 +1,4 @@
-# 8. Devices, recovery, metadata and the threat model
+# 9. Devices, recovery, metadata and the threat model
 
 The seal is strong; the edges are where security is usually lost. This chapter is about those edges: keys kept on a device, the app lock, noticing that a device has been copied, starting over with new keys when it has, hiding your network address with Tor or a second relay, what every party in the system can still see, and a plain threat model with the gaps that remain.
 
@@ -29,8 +29,9 @@ Each layer protects something the one above it can't. None protects everything.
 |---|---|
 | iPhone, Mac | the Keychain |
 | Android | the app's protected vault, backed by the Android Keystore |
-| Windows | files in the person's own AppData folder |
-| Linux, and a Mac build without Keychain access | files readable by the person's account alone (folder closed to others, each secret file closed too) |
+| Windows | files in the person's own profile, protected by Windows' Data Protection (DPAPI) |
+| Linux | the desktop's Secret Service (GNOME Keyring, KWallet and the like) |
+| A developer's Mac build, without Keychain access | files readable by the person's account alone |
 | The browser extension | the browser's memory, gone when it closes; with "Stay signed in", on disk sealed under a PIN asked at each browser start |
 
 Secrets here means the recovery words, the identity key, the password's derived key (so the backup can be re-sealed without asking for the password again), forward-secrecy prekeys with their ML-KEM seeds, circle inboxes and epoch keys, and the app lock's record. Prekeys and inboxes are never in the account backup.
@@ -39,7 +40,7 @@ On a computer, a sign-in to another network is held by that network's helper pro
 
 The extension's PIN is at least six characters. It goes through Argon2id at the same settings as the account password, then AES-256-GCM.
 
-> **Careful.** On Windows and Linux the secrets are protected by the operating system's file permissions, not by a hardware-backed store. Anyone who can read your account's files can read them. Full-disk encryption and a locked screen matter more there.
+> **Careful.** Since 0.13.71 a Windows or Linux computer keeps these in the system's own protected store, as a Mac does in its Keychain, and no longer in plain files. That protects them from another account and from a copied disk. It doesn't protect them from a program running as you, which can ask the same store. Full-disk encryption and a locked screen still matter.
 
 Message history is a different matter. It is kept readable on the device, because you need to read it. Forward secrecy protects traffic that was recorded, not what is stored.
 
@@ -52,6 +53,7 @@ The app lock is a PIN of four to eight digits, with the device's fingerprint or 
 - **Wrong tries**: the first four are free; then waits of 30 seconds, 1 minute, 5 minutes, 15 minutes, and an hour from the ninth. The count survives closing the app, and a clock set back can't make a wait longer than it earned.
 - **While locked**, notifications say only "New message", and on Android the app switcher shows nothing and screenshots are off. A friend's call can still be answered.
 - **It also guards** signing a new device in from your phone, and starting over with new keys.
+- **A second step**, if the person wants one (since 0.13.73): after the PIN or fingerprint, a code from an authenticator app, or a touch of a security key (any FIDO2 key). A wrong code counts toward the same growing wait. Each device has a lock and a second step of its own.
 
 > **Key idea.** The lock is a door on the screens, nothing more. Nothing is sealed under the PIN. A four-digit PIN can be guessed by anyone holding its hash and the time to try every one; the hash only makes each guess slow. Against someone who can read the device's files, rely on the device's own lock and disk encryption.
 
@@ -218,16 +220,15 @@ Tor is in the Android, Mac, Windows and Linux builds, not an iPhone or a browser
 - **Call media against a future quantum computer**, and identity signatures against one.
 - **A banned member returning** under a new identity through an old link; links can't be revoked.
 - **Files under a seed alone**: spaces outside circles and before a circle's first new key.
-- **Old builds**: until 20 December 2026, a device from before forward secrecy keeps its account on the old seal.
-- **Timing attacks on the Dart cryptography** on an iPhone or in a browser.
+- **Timing attacks on the Dart cryptography** on an iPhone or in a browser. The new core replaces it (Chapter 5).
 - **Other networks** whose chats appear in your inbox: they are sealed, or not, as those networks seal them.
 
 > **Why it's built this way.** Uplink chose not to hide metadata from the relay by default: doing so costs speed, battery and reliability for everyone. Instead it gives the relay as little as it can, keeps everything that matters sealed, and puts the stronger tools (Tor, hops, starting over) one switch away for the people who need them.
 
 ## In short
 
-- Secrets live in the platform's secret store, or behind file permissions on Windows and Linux; history is readable when the device is unlocked.
-- The app lock is an Argon2id-checked PIN guarding the screens, not encryption.
+- Secrets live in the platform's secret store on every system; history is readable when the device is unlocked.
+- The app lock is an Argon2id-checked PIN, with an authenticator code or a security key as a second step if wanted, guarding the screens. It is not encryption.
 - Your devices and your friends' warn of a device that may be a copy; starting over with new keys is the only cure, and it is live.
 - Tor (Arti) or a hop relay hides your address from the relay; call media and updates still go directly.
 - The relay sees metadata but no content; the chain sees usernames and transfers, and the app reads usernames straight from Monad rather than take the relay's word; known gaps are listed, not hidden.

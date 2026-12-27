@@ -1,4 +1,4 @@
-# 12. The other routes, and the VPN
+# 13. The other routes, and the VPN
 
 The relay comes first because it is fast, reaches any network and keeps messages for people who are away. But Uplink was built with more than one way to move a packet, so the app keeps working when the relay is unreachable, when there is a network but no internet, or no network at all. This chapter covers those routes, how the switchboard chooses, and the VPN, which is not a route but changes how the app's own connections leave the device.
 
@@ -30,7 +30,7 @@ Once the relay has only kept a packet, or got no answer in time, Direct is used 
 
 ### What it is
 
-Direct is a peer-to-peer route between this device and the devices of the account's own siblings and its friends, with no relay in between. It runs on a networking core written in Rust on **iroh**, which connects devices by their public keys over QUIC, punches through routers where it can, and falls back to a **link helper** (iroh's relay server) where it cannot.[^1]
+Direct is a peer-to-peer route between this device and the devices of the account's own siblings and its friends, with no relay in between. It runs on the network core, written in Rust on **iroh**, which connects devices by their public keys over QUIC, punches through routers where it can, and falls back to a **link helper** (iroh's relay server) where it cannot.[^1]
 
 ```
    my device                                         friend's device
@@ -75,7 +75,7 @@ A friend's device learns this device's network address, as with any direct conne
 
 ### What it is
 
-Two devices on the same Wi-Fi or wired network find each other and exchange sealed packets directly, with no server and no internet: a cabin, a plane's Wi-Fi with nothing behind it, an office whose line is down. It is all in the app (no Rust core needed), on Android, Mac, Windows and Linux. It starts **off**; switching it on is what makes a Mac ask about the local network and Windows about its firewall.[^3]
+Two devices on the same Wi-Fi or wired network find each other and exchange sealed packets directly, with no server and no internet: a cabin, a plane's Wi-Fi with nothing behind it, an office whose line is down. It is all in the app (no native library needed), on Android, Mac, Windows and Linux. It starts **off**; switching it on is what makes a Mac ask about the local network and Windows about its firewall.[^3]
 
 ### Finding each other without naming anyone
 
@@ -193,7 +193,7 @@ A dropped tunnel comes back with the same lease while it lasts; usage is reporte
 | One node | 100 people at once, 1 TB a month |
 | More data | 200 Stardust a GB, at most 100 GB bought in 30 days; bought data is spent after the free month and carries over |
 
-> **Not yet.** The core's VPN runs on Android, the Mac, Windows and Linux. An iPhone has no core; its system tunnel is built but switched off until it is signed for one, and the app says "coming soon" there. A browser has none. Stardust is on a test network (Part Six).
+> **Not yet.** The core's VPN runs on Android, the Mac, Windows and Linux. An iPhone has no network core; its system tunnel is built but switched off until it is signed for one, and the app says "coming soon" there. A browser has none. Stardust is on a test network (Part Six).
 
 ## In short
 
@@ -206,4 +206,4 @@ A dropped tunnel comes back with the same lease while it lasts; usage is reporte
 [^1]: The design of the direct network, including what a link helper sees, is in the repository's OPEN_NETWORK design note, section 2. The core uses iroh 1.5 with port mapping on routers and iroh's metrics turned off.
 [^2]: The ledger keeps, per friend, what was sent and received (names and times, never words) for seven days and at most 500 of each, in files outside any backup. Without Direct, the relay is checked only by looking up friends' usernames again once a day.
 [^3]: The local network route's full design, including every rate limit, is in the repository's network design note under "The local network route".
-[^4]: Tor runs as Arti inside the same Rust core; the relay hop is a SOCKS proxy whose connections are WebSockets through another relay. An iPhone has no core, so no Tor, but it can use a relay hop.
+[^4]: Tor runs as Arti inside the same network core; the relay hop is a SOCKS proxy whose connections are WebSockets through another relay. An iPhone has no network core, so no Tor, but it can use a relay hop.

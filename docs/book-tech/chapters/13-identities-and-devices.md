@@ -62,7 +62,7 @@ The relay keeps one thing that matters for recovery: a **backup** holding the id
 
 The password is stretched on the device. The relay hands over the password's sealed copy only to a sign-in that proves it knows the password, so nobody can take the copy away and guess at it offline. The relay names the stretching settings and the salt; a device refuses settings weaker than the ones in the table before it sends any proof. The relay can open neither copy.[^2]
 
-> **Tip.** Since 2026-11-30 sign-up asks only for a username. The account is sealed under a long random password the device makes and doesn't keep; until the person sets a real password in Settings, the only way into the account on another device is the twelve words, or scanning a code with a phone already signed in.
+> **Tip.** Since 2026-11-30 sign-up asks only for a username, and since 0.13.67 nobody is made to write the words down first: the app reminds them every fifteen days to back the words up or set a password. The account is sealed under a long random password the device makes and doesn't keep; until the person sets a real password in Settings, the only way into the account on another device is the twelve words, or scanning a code with a phone already signed in.
 
 ### Signing in
 
@@ -197,6 +197,21 @@ The room's name and token are made from the copies key and the account's public 
 
 The same spread across relays matters to friends. An account's signed record of where it lives names the relay of the device that made it first, then the relays its other devices are on, up to three in all. The devices tell each other theirs. So a friend's relay takes what any of them sends, not only what comes from the one that signed last.
 
+### The same on every device
+
+Copies keep the *conversations* alike. Since 0.16.5 the account also keeps what a person **set up** alike: the order of the rail and its folders, friends removed or blocked, circles left, chats pinned or muted, themes, sounds and shortcuts.
+
+These are small lines, each the name of a thing and what is said of it, in one **shared record** sealed with the account's key and kept in slots on the relay. The relay sees that something changed, never what. The rules are short:
+
+- A change goes out about two seconds after it is made. The other devices are told, and look for themselves every ten minutes.
+- Where two devices changed the same line without knowing of each other, the later change stands.
+- When two devices meet for the first time, what either has stays.
+- A line goes only because a person took it away. A list that is empty, or couldn't be read, says nothing.
+
+Some things stay each device's own on purpose: the size of the words, notifications, volumes, microphones and cameras, wallets, locks, the safety numbers compared, and sign-ins to work apps.
+
+Unsent words can follow a person too. **Draft sync**, off until switched on, keeps a draft sealed for seven days for the account's other devices.
+
 > **Not yet.** Devices split between Uplink's relays and a self-hosted relay keep their rooms in two places, and still don't meet. Part Three covers devices in sync in detail.
 
 ## In short
@@ -205,7 +220,7 @@ The same spread across relays matters to friends. An account's signed record of 
 - The relay keeps a backup sealed twice (password via Argon2id, and the seed), and can open neither.
 - The identity's name, the hub id, is a hash of its public key and is the same on every device: it names the account, not a device.
 - A device names itself three ways: a hub device name, an account device number, and an id in its secret store for anything that must run on exactly one device.
-- Devices are added by signing in or by scanning a code. Linking an Android phone to a computer adds the phone's texts and nothing else: the computer keeps its own identity. An account's devices stay in step through copies sent to the account's own name and its private room.
+- Devices are added by signing in or by scanning a code. Linking an Android phone to a computer adds the phone's texts and nothing else: the computer keeps its own identity. An account's devices stay in step through copies sent to the account's own name and its private room, and what a person set up is kept the same by one sealed record.
 
 [^1]: An attacker's best attack on the secp256k1 key is about 2^128 work either way, so more words would add burden without strength.
 [^2]: The how-accounts-work page in the user docs puts it plainly: the server keeps your username and the sealed backup, and never sees your words, your password or your messages.

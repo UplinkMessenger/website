@@ -1,4 +1,4 @@
-# 16. Running a relay, and keeping it standing
+# 17. Running a relay, and keeping it standing
 
 Anyone can run a relay and point their app at it. This chapter covers what that takes, what a relay of your own reaches and what it doesn't, and then the other side of being open to anyone: the limits that keep one person from wearing a relay down for everyone else, how abuse is handled when the server can't read what it carries, and the relay's small part in rewards, the VPN and the chain.
 
@@ -78,7 +78,7 @@ The same as any relay's keeper: which identities talk to which, when and how muc
 | Part | Setting area | Notes |
 |---|---|---|
 | Linking with other relays | `GHOST_FED`, `GHOST_PUBLIC_HUB`, allow and block lists | Off by default; needs a public address reachable from outside and outbound port 443 |
-| Sign-ins bound to your host names | `GHOST_HUB_NAMES` | Recommended once your people's apps sign the newer way (Chapter 13) |
+| Sign-ins bound to your host names | `GHOST_HUB_NAMES` | Recommended once your people's apps sign the newer way (Chapter 14) |
 | The backlog on disk | `GHOST_HUB_KEEP_HELD` | On in the standard settings |
 | Calls through your own TURN server | `GHOST_TURN_SECRET`, `GHOST_TURN_URLS` | Without it, calls between two strict networks don't connect |
 | Link helpers for direct device links | `GHOST_LINK_HELPERS` | Without them, devices link directly only on one network |
@@ -93,7 +93,7 @@ The same as any relay's keeper: which identities talk to which, when and how muc
 
 ### A relay without a server
 
-There is a lighter way to help: a **circle relay**, run from the app, a menu-bar app on a Mac, or a headless service on a Linux box or NAS. It is the same hub with a disk budget, upload and download caps, a monthly total, and a set of circles to serve (Chapter 15). It never takes more than its host chose; within 5% of a full drive it stops taking new files. It needs no open port: a headless one prints a pairing code, and is then managed from the app on another device, with every request signed by a paired device and carried through Uplink's relays.
+There is a lighter way to help: a **circle relay**, run from the app, a menu-bar app on a Mac, or a headless service on a Linux box or NAS. It is the same hub with a disk budget, upload and download caps, a monthly total, and a set of circles to serve (Chapter 16). It never takes more than its host chose; within 5% of a full drive it stops taking new files. It needs no open port: a headless one prints a pairing code, and is then managed from the app on another device, with every request signed by a paired device and carried through Uplink's relays.
 
 > **Not yet.** A circle relay with a window of its own exists on the Mac; on Windows and Linux it runs inside the app or headless, not yet as its own windowed app. Hosting isn't offered on an iPhone or in a browser.
 

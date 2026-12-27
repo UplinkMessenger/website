@@ -13,10 +13,10 @@ Uplink looks like one app, and for the person using it, it is one. Underneath, i
        +------------------+   +-------+------+    +------------------+
        |                      |              |                       |
  +-----v------+        +------v-----+  +-----v------+         +------v------+
- | Network    |        | Voice      |  | Platform   |         | Bridges     |
- | core (Rust)|        | library (C)|  | halves     |         | (Go), one   |
+ | Rust       |        | Voice      |  | Platform   |         | Bridges     |
+ | libraries  |        | library (C)|  | halves     |         | (Go), one   |
  | Direct,Tor,|        | noise, gain|  | Kotlin,    |         | per network |
- | ML-KEM, VPN|        | voice FX   |  | Swift, C++ |         +-------------+
+ | VPN, search|        | voice FX   |  | Swift, C++ |         +-------------+
  +------------+        +------------+  +------------+
                                 |
              WebSocket hub      |   HTTPS
@@ -33,21 +33,26 @@ Uplink looks like one app, and for the person using it, it is one. Underneath, i
 | The app | Dart, on Flutter | Every screen and feature, the network layer, the account, and the cryptography of messages (a part of its own, built into the app) |
 | The relay | Dart, with nothing beyond Dart's own library | The hub devices sign in to; keeps sealed packets for devices that are away; rooms for circles and calls; account backups; usernames as hashes |
 | The network core | Rust | The Direct route (built on iroh: QUIC with hole punching), Tor (Arti), ML-KEM-768 arithmetic, the VPN's WireGuard tunnel |
+| The compute library | Rust | Work too heavy for Dart: search, reading long histories, pictures, sealing files, recordings |
 | The voice library | C | Noise suppression (RNNoise, or DeepFilterNet where built with it), gain up to 200% with a soft limiter, the voice changer's effects |
 | Platform halves | Kotlin, Swift, C++ | What only a platform can do: Android's texts and notifications, the Mac's Keychain and recorder, Windows' audio |
 | The bridges | Go | One helper program per outside chat network: Signal, WhatsApp, Matrix, Messenger, Instagram, Slack, Discord, X, Google Messages |
 | Uplink Admin | Dart, on Flutter | An app of its own for looking after circles and spaces, built from Uplink's own screens |
 | The browser extension | TypeScript | Captures sign-ins to outside networks in your browser and syncs them, sealed, to your devices |
 
-> **Architecture.** Only two boundaries matter for security: the app's own process (where keys live and things are sealed) and the network (where only sealed bytes travel). Every other program is either inside the first, like the Rust core and the voice library, which are libraries loaded into the app, or outside the second, like the relay, which never holds a key that opens a message.
+> **Architecture.** Only two boundaries matter for security: the app's own process (where keys live and things are sealed) and the network (where only sealed bytes travel). Every other program is either inside the first, like the Rust and voice libraries, which are loaded into the app, or outside the second, like the relay, which never holds a key that opens a message.
 
 ### Libraries inside the app
 
-The Rust core and the C voice library are not separate processes. They are loaded into the app and called directly. The Rust core offers the app a narrow C interface: start a node, open a framed stream to another node, start and stop Tor, do an ML-KEM operation. It carries bytes and decides nothing; who may link, what a frame means and when a phone's node is allowed to run are all decided in Dart, above it.[^1]
+The Rust and C libraries are not separate processes. They are loaded into the app and called directly. The network core offers the app a narrow C interface: start a node, open a framed stream to another node, start and stop Tor, do an ML-KEM operation. It carries bytes and decides nothing; who may link, what a frame means and when a phone's node is allowed to run are all decided in Dart, above it.[^1]
 
-The core is optional. A build without it simply has no Direct route, no Tor and the slower Dart fallback for post-quantum arithmetic, and the rest of the app works. If the library fails to load at run time, only those features are lost, and Settings says why.
+The network core is optional. A build without it simply has no Direct route, no Tor and the slower Dart fallback for post-quantum arithmetic, and the rest of the app works. If the library fails to load at run time, only those features are lost, and Settings says why.
 
-> **Why it's built this way.** Keeping every rule in Dart, and the Rust core as a dumb byte-mover, means the rules are tested once, the same way on every platform, against a stand-in node. The native code that has to be trusted is small.
+The **compute library** joined it in 0.16.2. It does the heavy lifting where Dart was slow, such as searching everything a device holds, and it too decides nothing: a build without it does the same work in Dart, only slower.
+
+> **Why it's built this way.** Keeping every rule in Dart, and the native libraries as plain workers, means the rules are tested once against a stand-in node, and the native code that has to be trusted is small.
+
+> **Not yet.** This is the arrangement that is about to turn round. A new Rust library, the core, takes the rules themselves out of Dart, takes in the compute library, and leaves the network core as it is. It is written and being tested, and Chapter 5 is about it.
 
 The voice library sits inside WebRTC's own capture pipeline. It is handed the microphone ten milliseconds at a time, in place, before the audio is encoded with Opus. It runs on Android, Mac and Windows; each platform hooks it in differently but the C is the same.
 
@@ -55,7 +60,7 @@ The voice library sits inside WebRTC's own capture pipeline. It is handed the mi
 
 The bridges are separate programs the app starts beside itself on a computer, one per network, each speaking JSON lines over its standard input and output. That keeps each network's protocol, and its dependencies and licence, out of the app. Most of the bridges are built on the mautrix family of bridges, which is why most of that repository is under the AGPL while the rest of Uplink is MIT.[^2]
 
-On a Mac, Windows or Linux computer the helpers aren't part of the download. A helper is fetched when its network is first switched on, and it is run only if its SHA-256 and size are the ones written into that build of the app. An Android phone carries its helpers inside the app. Part Seven has the details.
+On a Mac, Windows or Linux computer the helpers aren't part of the download. A helper is fetched when its network is first switched on, and it is run only if its SHA-256 and size are the ones written into that build of the app. An Android phone does the same since 0.14.12, so an update of the app no longer carries a program for every network. Part Seven has the details.
 
 ### The relay
 
@@ -71,28 +76,25 @@ The extension exists because some networks can only be reached with a browser's 
 
 ## Where the code lives
 
-Uplink is one main repository, with fourteen of its parts split out as public repositories of their own and included in the main one. Each part is developed in its own repository; the main one pins a commit of each.[^5]
+Uplink's main repository is the app, and since 24 December 2026 only the app. Eleven of its parts are public repositories of their own, each developed there and included in the main one at a pinned commit.[^5]
 
 | Part | What it holds |
 |---|---|
 | The UI kit (Glacier) | The components every screen is drawn with |
 | The icon sets | Every icon the app draws |
-| Notes | The Markdown editor and the line-by-line merge behind the Notes page |
 | The message cryptography | Sealing, forward secrecy, hybrid ML-KEM-768 + P-256, AES-GCM, file sealing, packets and the account's keys, in plain Dart |
 | The offline routes | The carrier interface every route meets, and the routes that need no internet: the local network, and LoRa through Meshtastic |
 | The voice and video engine | Calls' WebRTC, the microphone's processing settings, a shared screen's sound, the leveller's arithmetic, and what a call's recording is made of |
 | The plugin kit | The plugin format, reading and checking a plugin file, its phrase language, and the review signature |
 | The relay | The server program |
-| The Rust core | Direct, Tor, ML-KEM arithmetic, the VPN tunnel |
+| The network core | Direct, Tor, ML-KEM arithmetic, the VPN tunnel |
 | The C voice library | Noise suppression, gain, the voice changer's effects |
 | The plugins | The plugins that are files: packs in the plugin format, with two worked examples |
 | The bridges | The Go helpers for outside networks, and how Telegram's own library is built |
-| The browser extension | Sign-ins carried, sealed, from the browser |
-| The documentation | These docs and both books |
 
-The SDK for other people's apps and sites is a repository beside these. The main one doesn't include it.
+Others stand beside the main one, which doesn't include them: the new core (it takes the place of the message cryptography once the app uses it), the SDK for other people's apps and sites, Uplink Admin, the app that hosts a relay, the browser extension, the smart contracts, the website, and the documentation with both books.
 
-> **Architecture.** What the main repository keeps is the app itself, with Uplink Admin beside it: the screens and the calls object behind them, the features (friends, groups, circles and spaces, the wallet, plugins as the app runs them, the outside networks), the switchboard with the relay's hub route, Direct and SMS, identity and storage, and the platform halves. Each split part was cut free of the app before it moved, so the app depends on it and not the other way round.
+> **Architecture.** What the main repository keeps is the app itself: the screens and the calls object behind them, the features (friends, groups, circles and spaces, the wallet, plugins as the app runs them, the outside networks), the switchboard with the relay's hub route, Direct and SMS, identity and storage, the compute library, and the platform halves. Each split part was cut free of the app before it moved, so the app depends on it and not the other way round.
 
 ## Inside the app: the layers
 
@@ -134,7 +136,7 @@ Every screen asks one object for what it needs: the list of conversations, a thr
 
 > **Key idea.** Changing the answerer changes how the app works while every screen stays the same. That is why a computer with a phone linked shows texts and one on its own doesn't, without a single screen being written twice.
 
-The answerer on an iPhone, a lone computer and a browser is the same code, which speaks the same calls by the same names as Android's side, so the phone's start-up and screens run unchanged on all of them. Only where it keeps things differs: a folder and the Keychain on Apple devices, a folder on Windows and Linux, the browser's IndexedDB in a page (the last chapter of this part).
+The answerer on an iPhone, a lone computer and a browser is the same code, which speaks the same calls by the same names as Android's side, so the phone's start-up and screens run unchanged on all of them. Only where it keeps things differs: a folder and the Keychain on Apple devices, a folder on Windows and Linux, the browser's IndexedDB in a page (Chapter 4).
 
 ### The features
 
@@ -146,7 +148,7 @@ At the bottom of the stack is the network layer, which the next chapter covers i
 
 ### Storage
 
-Under everything is storage: the app's choices, a secret store for keys, files for larger things, and, on Android, the phone's own databases. The last chapter of this part is a tour of it.
+Under everything is storage: the app's choices, a secret store for keys, files for larger things, and, on Android, the phone's own databases. Chapter 4 is a tour of it.
 
 ## One app, started differently
 
@@ -163,9 +165,9 @@ Then the network is set up, the routes start, and the screens draw.
 
 ## In short
 
-- Uplink is one Dart/Flutter app on six platforms, plus a Rust network core, a C voice library, Go bridges, a browser extension, Uplink Admin and a Dart relay.
-- The Rust core and voice library are libraries inside the app; the bridges are helper processes beside it, fetched on a computer when a network is first switched on and checked against a fingerprint in the app; the relay is a separate server that never holds a key to a message.
-- All rules live in Dart. Native code moves bytes and does arithmetic, which keeps the trusted native surface small.
+- Uplink is one Dart/Flutter app on six platforms, plus Rust libraries for the network and heavy work, a C voice library, Go bridges, a browser extension, Uplink Admin and a Dart relay.
+- The Rust and voice libraries are inside the app; the bridges are helper processes beside it, fetched when a network is first switched on and checked against a fingerprint in the app; the relay is a separate server that never holds a key to a message.
+- In 0.16.6 all rules live in Dart, and native code moves bytes and does heavy work. The new core moves the rules into one Rust library (Chapter 5).
 - Every screen asks one object, and which answerer stands behind it (Android, the device alone, the device with a linked phone's texts) is what makes the platforms differ.
 - The network layer sits at the bottom: features hand it envelopes; it seals, routes and opens them.
 
@@ -173,4 +175,4 @@ Then the network is set up, the routes start, and the screens draw.
 [^2]: Uplink and its Matrix helper use the MIT License. Most other chat helpers, including WhatsApp, use GNU AGPL v3.
 [^3]: Uplink Admin is offered from a page of the documentation, with downloads for each system, and at satellite.im/app/admin. It doesn't update itself yet: a newer version is downloaded again.
 [^4]: By default the extension holds its keys only in the browser's session storage, gone when the browser closes; "Stay signed in" keeps them on disk, sealed under a PIN the browser asks for once each time it starts. It never keeps your password.
-[^5]: The public repositories are under github.com/UplinkMessenger (formerly Satellite-im). The first parts were split out on 2026-12-05; the cryptography, the offline routes, the plugin kit and the voice engine followed on 2026-12-10, and the plugin packs on 2026-12-11. The Discord voice bot, which once had a repository here too, was retired on 2026-12-10.
+[^5]: The public repositories are under github.com/UplinkMessenger (formerly Satellite-im). The first parts were split out on 2026-12-05; the cryptography, the offline routes, the plugin kit and the voice engine followed on 2026-12-10, and the plugin packs on 2026-12-11. The others beside the app followed on 2026-12-24. The Discord voice bot, which once had a repository here too, was retired on 2026-12-10.

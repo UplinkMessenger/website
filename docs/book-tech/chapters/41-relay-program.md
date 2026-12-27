@@ -1,4 +1,4 @@
-# 13. The relay program
+# 14. The relay program
 
 A relay is one program. It is written in Dart, like the app, and it uses nothing beyond Dart's own standard library: no web framework, no database, no cryptography package. The few primitives it needs (SHA-256, P-256 signature checks, the hashing and signature recovery Ethereum uses, a WebSocket handshake) are written into it and tested against published vectors. Compiled, it is a single executable of a few megabytes that runs anywhere Dart can target.
 
@@ -39,7 +39,7 @@ Anything else answers with a line of plain text saying it is a relay, which is t
 
 A relay started with no settings at all runs the hub, the pairing channels, Files and circle invite words, with their defaults. Everything else is off until its keeper turns it on: talking to other relays, keeping the backlog on disk, push notifications, a TURN server for calls, phone-number checks, the VPN, rewards, the onion address. Each one, switched off, does nothing at all: no key is made, no file written, and the hello the hub sends says nothing about it.
 
-The settings come from a plain file of `NAME=value` lines, with the process environment taking precedence over the file. A relay started with no arguments, no file and nothing in the environment writes that file with Uplink's standard settings, so a downloaded relay joins the network as it is (Chapter 16).
+The settings come from a plain file of `NAME=value` lines, with the process environment taking precedence over the file. A relay started with no arguments, no file and nothing in the environment writes that file with Uplink's standard settings, so a downloaded relay joins the network as it is (Chapter 17).
 
 > **Why it's built this way.** A server that is open to anyone who can generate a key pair is attacked by anyone who can generate a key pair. Every feature is a surface, so a feature nobody asked for should not exist on that server. The off switch is complete rather than cosmetic: off really means absent.
 

@@ -1,4 +1,4 @@
-# 19. On a page: the web component, cards and Uplink Admin
+# 20. On a page: the web component, cards and Uplink Admin
 
 The libraries are for programs. Most communities, though, live on web pages and inside other apps. This chapter covers the three pieces built for that: a web component that puts a space's chat on any page with one tag, cards that let an app put its own things (a trade, an order, a match) into messages, and Uplink Admin, an app for whoever runs the space.
 
@@ -81,7 +81,7 @@ Everything cryptographic runs in the visitor's browser:
 
 Before first writing, a visitor picks a name (up to 40 characters), unless the page gave one. Threads open over the list with a way back, in every mode but `live`. In a feed every message is a post and its thread is its comments; someone who may only comment sees "Open a post's comments to join in" in place of the box. Up to 300 messages are drawn at first, with "Show earlier" for more. If the connection drops the element retries, waiting longer each time up to 30 seconds; if it was replaced by the same key elsewhere (close code 4409), it stops and says so; if the visitor is removed or banned, it says that. A message the automod would block is refused with the reason, and one it holds is marked "Held for review" for its writer alone.
 
-> **Not yet.** The web component draws none of Chapter 21's newer features. A reply under a comment shows in its post's thread as one more comment, as in the app, and reactions, pins and a group's channels aren't shown, though the library beneath has them all and a page can reach them through the chat object. It takes a space by its link, so it can't open a members-only space, which has none.
+> **Not yet.** The web component draws none of Chapter 22's newer features. A reply under a comment shows in its post's thread as one more comment, as in the app, and reactions, pins and a group's channels aren't shown, though the library beneath has them all and a page can reach them through the chat object. It takes a space by its link, so it can't open a members-only space, which has none.
 
 ## Cards in messages
 

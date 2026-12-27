@@ -3,7 +3,7 @@
   "file": "11-programs.md",
   "n": 0,
   "kind": "picture",
-  "text": "This picture shows the whole Uplink system at a glance. At the top sits the app, written once in Dart and Flutter and run on six platforms. From it, lines lead down to four helpers: the network core in Rust, which handles direct links, Tor, M-L-KEM and the VPN; the voice library in C, for noise removal, gain and voice effects; the platform halves in Kotlin, Swift and C plus plus; and the bridges in Go, one child process per outside network. Below them, a WebSocket hub and HTTPS connect the app to the relay, which holds the hub, rooms, files, accounts and names. At the bottom left, the browser extension, used for sign-ins, also has an arrow leading to the relay."
+  "text": "This picture shows the whole Uplink system at a glance. At the top sits the app, written once in Dart and Flutter and run on six platforms. From it, lines lead down to four helpers: the Rust libraries, which handle direct links, Tor, the VPN and search; the voice library in C, for noise removal, gain and voice effects; the platform halves in Kotlin, Swift and C plus plus; and the bridges in Go, one child process per outside network. Below them, a WebSocket hub and HTTPS connect the app to the relay, which holds the hub, rooms, files, accounts and names. At the bottom left, the browser extension, used for sign-ins, also has an arrow leading to the relay."
  },
  {
   "file": "11-programs.md",
@@ -58,6 +58,18 @@
   "n": 0,
   "kind": "picture",
   "text": "This picture shows the four kinds of storage on every Uplink device, and what reaches the relay. Inside the device box are choices, meaning settings, lists and small state, which the system may back up; the secret store, holding the identity key, recovery words, forward-secrecy keys, circle keys and the Direct node key, never in any backup; conversations, which on Android live in its own SMS database and elsewhere in the app's own file; and files kept out of any backup, such as each space's messages and a paired computer's sealed cache. An arrow marked sealed only leads down to the relay, which holds a sealed backup, sealed packets for a while, usernames and handles as hashes, and rooms' kept messages, sealed."
+ },
+ {
+  "file": "15-core.md",
+  "n": 0,
+  "kind": "picture",
+  "text": "This picture compares the app today with the app on the new core. On the left, today's Dart part holds the screens and also the messages, circles, spaces, network rules, sealing and storage, and calls three separate libraries: the network core in Rust, the compute library in Rust, and the voice library in C. On the right, Dart and Flutter keep only the screens, animation, sockets, files and camera. Six C functions lead down to one Rust library, the core, which holds messages, circles, spaces, network rules, sealing and its own database. The network core and the voice library stay beside it as before."
+ },
+ {
+  "file": "15-core.md",
+  "n": 1,
+  "kind": "picture",
+  "text": "This picture shows one turn of the core. From the top, a tap, a packet that arrives, a timer or an answer comes in, one at a time, with the time given. In the middle is the turn itself, an ordinary function that touches nothing outside. It hands over four things: what to keep, all of it or none; what the screens now see, only where it changed; questions for the app, such as send this; and when to be woken next."
  },
  {
   "file": "21-keys-and-the-seal.md",
@@ -543,17 +555,23 @@
   "file": "63-stardust.md",
   "n": 1,
   "kind": "picture",
-  "text": "This picture shows the two things a Stardust holder can sign, side by side. A Spend names the holder, an amount, a hash of the item's id saying what it buys, a nonce and a deadline. A Transfer names the holder, the friend's wallet it goes to, an amount, a nonce and a deadline. Both are E-I-P 712 typed data under the token's own domain."
+  "text": "This picture shows how a relay's day is proved. On the left, a claimed relay is asked to sign a new number every ten minutes by the watchers on the right, which are the official relays. Each watcher signs the hash of its day. The relay that pays collects these and puts one post a day in the RelayProofs contract on Monad, with the signed days and the payouts. From there, anyone can check a day's payouts."
  },
  {
   "file": "63-stardust.md",
   "n": 2,
   "kind": "picture",
-  "text": "This picture shows what a mint voucher holds. It names the wallet that receives, the amount, an id of 32 random bytes that can be used only once, and a deadline in Unix seconds. It is signed by the relay's signer key under the bridge's own domain, Stardust Bridge version 2, with the chain id and the bridge's address."
+  "text": "This picture shows the two things a Stardust holder can sign, side by side. A Spend names the holder, an amount, a hash of the item's id saying what it buys, a nonce and a deadline. A Transfer names the holder, the friend's wallet it goes to, an amount, a nonce and a deadline. Both are E-I-P 712 typed data under the token's own domain."
  },
  {
   "file": "63-stardust.md",
   "n": 3,
+  "kind": "picture",
+  "text": "This picture shows what a mint voucher holds. It names the wallet that receives, the amount, an id of 32 random bytes that can be used only once, and a deadline in Unix seconds. It is signed by the relay's signer key under the bridge's own domain, Stardust Bridge version 2, with the chain id and the bridge's address."
+ },
+ {
+  "file": "63-stardust.md",
+  "n": 4,
   "kind": "picture",
   "text": "This picture shows the seven steps of spending Stardust, between the app, the relay and the token. First the app says buy this, and the relay checks the price and limits. Second, the relay sends back the Spend to sign. Third, the app checks it and signs it, and fourth sends the signature to the relay. Fifth, the relay submits it to the token, paying the gas itself, and the token burns the amount and emits an event. Sixth, the relay waits until that is three blocks deep, and seventh it tells the app the item is yours."
  },
@@ -621,7 +639,7 @@
   "file": "74-ai.md",
   "n": 0,
   "kind": "picture",
-  "text": "This picture shows the two ways Uplink uses language models, side by side. On the left, labeled on the device only, a small Qwen model runs inside the app through llama dot C-P-P, writing one-line summaries, three suggested replies, and the TL;DR dashboard; until it is fetched, the platform's own small model stands in. It reads what is on the device and sends nothing. On the right, labeled to Anthropic with your key, are Claude in a circle, where the admin's device asks for the whole circle, and the Claude chat, where the phone writes a task and a computer of the same account asks the API and runs tools on that computer. That side sends the question or task, the context, and tool results."
+  "text": "This picture shows the two ways Uplink uses language models, side by side. On the left, labeled on your devices, a Qwen model runs inside the app through llama dot C-P-P, writing one-line summaries, three suggested replies, and the TL;DR dashboard; until it is fetched, the platform's own small model stands in. It reads what is on the device and sends nothing, unless you share recaps with your phone. On the right, labeled to Anthropic with your key, are Claude in a circle, where the admin's device asks for the whole circle, and the Claude chat, where the phone writes a task and a computer of the same account asks the API and runs tools on that computer. That side sends the question or task, the context, and tool results."
  },
  {
   "file": "74-ai.md",

@@ -79,6 +79,8 @@ Where conversations live is the clearest difference between platforms.
 - **Android stores SMS and MMS in its system database.** Uplink keeps unsent drafts and the original words of edited messages separately under an Android Keystore key. These records are excluded from cloud backup and device transfer. Once Android confirms deletion, Uplink removes a deleted message's original or a deleted conversation's originals and draft. Hiding a conversation while another app manages SMS does not confirm deletion. A paired computer asks the phone for texts.
 - **Friends' chats by username, on every platform, and everything on an iPhone, a lone computer or a browser,** live in the app's own state: one JSON document holding the conversations, the choices, friends and the circles' and spaces' keys. On an iPhone or a computer it is a file in the app's folder, written beside itself and moved into place so it is never half written; in a browser it is a record in the page's database.
 
+> **Not yet.** With the new core, friends' conversations and what spaces keep move out of such documents into a SQLite database of the core's own, and what is there already is read into it once (Chapter 5).
+
 If that state is there but can't be read, the app refuses to start rather than write over it, and keeps the unreadable copy aside.
 
 ### Files out of any backup
@@ -101,7 +103,7 @@ What goes there:
 
 A paired computer's cache of what it read from the phone lives in its own folder, every file sealed with AES-256-GCM under a key made from the pairing key, which is in the secret store. Unpairing deletes it.
 
-A computer also keeps the **network helpers** it has fetched, in a folder of their own beside the app's other things. They are programs, not secrets, and the app checks each against the fingerprint built into it, once each run, before starting it. Switching a network off deletes its helper.
+A computer and an Android phone also keep the **network helpers** it has fetched, in a folder of their own beside the app's other things (on Android, the no-backup folder). They are programs, not secrets, and the app checks each against the fingerprint built into it, once each run, before starting it. Switching a network off deletes its helper.
 
 ## The browser: a special case
 
@@ -132,7 +134,7 @@ So a browser keeps less. It never keeps the recovery words or the password's key
 
 > **Architecture.** The backup on the relay holds the identity, the words, the profile, friends and circles, sealed twice, and is brought up to date at most once a day as the app starts. It deliberately does not hold forward-secrecy keys: a new device restored from it makes its own, which is what forward secrecy requires.
 
-Beside the backup, the relay keeps one more sealed slot for the account: the sign-ins synced from a browser or a device, the list of plugins switched on, and the profile's words. Every write raises a counter sealed inside it, and a device takes nothing from a copy whose counter is lower than the highest it has seen. Part Seven covers what goes in it.
+Beside the backup, the relay keeps one more sealed slot for the account: the sign-ins synced from a browser or a device, the list of plugins switched on, and the profile's words. Since 0.16.5 it also has slots for the **shared record**: what a person set up on one device and expects on the others (Chapter 3). Every write raises a counter sealed inside it, and a device takes nothing from a copy whose counter is lower than the highest it has seen. Part Seven covers what goes in it.
 
 What the relay itself holds, and can see, is Part Four's subject and Part Two's threat model. In short: sealed things it can't open, and usernames and linked handles as one-way hashes.[^3]
 
@@ -170,7 +172,7 @@ iOS lets no app read or send texts (outside the EU, where iOS 26 gives the defau
 | Missing on iPhone | Why |
 |---|---|
 | Texts | iOS doesn't allow it |
-| Direct, Tor | The app carries no Rust core library on iPhone yet |
+| Direct, Tor | The app carries no network core on iPhone yet |
 | Local network route | Saying something to a whole network needs an entitlement Apple grants app by app, not yet asked for |
 | Restarting after sign-in | iOS won't let an app restart itself; the person is asked to |
 | On-device model summaries | Would need a newer iOS than the app supports |
@@ -187,7 +189,7 @@ A Mac, Windows or Linux computer stands on its own. It starts in one of three mo
 2. **Of its own, with a phone's texts**: the same computer, with the linked phone's texts laid beside its own conversations.
 3. **Paired before 0.13.62, with the phone's identity**: texts from the phone, everything else its own under that identity (the previous chapter).
 
-Computers are where the helpers live: the Go bridges run as child processes, each fetched when its network is first switched on, the Direct node stays up whenever the route is on, and the local network route runs whenever it is switched on. Some platform details differ: Signal, WhatsApp, Matrix and Telegram are on a Mac with Apple silicon; live captions on Windows depend on its speech recognition for the language; Linux records voice messages through whichever recorder the desktop has, and has no title bar of Uplink's own. All three update themselves, checking every hour.
+Computers are where the helpers live: the Go bridges run as child processes, each fetched when its network is first switched on (as on Android), the Direct node stays up whenever the route is on, and the local network route runs whenever it is switched on. Some platform details differ: Signal, WhatsApp, Matrix and Telegram are on a Mac with Apple silicon; live captions on Windows depend on its speech recognition for the language; Linux records voice messages through whichever recorder the desktop has, and has no title bar of Uplink's own. All three update themselves, checking every hour.
 
 ### The browser
 

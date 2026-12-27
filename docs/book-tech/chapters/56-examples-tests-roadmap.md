@@ -1,4 +1,4 @@
-# 22. Worked examples, how it is tested, and what's next
+# 23. Worked examples, how it is tested, and what's next
 
 The previous chapters described the pieces. This one puts them together: a bot that posts, a community embedded in another app with cards that open that app and, for paying members, a members-only group, and a keeper that keeps a space healthy. It then covers how four independent libraries are kept in agreement with each other and with the app, and closes with an honest line between what has shipped and what is still planned.
 
@@ -125,7 +125,7 @@ Members can comment from the Uplink app too (since 0.13.60): in a post's thread 
 
 ### For paying members only
 
-The feed above is open: everyone with its link reads it, and a link once shared can't be withdrawn. For channels only subscribers read, the desk makes a members-only group instead (Chapters 20 and 21):
+The feed above is open: everyone with its link reads it, and a link once shared can't be withdrawn. For channels only subscribers read, the desk makes a members-only group instead (Chapters 21 and 22):
 
 1. **On the trusted machine,** with the owner's key, make the group and its channels: say `calls`, for posts, where only hosts write and everyone comments, and `general`, for chat. Give the analysts a role of the space's own ranked above Member, the newcomers' role, so they host `calls` while every member may chat in `general`. Make the server's key an admin of the roster, then add it as a member: a list the owner signs names the roster's admins who are members as the list's admins too.
 2. **On the server,** run `MembersAdmin` under that key. When someone subscribes, add their public key; they get an invite, sealed to them, with no link to pass on. When plans lapse, remove them, many in one signed update; each removal turns the key.

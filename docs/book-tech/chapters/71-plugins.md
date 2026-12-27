@@ -1,4 +1,4 @@
-# 27. Plugins and their sandbox
+# 28. Plugins and their sandbox
 
 Most of what Uplink does beyond sending and receiving is a plugin: the Codes tab, the spam filter, recording a call, live captions, the wallet in a chat, Claude in a circle, even the other chat networks. A person can also add plugins written by other developers, from a Marketplace inside the app. This chapter explains the one contract all of them meet, and then the much tighter box that a stranger's plugin is put in: what it is made of, what it may see, what it may do, how it is reviewed, and why a reviewed plugin can't be faked by a server.
 
@@ -47,38 +47,40 @@ The slots are named places: around the list, a conversation's header and menus, 
 
 ## The app's own features are plugins
 
-The built-in plugins are compiled into the app and meet the same contract as everything else. Settings › Plugins lists them all, on or off, with what each does.[^1]
+The built-in plugins are compiled into the app and meet the same contract as everything else. The Plugins page, from its own button on the rail, lists them, on or off, with what each does; a few that are really settings live with the setting they belong to.[^1]
 
 | Group | Built-in plugins | Starts |
 |---|---|---|
 | Sorting texts | Codes, Spam filter, Kinds of text, Unknown numbers, Quiet hours, Cleaner | On |
 | Messages | Link previews, Quick actions, Replies | On |
-| Messages | Translate, Human check | Off |
+| Messages | Translate, Human check, GitHub previews | Off |
 | Calls | Record call, Scribe, Live captions, Watch together, Soundboard, Auto leveler | Off |
 | A circle only | Notion, Spotify, Claude | Off |
-| Yourself | Voice changer, Wallet, Game activity, Music activity, Performance | Off |
+| Yourself | Codex, Discord cloner, Voice changer, Wallet, Game activity, Music activity, Performance | Off |
 | Other networks | Telegram, Signal, WhatsApp, Matrix, Microsoft Teams, Google Chat, Messenger, Instagram, Discord, X, Slack | Off |
 
-Built-in plugins are asked first, in that order, so a sign-in code is in Codes whatever the spam filter thinks; plugins from other developers come after. The network plugins are cards in the Marketplace whose switch is the network's own connection (Chapter 28). Telegram and Signal are among them since 0.13.62; before that they were built in and always started. On a computer, switching a network on for the first time fetches the helper program or library it runs on, which the app holds to a fingerprint built into it.
+Built-in plugins are asked first, in that order, so a sign-in code is in Codes whatever the spam filter thinks; plugins from other developers come after. The network plugins are cards in the Marketplace whose switch is the network's own connection (Chapter 29). Telegram and Signal are among them since 0.13.62; before that they were built in and always started. On a computer or an Android phone, switching a network on for the first time fetches the helper program or library it runs on, which the app holds to a fingerprint built into it.
 
 ### For a whole circle
 
-Some built-ins can be switched on for everyone in a circle at once: Record call, Scribe, Live captions, Watch together, Soundboard and Auto leveler, and three that only exist in circles, Notion, Spotify and Claude. Whoever may change the circle turns them on, and the switch lives in the circle's signed page, the manifest every member holds (Part Two covers circles). In a circle's space, a plugin that a circle may hold is on exactly when the circle says so, whatever the person's own switch says.
+Some built-ins can be switched on for everyone in a circle at once: Record call, Scribe, Live captions, Watch together, Soundboard and Auto leveler, and a few that belong to circles, such as Notion, Spotify and Claude. Whoever may change the circle turns them on, and the switch lives in the circle's signed page, the manifest every member holds (Part Two covers circles). In a circle's space, a plugin that a circle may hold is on exactly when the circle says so, whatever the person's own switch says.
 
 Two of those circle plugins show the trade-off between convenience and secrecy in opposite directions:
 
 - **Notion** keeps the circle's Notion integration token *in* the circle's page, so every member's device reads Notion itself and nobody else has to set anything up. The cost is that every member, and anyone given the invite, holds that token. Its settings say so, and say to share with the integration only what the whole circle may see.
-- **Claude** keeps the Anthropic API key *out* of the circle's page, on the one device of the admin who set it up, because anyone holding the key could spend it. The cost is that Claude only answers while that device is running. Chapter 30 covers it.
+- **Claude** keeps the Anthropic API key *out* of the circle's page, on the one device of the admin who set it up, because anyone holding the key could spend it. The cost is that Claude only answers while that device is running. Chapter 31 covers it.
 
 > **Why it's built this way.** A circle's page is readable by everyone in it. A secret put there is shared with every member. Each circle plugin that needs a credential has to choose whether that is acceptable.
 
 ### Which plugins are on, on every device
 
-Which plugins a person has switched on is synced across their devices, in the account's one sealed slot on the relay beside the browser extension's sign-ins (Chapter 29).[^2] The slot carries a counter, so a device doesn't go back to an older list than one it has seen. It carries only what the person did (a switch pressed, a pack added or removed), never a plugin's settings, a plugin in development, or a sign-in. The newer change wins; on a tie, "on" wins.
+Which plugins a person has switched on is synced across their devices, in the account's one sealed slot on the relay beside the browser extension's sign-ins (Chapter 30).[^2] The slot carries a counter, so a device doesn't go back to an older list than one it has seen. It carries only what the person did (a switch pressed, a pack added or removed), never a plugin's settings, a plugin in development, or a sign-in. The newer change wins; on a tie, "on" wins.
 
 ## Plugins from other developers: data, not code
 
-A built-in plugin is code that Uplink's own team wrote. A plugin from anyone else is not code at all. It is one file of JSON that describes rules, and the app compiles those rules into the same classifier, tabs, buttons and incoming rules its own plugins provide. Nothing in the file runs.
+A built-in plugin is code that Uplink's own team wrote. A plugin from anyone else is not code at all. It is one file of JSON that describes rules, and the app compiles those rules into the same classifier, tabs, buttons and incoming rules its own plugins provide. Nothing in the file runs as a program of its own.
+
+That was the first kind, a **pack** of rules for texts, and most of this chapter describes it, since it is the kind that reads anything. Since 0.14.9 there are more kinds, under one format; they come after it.
 
 Everything else follows from that. A stranger's plugin can't reach the network, run a loop, read a file, or do anything the format has no word for, because there is no code to do it with.
 
@@ -197,6 +199,34 @@ An incoming rule's switch must start off, is switched off again when the plugin 
 
 A plugin with 200 phrases on a busy phone could still be slow, so the app times each third-party plugin on each text. A text that takes 20 ms or more, twice running, is a strike; so is more than 100 ms of reading in one second, or more than half of any second. Five strikes in ten minutes pause the plugin, and the pause holds across restarts until the person turns it back on or a new version arrives.
 
+## The newer kinds
+
+The format's second version, `uplink-plugin/1`, holds exactly one **module** in each file. The older files still load through the same path, with their signatures as they were.
+
+| Module | What it is | What it can reach |
+|---|---|---|
+| Messages | The rules described above, with small computed tags and a line of its own under a text | Strangers' texts, as before |
+| Tool | A page the app draws: fields, buttons, results | Only what is typed into it. In a call, a soundboard or a shared music queue, if allowed |
+| Form | A template that becomes a draft | The box, and the person sends it |
+| Spaces | A person's own collection of Slack and Discord channels | Nothing of the channels' contents |
+
+A **tool** can compute, which sounds like code and is deliberately less. Its program is a list of at most 64 steps from a fixed set (read a field, add, compare, join), with no loops and no jumps, so it always ends, and quickly. It can't read a message, a file or the network.
+
+Two further kinds are only a name for something else:
+
+- **Image plugins** (since 0.15.19) describe a picture-making service reached over MCP: its address, how to sign in and which of its tools to use. The app does the connecting, sends only the words the person typed, and shows the picture before it goes anywhere. Only a reviewed one can connect.
+- **Native features** are files with one line that asks for a feature already in the app. Vault, Drop and Share Location arrive this way. The file holds no code; the code is Uplink's, reviewed with the app.
+
+### Vault, Drop and Share Location
+
+These three show how far a plugin's switch can reach when the work behind it is Uplink's own.
+
+- **Vault** keeps logins and notes on the device, each item sealed under a key of its own, and lets a verified friend see one. The chat carries a locked card with nothing in it but a random name. When the friend opens it, their device asks the owner's, which must be unlocked and online, checks that they are still a friend with the same key, and seals the answer to that one request. One-time shares are spent before the answer leaves.
+- **Drop** sends text, links and files between a person's own devices or to a verified friend, through the same sealed store as chat files. A friend can never ask for your clipboard.
+- **Share Location** sends one point, once, never a live trail. A coarse setting rounds it first. Seeing it on a street map asks OpenStreetMap for tiles, which is why the map is a choice.
+
+> **Careful.** Something seen can be kept. Vault can refuse the next look, but it can't take back what a friend has already read or copied.
+
 ## Consent, drawn from the file
 
 Before a third-party plugin is switched on, a sheet lists what it can do and what it adds. Those lines are generated by the app from the plugin file itself: never from the developer's own description, and never from anything the Marketplace's server says. A sheet for a bills plugin might read: a Bills tab in the list; a kind in the filter, Receipts; choices in a conversation's menu; it can mark Receipts texts as read as they arrive, once you switch it on; settings of its own.
@@ -209,7 +239,7 @@ The Marketplace is run from Uplink's own relay server, but the relay is not what
 
 ### Sending and reviewing
 
-To submit, a developer needs a username claimed at least a week before and their Uplink identity on the sending device. A person then reviews every plugin, in the same app, with in front of them: what it can do in the same lines people will see; every rule that acts on texts gathered in one place, so none hides among the phrases (every number it names, every incoming rule, every reply it writes, its link, every anchorless phrase); a check that the file is the very one the Marketplace holds, in canonical form; Try it on samples and on texts of their own; the whole file with a diff against the last version; and the username's history. The outcome is Approve and list, Ask for changes, or Reject, the last two with a written reason.
+To submit, a developer needs a username claimed at least a week before and their Uplink identity. They send the file from the app, or from the website's plugins page with a one-time code the app gives them. A person then reviews every plugin, in the same app, with in front of them: what it can do in the same lines people will see; every rule that acts on texts gathered in one place, so none hides among the phrases (every number it names, every incoming rule, every reply it writes, its link, every anchorless phrase); a check that the file is the very one the Marketplace holds, in canonical form; Try it on samples and on texts of their own; the whole file with a diff against the last version; and the username's history. The outcome is Approve and list, Ask for changes, or Reject, the last two with a written reason.
 
 ### The signature
 
@@ -224,11 +254,11 @@ approval, as signed
   + the reviewer's public key (33 bytes) and signature (64 bytes)
 ```
 
-Every copy of the app carries the reviewers' public keys, fixed at build time. It checks the approval when the plugin is added and **every time the app starts**. Changing the list of trusted keys is an app release.[^5]
+Every copy of the app carries the public keys of the first reviewers, fixed at build time, and since 0.14.4 it also trusts a second list: **Team Uplink**, a small contract on Monad's testnet that names the wallets allowed to review. A reviewer signs the same three things (id, version, hash) with their wallet. The app reads the list from the chain itself, checks the approval when the plugin is added and **every time the app starts**.[^5] A wallet taken off the list takes its approvals with it.
 
 Two other signed messages use the same keys. A **revocation** withdraws one exact file of one plugin, with the reason, which is signed too, so the reason a person sees is the reviewer's own words. A **retirement** is a review key saying, by its own signature, that it is no longer to be trusted. The app ships with the revocations and retirements known at its build and merges in what the relay sends, each one verified.
 
-> **Key idea.** The relay can withhold plugins, withdrawals and retirements. It can never make a plugin "reviewed". A relay that is wrong, broken into or self-hosted can't pass off a changed file, or one nobody reviewed, as reviewed, because it doesn't hold a reviewer's key. Each signed text starts with a line naming its kind, so an approval can never pass as a withdrawal.
+> **Key idea.** The relay can withhold plugins, withdrawals and retirements. It can never make a plugin "reviewed". A relay that is wrong, broken into or self-hosted can't pass off a changed file, or one nobody reviewed, as reviewed, because it holds no reviewer's key and can't change who is on the contract. Each signed text starts with a line naming its kind, so an approval can never pass as a withdrawal.
 
 "Reviewed" means a person read that file and its listing and found it does what it says within the guidelines. It says nothing about who the developer is.
 
@@ -240,9 +270,9 @@ A developer works in **Developer mode** (twelve taps on the app's version in Set
 
 ## Limits
 
-> **Not yet.** Third-party plugins are declarative only. The contract was written so that a plugin loaded from outside the app (a script, or a package) could one day meet it, but nothing like that exists: no plugin from outside runs code, and the design notes list what that would still need.
+> **Not yet.** No plugin from outside brings code. A tool's little programs are lists of the app's own instructions, and an image plugin is a description of a service. A script or a package that meets the contract is something the design allows for and nobody has built.
 
-> **Not yet.** Plugins from other developers aren't on iPhone, can't act for a circle, and see only strangers' texts. Chats on other networks, circles and spaces never reach them.
+> **Not yet.** Plugins from other developers aren't on iPhone, and one that reads messages sees only strangers' texts. Chats on other networks, circles and spaces never reach them.
 
 ## In short
 
@@ -250,7 +280,8 @@ A developer works in **Developer mode** (twelve taps on the app's version in Set
 - A third-party plugin is a strict JSON file of rules, not code: phrases instead of regular expressions, an exact permission list, a host that holds every button to its permissions and to the conversation it was offered on.
 - It sees only texts from strangers, in their own words, not sealed by Uplink, and never touches a sign-in code.
 - It runs on the one device it's added to; its incoming rules run on an Android phone while the app is open, and a slow plugin is paused.
-- "Reviewed" is a reviewer's P-256 signature over the plugin's id, version and file hash, checked against keys built into the app at every start, so no server can fake it.
+- Newer files can hold a tool, a form or an image service, still with no code of their own; Vault, Drop and Share Location are Uplink's own features switched on by a file.
+- "Reviewed" is a reviewer's signature over the plugin's id, version and file hash, checked at every start against keys built into the app and a list of reviewers kept on Monad's testnet, so no server can fake it.
 
 [^1]: The full list, with what each one does and whether it starts on, is on the documentation's Plugins page.
 [^2]: The same slot the browser extension uses, sealed with AES-256-GCM under a key derived by HKDF from a secret in the account's backup. Each device also keeps the whole list itself, so a write by something that doesn't know about plugins loses nothing for long.

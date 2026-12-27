@@ -1,4 +1,4 @@
-# 15. The network of relays
+# 16. The network of relays
 
 A single relay is an island: its people reach only each other. Since November 2026, relays can link and pass sealed packets to one another, so two people whose apps use different relays can be friends and write to each other. Uplink's own twenty relays use the same mechanism to behave as one network, and circle relays and public relays hang off it.
 

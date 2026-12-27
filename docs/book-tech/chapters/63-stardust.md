@@ -1,4 +1,4 @@
-# 25. Stardust
+# 26. Stardust
 
 Stardust is Uplink's own points. People are given some when they join, earn more for finding bugs, bringing friends or running a relay, send it to friends as thanks, and spend it on how their profile looks or on extra VPN data. It cannot be bought with money.
 
@@ -38,12 +38,14 @@ Since 9 December 2026 Stardust is also a token on Monad's testnet, and the chain
 
 ## What it is for
 
-Stardust has three uses inside the app:
+Stardust has five uses inside the app:
 
 | Use | What it buys |
 |---|---|
 | **The shop** | Cosmetics: name effects at 500 each; nameplates, picture decorations and profile-card frames from 2,500 to 5,000, several with levels bought one at a time (the Galaxy nameplate is 5,000, then 1,000, 2,000, 3,000 and 5,000 for its four further levels) |
 | **VPN data** | Beyond the free 5 GB a month, packs of 1, 5 or 20 GB at 200 Stardust a GB. Bought data is used after the free data and carries over |
+| **A tip on a message** | 1 to 1,000, at most 5,000 a day, in a chat by username or a circle's space |
+| **Reaching someone new** | The price a person sets for strangers' requests, 5 to 1,000 |
 | **Thanks to a friend** | Up to 100 at a time, with a short note, at most 300 a day in at most 10 sends |
 
 Badges are separate: they are given by the Uplink team and never bought.
@@ -56,6 +58,7 @@ Badges are separate: they are given by the Uplink team and never bought.
 | **Bug bounties and gifts** | Set by the team, each with a reason | Given through the admin side; not something a person can trigger |
 | **Referring a friend** | 50 when the friend enters your code, 200 when they have written to people on 15 different days, 500 when they verify a phone number never seen before | The first two stay locked until the friend's new number is verified. At most 10 friends in 30 days, 50 a year |
 | **Running a relay** | A share of a daily pool (below) | Held 30 days before it is final, and taken back if the relay was faking |
+| **Storing a circle's files** | A share of a second, smaller pool, for the host of a circle relay | Held 30 days too; only for files other people wrote, and only while the relay answers for them |
 
 > **Why it's built this way.** Every way to earn is shaped so that farming it is pointless. A new account costs nothing to make, so its welcome gift waits for a month-old account and phone. A referral pays out only when the friend verifies a phone number that has never been seen on any account, so a thousand fake sign-ups earn nothing and one number earns once, ever.
 
@@ -70,6 +73,26 @@ Anyone can run a relay and link it with Uplink's network (Part Four covers hosti
 - **One machine, one relay.** Relays on the same IPv4 /24 or IPv6 /48 count once, judged by the address the answer actually came from.
 
 The project's own relays are excluded.
+
+### Proof of a relay's day
+
+Until 13 December 2026 one relay counted the hours and also paid them, and nobody else could check. Now every official relay is a **watcher**. Each asks every claimed relay for a fresh signed answer every ten minutes, and at the end of the day signs one hash over all it saw.
+
+```
+  a claimed relay  <--- "sign this number", every 10 minutes ---  watchers
+                                                               (the official relays)
+                                                                      |
+                                     each signs the hash of its day   |
+                                                                      v
+  anyone can check  <---  RelayProofs on Monad  <--- one post a day ---  the relay
+  a day's payouts         (signed days, payouts)                         that pays
+```
+
+A relay earns only for a day on which several watchers saw it up; the contract holds the number needed, never fewer than two. The day's signed hashes and a hash of what was paid go on Monad in one transaction, so anyone can hold a payout to what the watchers saw.
+
+### Pay for storage
+
+The host of a circle relay can be paid for the circle files it keeps. The main relay already knows what it placed where, so it counts from its own list, and checks by asking for a piece back at random and comparing its hash. A host is not paid for files of their own, and the same piece counts once however often it is there. It is a switch in Settings › Host Relay.
 
 ## The token
 
@@ -182,6 +205,21 @@ On anything it did not make, the relay stops all Stardust activity at once and p
 
 > **Architecture.** The relay holds four separate keys with four separate powers. The **signer** can sign vouchers but pays for nothing. The **payer** pays gas and submits, but cannot mint by itself. The **guardian** can only pause. The **owner** changes roles and unpauses, and is not on any relay. No single stolen relay key can both mint and hide it.
 
+### Tips, and paying to reach someone
+
+Since 0.13.67 a message can be **tipped**, and a person can set a price that someone new pays with a friend request (**Pay to DM me**, in Settings › Privacy). Both work the same way. The payer's wallet signs a transfer to a **hold wallet** the relay keeps, and the relay passes it on:
+
+| What happens | Where the Stardust goes |
+|---|---|
+| A tip | 95% to the writer, 5% to Uplink |
+| A paid request is accepted or declined | All of it back to the sender |
+| A paid request is blocked | 95% to the person who was asked, 5% to Uplink |
+| Nobody answers for 7 days | All of it back to the sender |
+
+A tip's badge under a message is drawn only once the relay says that payment was really made, from that person to that writer. A packet that merely claims a tip shows nothing.
+
+> **Careful.** While a request waits, the relay holds the payment, so its return is as certain as the relay. An escrow contract is the better design, and is a condition of any main network.
+
 ## Who pays the gas
 
 The relay's payer key pays for every mint, spend and send, so a person never needs MON to use Stardust. On Monad's testnet a claim used about 146,000 gas for a new holder, and the design measured spends at 54,000 to 72,000 gas and sends at 57,000 to 89,000[^2]. Because Monad bills the gas limit set rather than the gas used, the relay keeps its limits near those figures: 200,000 for a claim, 150,000 for a spend or a send. The payer is kept topped up from the testnet faucet.
@@ -234,7 +272,8 @@ The VPN (Part Three covers it) uses Stardust in one way: extra data is bought wi
 
 ## In short
 
-- Stardust is Uplink's points, earned by joining, bounties, referrals and running a relay, and spent on cosmetics, VPN data and gifts.
+- Stardust is Uplink's points, earned by joining, bounties, referrals, running a relay and storing a circle's files, and spent on cosmetics, VPN data, tips and gifts.
+- A relay's day is paid only where several official relays saw it up, and each day's record is on Monad for anyone to check.
 - Since 9 December 2026 the token on Monad's testnet is the only ledger: earnings are minted through the bridge, spends are burned and sends moved by the holder's EIP-712 signature.
 - The relay decides, signs vouchers and pays all gas from a payer key; it watches every event and pauses the contracts on any it did not make.
 - Each account signs for its own wallet, so Stardust sent to a friend goes to the wallet the friend named.

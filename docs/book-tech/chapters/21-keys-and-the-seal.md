@@ -1,4 +1,4 @@
-# 5. Keys, primitives and the seal
+# 6. Keys, primitives and the seal
 
 Every protection in Uplink is built from a small set of standard algorithms and a short ladder of keys. This chapter sets out both, then follows one message from the moment it is sealed to the moment it is opened, and ends with the ways two people can check that nobody is sitting between them.
 
@@ -57,6 +57,8 @@ P-256 is the curve the platforms themselves support. On an Android phone the app
 The first version of the app used a widely used Dart cryptography library for AES-GCM, and its GHASH (the part of GCM that computes the tag) ran at under 2 MB/s. Every file sent to a Files space went up and came down at that speed, whatever the connection. So the app carries its own GCM: the same bytes, with GHASH done by the 4-bit table method that most C libraries use, on two 64-bit halves. It is about ten times faster.
 
 There is a catch. In a browser, Dart's integers are JavaScript's numbers, and bitwise operations keep only 32 bits of them. The fast code would run there and produce wrong tags with nothing to say so. So a browser build uses the library's own slower GCM instead. Tests hold each version to the other, to the library, and to the answers printed in the GCM paper.
+
+> **Not yet.** With the new core (Chapter 5) all of this is one implementation in Rust, the same on every platform, a browser's included, and the Dart versions go.
 
 > **Why it's built this way.** Writing your own implementation of a standard is risky; writing your own *algorithm* is reckless. Uplink does the first only where speed made it necessary, and only with a reference to be checked against at every build.
 

@@ -1,4 +1,4 @@
-# 17. The SDK's shape: layers, keys and the hub
+# 18. The SDK's shape: layers, keys and the hub
 
 The Uplink SDK is one public repository holding a written protocol, four libraries that speak it, a command line, a web component with a dashboard, and files of test vectors that bind them all together.[^1] This chapter lays out those layers, then covers the two things every program built on Uplink needs before it can say anything: a key, and a signed-in connection to a relay.
 

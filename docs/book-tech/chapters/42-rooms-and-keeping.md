@@ -1,4 +1,4 @@
-# 14. Rooms, presence and the backlog
+# 15. Rooms, presence and the backlog
 
 The hub does three kinds of work for people. It passes a sealed packet from one identity to another, holding it if they are away. It runs **rooms**, shared places that circles, spaces, group chats and calls are built on. And it tracks **presence**, who is here and who is not, for people who asked to be told. This chapter takes each in turn, then the wake-ups the hub sends when something is held for a closed app.
 
@@ -66,7 +66,7 @@ packet held for X
 ```
 
 - **iPhones** give the hub a push token over their own connection, one per device and eight at most for an account. When something is held, the hub asks Apple's push service to show a plain "New message" alert, at most once a minute for an identity however much arrives. The notification carries nothing about the sender or the content. The request to Apple is signed with an ES256 provider token, remade every fifty minutes, and sent over HTTP/2.
-- **Android phones** don't need the relay to push: a background check signs in with a look (Chapter 13) and is told how many packets are waiting. The app's own wake-ups, including those carried by text message, are Part Three's subject.
+- **Android phones** don't need the relay to push: a background check signs in with a look (Chapter 14) and is told how many packets are waiting. The app's own wake-ups, including those carried by text message, are Part Three's subject.
 - **Quiet packets**, which nobody wrote, never wake anyone.
 
 > **Not yet.** Only Uplink's own relays can wake an iPhone: it takes Apple's push key for the app's bundle identifier, which only the app's publisher holds. On a relay of your own, an iPhone gets what was held for it the next time the app is opened.

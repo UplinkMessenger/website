@@ -1,6 +1,6 @@
-# 21. Threads, reactions, pins, channels and pushes
+# 22. Threads, reactions, pins, channels and pushes
 
-Chapter 18's chat has messages, replies and a thread under each post. This chapter covers what has been built on it since: comments three levels deep, reactions, pinned messages, comments turned off, groups made of channels with a public profile, and push notifications that carry no words. All but the last are new kinds of signed, sealed packet that every device reads against the roster it holds, as it reads a message. The relay carries them as it carries anything else and changes nothing for them. Pushes are the exception, since waking a phone that isn't connected needs the relay's help, and the last part of this chapter says how little it is told.
+Chapter 19's chat has messages, replies and a thread under each post. This chapter covers what has been built on it since: comments three levels deep, reactions, pinned messages, comments turned off, groups made of channels with a public profile, and push notifications that carry no words. All but the last are new kinds of signed, sealed packet that every device reads against the roster it holds, as it reads a message. The relay carries them as it carries anything else and changes nothing for them. Pushes are the exception, since waking a phone that isn't connected needs the relay's help, and the last part of this chapter says how little it is told.
 
 A space that uses none of this is the same bytes as before, and an older reader passes over the new kinds.[^1]
 
@@ -17,7 +17,7 @@ A space that uses none of this is the same bytes as before, and an older reader 
 | `gprof` | Yes | The owner | What a group shows of itself to anyone |
 | `reacts`, `marks` | No | Each entry by its own signer | Handed to a newcomer after a history: the reactions, then pins, comment switches, channels and profile |
 
-The signed ones use the form Chapter 18 describes, over the space's chat room, the kind and every field, so none can be made in someone else's name or moved to another space. `reacts` and `marks` carry such packets whole, so whoever hands them on can leave one out but not change one.
+The signed ones use the form Chapter 19 describes, over the space's chat room, the kind and every field, so none can be made in someone else's name or moved to another space. `reacts` and `marks` carry such packets whole, so whoever hands them on can leave one out but not change one.
 
 ## Threads three levels deep
 

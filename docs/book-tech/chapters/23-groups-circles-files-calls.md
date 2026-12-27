@@ -1,4 +1,4 @@
-# 7. Groups, circles, files and calls
+# 8. Groups, circles, files and calls
 
 A message to one friend is sealed once per device. That doesn't scale to a circle of ten thousand members, a large file, or a live video call. Each of these gets a different design, chosen for its size and its shape. This chapter walks through them: groups of friends, which reuse friends' sealing; circles, which share a key that changes; files, which are sealed in chunks; calls, which use the web's own media encryption; and two smaller links, the paired computer and encrypted texts.
 

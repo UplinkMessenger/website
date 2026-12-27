@@ -1,6 +1,6 @@
-# 20. Members-only spaces and their keys
+# 21. Members-only spaces and their keys
 
-Chapter 18's spaces have one key, made from the seed in their link. Whoever once held the link can read everything said there for as long as the relay keeps it, and a ban keeps a person's words out but not their eyes. That is right for a public chat. It is wrong for a paid community, a class, a team's private room or a creator's subscribers, where someone who leaves, or stops paying, should stop reading.
+Chapter 19's spaces have one key, made from the seed in their link. Whoever once held the link can read everything said there for as long as the relay keeps it, and a ban keeps a person's words out but not their eyes. That is right for a public chat. It is wrong for a paid community, a class, a team's private room or a creator's subscribers, where someone who leaves, or stops paying, should stop reading.
 
 A **members-only** space fixes this. It has no link. Its owner signs a list of members by public key, and what is said is sealed with an **epoch key** that each member is handed alone, sealed to their own key. Removing anyone starts a new epoch, with a key the removed person is never given. This chapter covers the list, the keys, which old messages a newcomer may read, running it from a server, and what the relay has to enforce. Every space that isn't members-only, a global chat among them, is unchanged byte for byte.[^1]
 
@@ -21,7 +21,7 @@ A **members-only** space fixes this. It has no link. Its owner signs a list of m
                     derive(conversationKey(issuer, member), "members key|<room>|<epoch>")
 ```
 
-| | Open space (Chapter 18) | Members-only space |
+| | Open space (Chapter 19) | Members-only space |
 |---|---|---|
 | How you get in | Its link | An invite to your public key |
 | Who can read | Anyone with the link | Those on the signed list, from the epochs owed them |
@@ -34,7 +34,7 @@ A **members-only** space fixes this. It has no link. Its owner signs a list of m
 
 `Space.createMembersOnly(name, ownerKeys)` makes one (`CreateMembersOnlySpace` in Go, `Space::create_members_only` in Rust). Asked for its link, the TypeScript and Dart libraries throw and the Go and Rust ones give an empty string. There is nothing to paste into a group chat or a page, and nothing that, forwarded, opens the space.
 
-It still has a seed, and from it the usual chat token and the key Chapter 18 calls the sealing key. Its room is different: the first 16 bytes of `sha256("ghost-members|" ‖ base ‖ owner)`, where `base` is the room an open space with that seed would have and `owner` is the owner's public key. A join to it carries both, as `"mo": {"base": …, "owner": …}`, so a relay can check that the room it is asked to open is this owner's. Nobody else can open the room first and claim it.
+It still has a seed, and from it the usual chat token and the key Chapter 19 calls the sealing key. Its room is different: the first 16 bytes of `sha256("ghost-members|" ‖ base ‖ owner)`, where `base` is the room an open space with that seed would have and `owner` is the owner's public key. A join to it carries both, as `"mo": {"base": …, "owner": …}`, so a relay can check that the room it is asked to open is this owner's. Nobody else can open the room first and claim it.
 
 ## The member list
 
@@ -75,7 +75,7 @@ Every packet in a members-only room starts with its epoch in the clear:
 
 ## Boxes: one key, one member
 
-An epoch's key reaches a member in a **box**: 40 bytes (the key, then the epoch's start in milliseconds) sealed under a key derived from the conversation key between the issuer and the member, the ECDH and HKDF key Chapter 17's vectors pin, with the label `members key|<room>|<epoch>`. Only the issuer and the member can make or open it, so a box needs no signature of its own. A reader takes a box only where its issuer may sign the list it holds. A packet of boxes carries 200 at most.
+An epoch's key reaches a member in a **box**: 40 bytes (the key, then the epoch's start in milliseconds) sealed under a key derived from the conversation key between the issuer and the member, the ECDH and HKDF key Chapter 18's vectors pin, with the label `members key|<room>|<epoch>`. Only the issuer and the member can make or open it, so a box needs no signature of its own. A reader takes a box only where its issuer may sign the list it holds. A packet of boxes carries 200 at most.
 
 Letting someone in is an update of the list and an **invite**:
 
@@ -138,7 +138,7 @@ The owner and the list admins hold every epoch, so they can hand them on.
   fromJoin                          e6 ...  (adding her started e6)
 ```
 
-The policy is held on the answering side too. Chapter 18's history answers come from whoever is present, so a member's device answers a newcomer's `sync?` only with what was said from the start of the first epoch the newcomer is owed, and answers somebody not on the list with nothing. Without that, a `fromJoin` newcomer could have been handed earlier messages, opened, by a peer.[^2]
+The policy is held on the answering side too. Chapter 19's history answers come from whoever is present, so a member's device answers a newcomer's `sync?` only with what was said from the start of the first epoch the newcomer is owed, and answers somebody not on the list with nothing. Without that, a `fromJoin` newcomer could have been handed earlier messages, opened, by a peer.[^2]
 
 ## Running it from a server
 

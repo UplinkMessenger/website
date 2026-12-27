@@ -2,7 +2,7 @@
 
 *How Uplink is built: its security, how data travels, the relays, the SDK and the chain.*
 
-By Matt Wisniewski. Written for Uplink 0.13.65. To read on the web: https://uplinkmessenger.com/docs/under_the_hood/ · For a Kindle (EPUB): https://uplinkmessenger.com/docs/under_the_hood/Uplink-Under-the-Hood.epub
+By Matt Wisniewski. Written for Uplink 0.16.6. To read on the web: https://uplinkmessenger.com/docs/under_the_hood/ · For a Kindle (EPUB): https://uplinkmessenger.com/docs/under_the_hood/Uplink-Under-the-Hood.epub
 
 ## Before you start
 
@@ -12,16 +12,16 @@ It is written for engineers, security reviewers, developers who want to build on
 
 ### How the book is laid out
 
-There are seven parts. Each is meant to be read in a sitting, somewhere between half an hour and an hour.
+There are seven parts. Each is meant to be read in a sitting: most take between half an hour and an hour, and Part Five, the longest, about an hour and a half.
 
 | Part | What it covers |
 |---|---|
-| One: The shape of Uplink | The programs that make up Uplink, how they fit together, identities and devices, and what is stored where |
+| One: The shape of Uplink | The programs that make up Uplink, how they fit together, identities and devices, what is stored where, and the new core that is about to hold the app's rules |
 | Two: How security works | The cryptography, how a message is sealed, forward secrecy, the post-quantum layer, groups, calls, recovery, and what each party can see |
 | Three: How data travels | A message's path end to end, delivery to a phone that's asleep, devices kept in step, files, calls, and the other routes besides the relays |
 | Four: The relays | The servers in the middle: what they keep, how they link into one network, and how to run your own |
-| Five: Building on Uplink | The SDK: putting Uplink's chat into your own app, bots, cards in messages, and the dashboard |
-| Six: On Monad | The parts that touch a blockchain: usernames anyone can check, Stardust, paid circles and the wallet |
+| Five: Building on Uplink | The SDK: putting Uplink's chat into your own app, bots, cards in messages, Uplink Admin, members-only spaces, threads, groups of channels, and pushes that carry no words |
+| Six: On Monad | The parts that touch a blockchain: usernames anyone can check, Stardust, tips, paid circles and the wallet |
 | Seven: Extending Uplink | Plugins and their sandbox, bridges to other chat networks, the browser extension, and AI on your device and beside it |
 
 You can read the parts in any order. Part Two leans on Part One's vocabulary; Part Four leans on Part Three's; everything else stands on its own.
@@ -50,19 +50,19 @@ Security writing tends to promise too much. This book tries not to. Where Uplink
 
 ### In short
 
-- Seven parts, each a sitting of half an hour to an hour.
+- Seven parts, each a sitting: most half an hour to an hour, Part Five an hour and a half.
 - No code needed: the book explains the design, not the source.
 - Cards carry tips and key ideas; footnotes carry the detail.
 - Gaps and unfinished work are named as such.
 
 [^1]: Like this one. The app's documentation is at uplinkmessenger.com/docs, and Uplink's source is open at github.com/UplinkMessenger. It is under the MIT licence, except most of the helpers that talk to other chat networks, which are built on AGPL projects and stay under that licence.
-[^2]: Uplink 0.13.65, December 2026.
+[^2]: Uplink 0.16.6, 25 December 2026. This is the book's second edition; the first described 0.13.65. The new core, in Chapter 5, comes after 0.16.6 and is described as it stood on 27 December.
 
 ## Part One: The shape of Uplink
 
-Before sealing, relays or the chain, it helps to see the whole machine at once. Uplink is one app, written once and run on Android, iPhone, Mac, Windows, Linux and in a browser, with a handful of smaller programs around it: a network core in Rust, a voice library in C, bridges to other chat networks, a browser extension, an app for looking after circles, and the relay that most traffic passes through.
+Before sealing, relays or the chain, it helps to see the whole machine at once. Uplink is one app, written once and run on Android, iPhone, Mac, Windows, Linux and in a browser, with a handful of smaller programs around it: libraries in Rust for the network and for heavy work, a voice library in C, bridges to other chat networks, a browser extension, an app for looking after circles, and the relay that most traffic passes through.
 
-This part is the map. The first chapter names the programs and shows how the app itself is layered, including the one idea that explains most platform differences: the screens never know who answers them. The second follows the network layer, the switchboard, its routes, and the envelopes and packets they carry. The third is about who is who: the account, the identity key, the device, and why "one identity" and "one device" are not the same thing. The last says what each device keeps, where, and what never leaves it, and what each platform can and cannot do.
+This part is the map. The first chapter names the programs and shows how the app itself is layered, including the one idea that explains most platform differences: the screens never know who answers them. The second follows the network layer, the switchboard, its routes, and the envelopes and packets they carry. The third is about who is who: the account, the identity key, the device, and why "one identity" and "one device" are not the same thing. The fourth says what each device keeps, where, and what never leaves it, and what each platform can and cannot do. The last is about what comes next: one Rust core that takes over the app's rules and leaves the screens to draw.
 
 Keep this part in mind as you read the rest. Each later part zooms into one box on this map.
 
@@ -81,10 +81,10 @@ Uplink looks like one app, and for the person using it, it is one. Underneath, i
        +------------------+   +-------+------+    +------------------+
        |                      |              |                       |
  +-----v------+        +------v-----+  +-----v------+         +------v------+
- | Network    |        | Voice      |  | Platform   |         | Bridges     |
- | core (Rust)|        | library (C)|  | halves     |         | (Go), one   |
+ | Rust       |        | Voice      |  | Platform   |         | Bridges     |
+ | libraries  |        | library (C)|  | halves     |         | (Go), one   |
  | Direct,Tor,|        | noise, gain|  | Kotlin,    |         | per network |
- | ML-KEM, VPN|        | voice FX   |  | Swift, C++ |         +-------------+
+ | VPN, search|        | voice FX   |  | Swift, C++ |         +-------------+
  +------------+        +------------+  +------------+
                                 |
              WebSocket hub      |   HTTPS
@@ -101,21 +101,26 @@ Uplink looks like one app, and for the person using it, it is one. Underneath, i
 | The app | Dart, on Flutter | Every screen and feature, the network layer, the account, and the cryptography of messages (a part of its own, built into the app) |
 | The relay | Dart, with nothing beyond Dart's own library | The hub devices sign in to; keeps sealed packets for devices that are away; rooms for circles and calls; account backups; usernames as hashes |
 | The network core | Rust | The Direct route (built on iroh: QUIC with hole punching), Tor (Arti), ML-KEM-768 arithmetic, the VPN's WireGuard tunnel |
+| The compute library | Rust | Work too heavy for Dart: search, reading long histories, pictures, sealing files, recordings |
 | The voice library | C | Noise suppression (RNNoise, or DeepFilterNet where built with it), gain up to 200% with a soft limiter, the voice changer's effects |
 | Platform halves | Kotlin, Swift, C++ | What only a platform can do: Android's texts and notifications, the Mac's Keychain and recorder, Windows' audio |
 | The bridges | Go | One helper program per outside chat network: Signal, WhatsApp, Matrix, Messenger, Instagram, Slack, Discord, X, Google Messages |
 | Uplink Admin | Dart, on Flutter | An app of its own for looking after circles and spaces, built from Uplink's own screens |
 | The browser extension | TypeScript | Captures sign-ins to outside networks in your browser and syncs them, sealed, to your devices |
 
-> **Architecture.** Only two boundaries matter for security: the app's own process (where keys live and things are sealed) and the network (where only sealed bytes travel). Every other program is either inside the first, like the Rust core and the voice library, which are libraries loaded into the app, or outside the second, like the relay, which never holds a key that opens a message.
+> **Architecture.** Only two boundaries matter for security: the app's own process (where keys live and things are sealed) and the network (where only sealed bytes travel). Every other program is either inside the first, like the Rust and voice libraries, which are loaded into the app, or outside the second, like the relay, which never holds a key that opens a message.
 
 ##### Libraries inside the app
 
-The Rust core and the C voice library are not separate processes. They are loaded into the app and called directly. The Rust core offers the app a narrow C interface: start a node, open a framed stream to another node, start and stop Tor, do an ML-KEM operation. It carries bytes and decides nothing; who may link, what a frame means and when a phone's node is allowed to run are all decided in Dart, above it.[^1]
+The Rust and C libraries are not separate processes. They are loaded into the app and called directly. The network core offers the app a narrow C interface: start a node, open a framed stream to another node, start and stop Tor, do an ML-KEM operation. It carries bytes and decides nothing; who may link, what a frame means and when a phone's node is allowed to run are all decided in Dart, above it.[^1]
 
-The core is optional. A build without it simply has no Direct route, no Tor and the slower Dart fallback for post-quantum arithmetic, and the rest of the app works. If the library fails to load at run time, only those features are lost, and Settings says why.
+The network core is optional. A build without it simply has no Direct route, no Tor and the slower Dart fallback for post-quantum arithmetic, and the rest of the app works. If the library fails to load at run time, only those features are lost, and Settings says why.
 
-> **Why it's built this way.** Keeping every rule in Dart, and the Rust core as a dumb byte-mover, means the rules are tested once, the same way on every platform, against a stand-in node. The native code that has to be trusted is small.
+The **compute library** joined it in 0.16.2. It does the heavy lifting where Dart was slow, such as searching everything a device holds, and it too decides nothing: a build without it does the same work in Dart, only slower.
+
+> **Why it's built this way.** Keeping every rule in Dart, and the native libraries as plain workers, means the rules are tested once against a stand-in node, and the native code that has to be trusted is small.
+
+> **Not yet.** This is the arrangement that is about to turn round. A new Rust library, the core, takes the rules themselves out of Dart, takes in the compute library, and leaves the network core as it is. It is written and being tested, and Chapter 5 is about it.
 
 The voice library sits inside WebRTC's own capture pipeline. It is handed the microphone ten milliseconds at a time, in place, before the audio is encoded with Opus. It runs on Android, Mac and Windows; each platform hooks it in differently but the C is the same.
 
@@ -123,7 +128,7 @@ The voice library sits inside WebRTC's own capture pipeline. It is handed the mi
 
 The bridges are separate programs the app starts beside itself on a computer, one per network, each speaking JSON lines over its standard input and output. That keeps each network's protocol, and its dependencies and licence, out of the app. Most of the bridges are built on the mautrix family of bridges, which is why most of that repository is under the AGPL while the rest of Uplink is MIT.[^2]
 
-On a Mac, Windows or Linux computer the helpers aren't part of the download. A helper is fetched when its network is first switched on, and it is run only if its SHA-256 and size are the ones written into that build of the app. An Android phone carries its helpers inside the app. Part Seven has the details.
+On a Mac, Windows or Linux computer the helpers aren't part of the download. A helper is fetched when its network is first switched on, and it is run only if its SHA-256 and size are the ones written into that build of the app. An Android phone does the same since 0.14.12, so an update of the app no longer carries a program for every network. Part Seven has the details.
 
 ##### The relay
 
@@ -139,28 +144,25 @@ The extension exists because some networks can only be reached with a browser's 
 
 #### Where the code lives
 
-Uplink is one main repository, with fourteen of its parts split out as public repositories of their own and included in the main one. Each part is developed in its own repository; the main one pins a commit of each.[^5]
+Uplink's main repository is the app, and since 24 December 2026 only the app. Eleven of its parts are public repositories of their own, each developed there and included in the main one at a pinned commit.[^5]
 
 | Part | What it holds |
 |---|---|
 | The UI kit (Glacier) | The components every screen is drawn with |
 | The icon sets | Every icon the app draws |
-| Notes | The Markdown editor and the line-by-line merge behind the Notes page |
 | The message cryptography | Sealing, forward secrecy, hybrid ML-KEM-768 + P-256, AES-GCM, file sealing, packets and the account's keys, in plain Dart |
 | The offline routes | The carrier interface every route meets, and the routes that need no internet: the local network, and LoRa through Meshtastic |
 | The voice and video engine | Calls' WebRTC, the microphone's processing settings, a shared screen's sound, the leveller's arithmetic, and what a call's recording is made of |
 | The plugin kit | The plugin format, reading and checking a plugin file, its phrase language, and the review signature |
 | The relay | The server program |
-| The Rust core | Direct, Tor, ML-KEM arithmetic, the VPN tunnel |
+| The network core | Direct, Tor, ML-KEM arithmetic, the VPN tunnel |
 | The C voice library | Noise suppression, gain, the voice changer's effects |
 | The plugins | The plugins that are files: packs in the plugin format, with two worked examples |
 | The bridges | The Go helpers for outside networks, and how Telegram's own library is built |
-| The browser extension | Sign-ins carried, sealed, from the browser |
-| The documentation | These docs and both books |
 
-The SDK for other people's apps and sites is a repository beside these. The main one doesn't include it.
+Others stand beside the main one, which doesn't include them: the new core (it takes the place of the message cryptography once the app uses it), the SDK for other people's apps and sites, Uplink Admin, the app that hosts a relay, the browser extension, the smart contracts, the website, and the documentation with both books.
 
-> **Architecture.** What the main repository keeps is the app itself, with Uplink Admin beside it: the screens and the calls object behind them, the features (friends, groups, circles and spaces, the wallet, plugins as the app runs them, the outside networks), the switchboard with the relay's hub route, Direct and SMS, identity and storage, and the platform halves. Each split part was cut free of the app before it moved, so the app depends on it and not the other way round.
+> **Architecture.** What the main repository keeps is the app itself: the screens and the calls object behind them, the features (friends, groups, circles and spaces, the wallet, plugins as the app runs them, the outside networks), the switchboard with the relay's hub route, Direct and SMS, identity and storage, the compute library, and the platform halves. Each split part was cut free of the app before it moved, so the app depends on it and not the other way round.
 
 #### Inside the app: the layers
 
@@ -202,7 +204,7 @@ Every screen asks one object for what it needs: the list of conversations, a thr
 
 > **Key idea.** Changing the answerer changes how the app works while every screen stays the same. That is why a computer with a phone linked shows texts and one on its own doesn't, without a single screen being written twice.
 
-The answerer on an iPhone, a lone computer and a browser is the same code, which speaks the same calls by the same names as Android's side, so the phone's start-up and screens run unchanged on all of them. Only where it keeps things differs: a folder and the Keychain on Apple devices, a folder on Windows and Linux, the browser's IndexedDB in a page (the last chapter of this part).
+The answerer on an iPhone, a lone computer and a browser is the same code, which speaks the same calls by the same names as Android's side, so the phone's start-up and screens run unchanged on all of them. Only where it keeps things differs: a folder and the Keychain on Apple devices, a folder on Windows and Linux, the browser's IndexedDB in a page (Chapter 4).
 
 ##### The features
 
@@ -214,7 +216,7 @@ At the bottom of the stack is the network layer, which the next chapter covers i
 
 ##### Storage
 
-Under everything is storage: the app's choices, a secret store for keys, files for larger things, and, on Android, the phone's own databases. The last chapter of this part is a tour of it.
+Under everything is storage: the app's choices, a secret store for keys, files for larger things, and, on Android, the phone's own databases. Chapter 4 is a tour of it.
 
 #### One app, started differently
 
@@ -231,9 +233,9 @@ Then the network is set up, the routes start, and the screens draw.
 
 #### In short
 
-- Uplink is one Dart/Flutter app on six platforms, plus a Rust network core, a C voice library, Go bridges, a browser extension, Uplink Admin and a Dart relay.
-- The Rust core and voice library are libraries inside the app; the bridges are helper processes beside it, fetched on a computer when a network is first switched on and checked against a fingerprint in the app; the relay is a separate server that never holds a key to a message.
-- All rules live in Dart. Native code moves bytes and does arithmetic, which keeps the trusted native surface small.
+- Uplink is one Dart/Flutter app on six platforms, plus Rust libraries for the network and heavy work, a C voice library, Go bridges, a browser extension, Uplink Admin and a Dart relay.
+- The Rust and voice libraries are inside the app; the bridges are helper processes beside it, fetched when a network is first switched on and checked against a fingerprint in the app; the relay is a separate server that never holds a key to a message.
+- In 0.16.6 all rules live in Dart, and native code moves bytes and does heavy work. The new core moves the rules into one Rust library (Chapter 5).
 - Every screen asks one object, and which answerer stands behind it (Android, the device alone, the device with a linked phone's texts) is what makes the platforms differ.
 - The network layer sits at the bottom: features hand it envelopes; it seals, routes and opens them.
 
@@ -241,7 +243,7 @@ Then the network is set up, the routes start, and the screens draw.
 [^2]: Uplink and its Matrix helper use the MIT License. Most other chat helpers, including WhatsApp, use GNU AGPL v3.
 [^3]: Uplink Admin is offered from a page of the documentation, with downloads for each system, and at satellite.im/app/admin. It doesn't update itself yet: a newer version is downloaded again.
 [^4]: By default the extension holds its keys only in the browser's session storage, gone when the browser closes; "Stay signed in" keeps them on disk, sealed under a PIN the browser asks for once each time it starts. It never keeps your password.
-[^5]: The public repositories are under github.com/UplinkMessenger (formerly Satellite-im). The first parts were split out on 2026-12-05; the cryptography, the offline routes, the plugin kit and the voice engine followed on 2026-12-10, and the plugin packs on 2026-12-11. The Discord voice bot, which once had a repository here too, was retired on 2026-12-10.
+[^5]: The public repositories are under github.com/UplinkMessenger (formerly Satellite-im). The first parts were split out on 2026-12-05; the cryptography, the offline routes, the plugin kit and the voice engine followed on 2026-12-10, and the plugin packs on 2026-12-11. The others beside the app followed on 2026-12-24. The Discord voice bot, which once had a repository here too, was retired on 2026-12-10.
 
 ### 2. The switchboard, routes and envelopes
 
@@ -523,7 +525,7 @@ The relay keeps one thing that matters for recovery: a **backup** holding the id
 
 The password is stretched on the device. The relay hands over the password's sealed copy only to a sign-in that proves it knows the password, so nobody can take the copy away and guess at it offline. The relay names the stretching settings and the salt; a device refuses settings weaker than the ones in the table before it sends any proof. The relay can open neither copy.[^2]
 
-> **Tip.** Since 2026-11-30 sign-up asks only for a username. The account is sealed under a long random password the device makes and doesn't keep; until the person sets a real password in Settings, the only way into the account on another device is the twelve words, or scanning a code with a phone already signed in.
+> **Tip.** Since 2026-11-30 sign-up asks only for a username, and since 0.13.67 nobody is made to write the words down first: the app reminds them every fifteen days to back the words up or set a password. The account is sealed under a long random password the device makes and doesn't keep; until the person sets a real password in Settings, the only way into the account on another device is the twelve words, or scanning a code with a phone already signed in.
 
 ##### Signing in
 
@@ -658,6 +660,21 @@ The room's name and token are made from the copies key and the account's public 
 
 The same spread across relays matters to friends. An account's signed record of where it lives names the relay of the device that made it first, then the relays its other devices are on, up to three in all. The devices tell each other theirs. So a friend's relay takes what any of them sends, not only what comes from the one that signed last.
 
+##### The same on every device
+
+Copies keep the *conversations* alike. Since 0.16.5 the account also keeps what a person **set up** alike: the order of the rail and its folders, friends removed or blocked, circles left, chats pinned or muted, themes, sounds and shortcuts.
+
+These are small lines, each the name of a thing and what is said of it, in one **shared record** sealed with the account's key and kept in slots on the relay. The relay sees that something changed, never what. The rules are short:
+
+- A change goes out about two seconds after it is made. The other devices are told, and look for themselves every ten minutes.
+- Where two devices changed the same line without knowing of each other, the later change stands.
+- When two devices meet for the first time, what either has stays.
+- A line goes only because a person took it away. A list that is empty, or couldn't be read, says nothing.
+
+Some things stay each device's own on purpose: the size of the words, notifications, volumes, microphones and cameras, wallets, locks, the safety numbers compared, and sign-ins to work apps.
+
+Unsent words can follow a person too. **Draft sync**, off until switched on, keeps a draft sealed for seven days for the account's other devices.
+
 > **Not yet.** Devices split between Uplink's relays and a self-hosted relay keep their rooms in two places, and still don't meet. Part Three covers devices in sync in detail.
 
 #### In short
@@ -666,7 +683,7 @@ The same spread across relays matters to friends. An account's signed record of 
 - The relay keeps a backup sealed twice (password via Argon2id, and the seed), and can open neither.
 - The identity's name, the hub id, is a hash of its public key and is the same on every device: it names the account, not a device.
 - A device names itself three ways: a hub device name, an account device number, and an id in its secret store for anything that must run on exactly one device.
-- Devices are added by signing in or by scanning a code. Linking an Android phone to a computer adds the phone's texts and nothing else: the computer keeps its own identity. An account's devices stay in step through copies sent to the account's own name and its private room.
+- Devices are added by signing in or by scanning a code. Linking an Android phone to a computer adds the phone's texts and nothing else: the computer keeps its own identity. An account's devices stay in step through copies sent to the account's own name and its private room, and what a person set up is kept the same by one sealed record.
 
 [^1]: An attacker's best attack on the secp256k1 key is about 2^128 work either way, so more words would add burden without strength.
 [^2]: The how-accounts-work page in the user docs puts it plainly: the server keeps your username and the sealed backup, and never sees your words, your password or your messages.
@@ -756,6 +773,8 @@ Where conversations live is the clearest difference between platforms.
 - **Android stores SMS and MMS in its system database.** Uplink keeps unsent drafts and the original words of edited messages separately under an Android Keystore key. These records are excluded from cloud backup and device transfer. Once Android confirms deletion, Uplink removes a deleted message's original or a deleted conversation's originals and draft. Hiding a conversation while another app manages SMS does not confirm deletion. A paired computer asks the phone for texts.
 - **Friends' chats by username, on every platform, and everything on an iPhone, a lone computer or a browser,** live in the app's own state: one JSON document holding the conversations, the choices, friends and the circles' and spaces' keys. On an iPhone or a computer it is a file in the app's folder, written beside itself and moved into place so it is never half written; in a browser it is a record in the page's database.
 
+> **Not yet.** With the new core, friends' conversations and what spaces keep move out of such documents into a SQLite database of the core's own, and what is there already is read into it once (Chapter 5).
+
 If that state is there but can't be read, the app refuses to start rather than write over it, and keeps the unreadable copy aside.
 
 ##### Files out of any backup
@@ -778,7 +797,7 @@ What goes there:
 
 A paired computer's cache of what it read from the phone lives in its own folder, every file sealed with AES-256-GCM under a key made from the pairing key, which is in the secret store. Unpairing deletes it.
 
-A computer also keeps the **network helpers** it has fetched, in a folder of their own beside the app's other things. They are programs, not secrets, and the app checks each against the fingerprint built into it, once each run, before starting it. Switching a network off deletes its helper.
+A computer and an Android phone also keep the **network helpers** it has fetched, in a folder of their own beside the app's other things (on Android, the no-backup folder). They are programs, not secrets, and the app checks each against the fingerprint built into it, once each run, before starting it. Switching a network off deletes its helper.
 
 #### The browser: a special case
 
@@ -809,7 +828,7 @@ So a browser keeps less. It never keeps the recovery words or the password's key
 
 > **Architecture.** The backup on the relay holds the identity, the words, the profile, friends and circles, sealed twice, and is brought up to date at most once a day as the app starts. It deliberately does not hold forward-secrecy keys: a new device restored from it makes its own, which is what forward secrecy requires.
 
-Beside the backup, the relay keeps one more sealed slot for the account: the sign-ins synced from a browser or a device, the list of plugins switched on, and the profile's words. Every write raises a counter sealed inside it, and a device takes nothing from a copy whose counter is lower than the highest it has seen. Part Seven covers what goes in it.
+Beside the backup, the relay keeps one more sealed slot for the account: the sign-ins synced from a browser or a device, the list of plugins switched on, and the profile's words. Since 0.16.5 it also has slots for the **shared record**: what a person set up on one device and expects on the others (Chapter 3). Every write raises a counter sealed inside it, and a device takes nothing from a copy whose counter is lower than the highest it has seen. Part Seven covers what goes in it.
 
 What the relay itself holds, and can see, is Part Four's subject and Part Two's threat model. In short: sealed things it can't open, and usernames and linked handles as one-way hashes.[^3]
 
@@ -847,7 +866,7 @@ iOS lets no app read or send texts (outside the EU, where iOS 26 gives the defau
 | Missing on iPhone | Why |
 |---|---|
 | Texts | iOS doesn't allow it |
-| Direct, Tor | The app carries no Rust core library on iPhone yet |
+| Direct, Tor | The app carries no network core on iPhone yet |
 | Local network route | Saying something to a whole network needs an entitlement Apple grants app by app, not yet asked for |
 | Restarting after sign-in | iOS won't let an app restart itself; the person is asked to |
 | On-device model summaries | Would need a newer iOS than the app supports |
@@ -864,7 +883,7 @@ A Mac, Windows or Linux computer stands on its own. It starts in one of three mo
 2. **Of its own, with a phone's texts**: the same computer, with the linked phone's texts laid beside its own conversations.
 3. **Paired before 0.13.62, with the phone's identity**: texts from the phone, everything else its own under that identity (the previous chapter).
 
-Computers are where the helpers live: the Go bridges run as child processes, each fetched when its network is first switched on, the Direct node stays up whenever the route is on, and the local network route runs whenever it is switched on. Some platform details differ: Signal, WhatsApp, Matrix and Telegram are on a Mac with Apple silicon; live captions on Windows depend on its speech recognition for the language; Linux records voice messages through whichever recorder the desktop has, and has no title bar of Uplink's own. All three update themselves, checking every hour.
+Computers are where the helpers live: the Go bridges run as child processes, each fetched when its network is first switched on (as on Android), the Direct node stays up whenever the route is on, and the local network route runs whenever it is switched on. Some platform details differ: Signal, WhatsApp, Matrix and Telegram are on a Mac with Apple silicon; live captions on Windows depend on its speech recognition for the language; Linux records voice messages through whichever recorder the desktop has, and has no title bar of Uplink's own. All three update themselves, checking every hour.
 
 ##### The browser
 
@@ -885,6 +904,144 @@ The web app is a full client in a page. It behaves as a device of its own with t
 [^3]: A verified phone number is the exception the design notes call out: it is kept as a hash too, but phone numbers are few enough that a hash can be worked back, so the server should be thought of as knowing a verified number.
 [^4]: The wake text carries nothing: it is not sealed, asks for no answer and goes only by SMS. It exists to get a closed Android app to connect and collect what the relay holds.
 
+### 5. The new core
+
+Until now, almost everything Uplink knows and decides has been written in the same language as its screens. This chapter is about the largest change to that since the app began: one library in Rust, **the core**, that holds the rules, with the screens left to draw. It is written and in the open, and it is being tested; it has not reached anybody's device yet.
+
+> **Not yet.** Uplink 0.16.6, the version this book describes, does not have the new core. It arrives with a later release, once testing is done. Everywhere else in this book, "the app" means the app people have today, and a card says where the core will change something.
+
+#### The shape of it
+
+```
+   TODAY (0.16.6)                       WITH THE CORE
+ +--------------------------+         +--------------------------+
+ | Dart                     |         | Dart / Flutter           |
+ |  screens and animation   |         |  screens and animation   |
+ |  messages, circles,      |         |  sockets, files, camera  |
+ |  spaces, network rules,  |         +------------+-------------+
+ |  sealing, storage        |                      | six C functions
+ +--+--------+--------+-----+         +------------v-------------+
+    |        |        |               | The core (Rust)          |
+ +--v---+ +--v---+ +--v----+          |  messages . circles .    |
+ | net- | | com- | | voice |          |  spaces . network rules .|
+ | work | | pute | | (C)   |          |  sealing . its database  |
+ | core | | Rust | |       |          +--------------------------+
+ | Rust | |      | |       |           beside it, as before: the
+ +------+ +------+ +-------+           network core and voice (C)
+```
+
+Two things in this book are called a core, so it helps to keep them apart. The **network core** is the older one: Direct links, Tor and the VPN's tunnel. It carries bytes and decides nothing. **The core**, without another word, is the new one, and deciding is its whole job. The two stay separate libraries.
+
+#### Why move it
+
+- **One copy of each rule.** The same rule used to be written two to four times: in Dart, in Rust where Dart was too slow, in Kotlin for what an Android phone does with the app closed, and again for the browser, whose numbers work differently. Each copy had to be tested against the others. With the core there is one, on every platform.
+- **Other faces.** Nothing in the core knows that Flutter is there. A command line, a native Mac app or a widget could sit on the same rules.
+- **Work off the screen's thread.** The core answers away from the thread that draws, so a busy conversation has less chance to hold up a scroll.
+- **Rules that can be replayed.** The way the core runs, described below, lets a test play days of messages between several devices in a moment, and get the same result every time.
+
+> **Why it's built this way.** The app was first built the other way round on purpose: every rule in Dart, and native code as small as possible. That was right for a young app, where one language meant one place to change. As the app grew, the same reasoning (write each rule once) came to point at a library every platform can share. What it costs is a build that needs Rust for every system, and no second implementation to fall back on.
+
+#### What moved, and what stayed
+
+| In the core | Still in the app |
+|---|---|
+| Conversations: order, unread counts, edits, what was read, what waits to be sent | Drawing them, and every animation |
+| Sealing and opening, keys, signatures, ML-KEM-768 | The platform's secret store, and signing with keys it holds |
+| The switchboard: which route, when to try again, what is a copy | The sockets themselves, and the SMS and local network code |
+| Friends, groups, circles, spaces and who may do what | Files, the camera, the microphone, notifications |
+| What an account's devices keep the same | Asking for permissions |
+| Automod, search, the lock's rules, the vault, plugin packs | The wallet's and the lock's prompts |
+
+The network core and the voice library stay as they were, and so do the relay, the bridges and the browser extension. The SDK has a Rust library of its own, for spaces; it is a different one, and Part Five covers it.
+
+#### One door
+
+The app reaches the core through six C functions, and no more will be needed. They carry bytes: the app asks for room, writes its request there and hands it over; it reads the answer where it lies and gives the room back, which is wiped, since it may have held a key or somebody's words.
+
+Which call is meant is inside the bytes. Every call is a Rust function written once, in a table, and the Dart side of each is generated from it, with its types. Both sides carry a number made from every name and type in that table, and compare it before the first call. So an app and a core from different builds stop at once, and never misread each other.
+
+There are two kinds of call:
+
+- **At once**: short, keeps nothing, answered on the thread that asked. Checking a signature is one.
+- **Aside**: goes to a thread of the core's own and answers when it is done. Sealing a large file is one.
+
+A call can fail in two ways, and the difference matters to whoever wrote the screen. A **refusal** is the world outside: a full disk, a file that is gone. A **fault** is a mistake in the code. A fault ends that one call and not the app, and says where in the source it happened, never what was being worked on.
+
+#### A core that runs
+
+Most of the core is not single calls but something that remembers: conversations, friends, circles, connections. That part is one object, and it is built strangely on purpose. It has **no thread, no clock, no disk and no network of its own**.
+
+```
+  a tap . a packet arrives . a timer . an answer
+                     |
+                     v   one at a time, with the time given
+             +---------------+
+             |    a turn     |   an ordinary function,
+             |  of the core  |   touching nothing outside
+             +-------+-------+
+                     |  hands over
+     +---------------+----------------+---------------+
+     v               v                v               v
+  what to keep   what the screens  questions       when to be
+  (all or none)  now see (only     for the app     woken next
+                 what changed)     ("send this")
+```
+
+Everything that happens is a **turn**: a tap, a packet, an answer it was waiting for, the time it asked to be woken at. Turns run one after another. Each is told what time it is, changes what the core knows, and ends by handing over four things: what is to be kept, what the screens now see, what the app is asked to do, and when to wake the core next.
+
+A screen doesn't ask again and again. It **watches** one thing, such as a conversation or the rail, and is sent it again only when it has come out different. A long list is a **feed**: everything once, and from then on only the rows that changed.
+
+> **Key idea.** The same turns in the same order always end the same way. A fault that took three devices and a lost connection to bring about can be written down as a list of turns and played again until it is understood.
+
+If a turn fails, the core is thrown away with whatever that turn had half changed, and opened again from what was kept. Everything is there but that one turn.
+
+#### A database of its own
+
+Today a computer or an iPhone keeps friends' conversations and much else in one JSON document, written whole (Chapter 4). The core keeps them in a **SQLite database**: one file, in which each part has tables of its own, and a message is a row. What a turn changes, in however many tables, is kept together or not at all, so a computer that loses power never comes back with a message counted but missing.
+
+A damaged database is put aside, never written over, and the core starts another. What an older version left is read in the first time the new one starts, and the core goes on writing the older form beside its own for a while, so that going back to the version before still finds the conversations.
+
+On Android, texts stay where they are, in the phone's own SMS database.
+
+#### In a browser
+
+The same core runs in a page, compiled to **WebAssembly**, with a second copy of it in a worker for calls that take their time. A page has no files, so the core hands the app its rows in blocks, and they go into the browser's database, sealed as everything there is.
+
+It changes one thing about the page: its content policy has to allow WebAssembly to run.
+
+> **Tip.** The cryptography is where a browser changes most. The page runs the same ML-KEM and the same AES-GCM code as every other platform, in place of versions written around the way a browser counts.
+
+#### Android with the app closed
+
+A phone gets messages while no screen exists. Android starts a small Kotlin part of the app then, and starting Flutter for one notification would be slow and heavy. So Kotlin used to know some of the rules itself: which text is a sign-in code, what a notification may say. With the core, Kotlin asks the same library through the same door, and gets the same answer the open app would.
+
+#### How it is checked
+
+- **Recordings of the app before it.** For each part that moved, what the older code answered was written down first, as files of examples. The core is held to them.
+- **Talking to the release.** Test devices with the new app are set beside devices running 0.16.6 itself, on a relay of their own, and made to exchange messages, circles, spaces and calls both ways.
+- **Updating from the release.** Folders written by 0.16.6 are opened with the new app, to see that everything is still there.
+- **Its own tests**: a little over 3,200, among about 310,000 lines of Rust, tests included.[^1]
+
+> **Not yet.** Automatic tests are not people using it. The new app still has to be used by hand on each platform before it goes out, and the iPhone's turn comes last.
+
+#### Reading it, or building on it
+
+The core is a public repository of its own, MIT like the app, and Uplink includes it at a pinned commit. Its documentation says how to put another interface on top: keep a small conversation with yourself first, then connect the platform's services one at a time.[^2] It also has a command for plugin authors, which checks a plugin file with exactly the rules the app will use.
+
+> **Architecture.** The core is not a service and has no server. It is a library inside the app, on the person's device, and it holds keys only as long as the app's process does. Nothing about what Uplink's relays can see changes with it.
+
+#### In short
+
+- The core is one Rust library that will hold Uplink's rules on every platform, leaving Flutter to draw. It is written and public, is being tested, and is not in 0.16.6.
+- It is a different library from the network core, which goes on carrying Direct, Tor and the VPN.
+- The app reaches it through six C functions; the Dart side of every call is generated, and mismatched builds refuse to talk.
+- It runs in turns, with no thread, clock, disk or network of its own, so the same events always end the same way.
+- Conversations move from one JSON document into a SQLite database, where a turn's changes are kept together or not at all.
+- A browser runs the same core as WebAssembly, and Android asks it with the app closed.
+
+[^1]: Counted on 27 December 2026.
+[^2]: At github.com/UplinkMessenger/core. Its documentation has a guide to building another interface, a list of what each platform must provide, and a map of where each feature starts.
+
 ## Part Two: How security works
 
 Uplink's promise is short: what you say is opened only on the devices of the people you said it to. This part is how that promise is kept, and where it stops.
@@ -893,7 +1050,7 @@ It starts with the building blocks: the handful of standard algorithms the app u
 
 Nothing here asks you to trust a server. Where something rests on trust, or isn't finished, the text says so.
 
-### 5. Keys, primitives and the seal
+### 6. Keys, primitives and the seal
 
 Every protection in Uplink is built from a small set of standard algorithms and a short ladder of keys. This chapter sets out both, then follows one message from the moment it is sealed to the moment it is opened, and ends with the ways two people can check that nobody is sitting between them.
 
@@ -952,6 +1109,8 @@ P-256 is the curve the platforms themselves support. On an Android phone the app
 The first version of the app used a widely used Dart cryptography library for AES-GCM, and its GHASH (the part of GCM that computes the tag) ran at under 2 MB/s. Every file sent to a Files space went up and came down at that speed, whatever the connection. So the app carries its own GCM: the same bytes, with GHASH done by the 4-bit table method that most C libraries use, on two 64-bit halves. It is about ten times faster.
 
 There is a catch. In a browser, Dart's integers are JavaScript's numbers, and bitwise operations keep only 32 bits of them. The fast code would run there and produce wrong tags with nothing to say so. So a browser build uses the library's own slower GCM instead. Tests hold each version to the other, to the library, and to the answers printed in the GCM paper.
+
+> **Not yet.** With the new core (Chapter 5) all of this is one implementation in Rust, the same on every platform, a browser's included, and the Dart versions go.
 
 > **Why it's built this way.** Writing your own implementation of a standard is risky; writing your own *algorithm* is reckless. Uplink does the first only where speed made it necessary, and only with a reference to be checked against at every build.
 
@@ -1128,7 +1287,7 @@ A **vouch** is a signed "I have checked this friend's key": it names the voucher
 [^1]: The shared code and the Android code are tested against the same made-up key pair to produce identical bytes.
 [^2]: The relay's account records are described in Part Four. What it stores for the password is a SHA-256 of a derived proof, never the password or the key that opens the backup.
 
-### 6. Forward secrecy and post-quantum
+### 7. Forward secrecy and post-quantum
 
 Sealing a message is the easy part. The hard question is what happens later: when a device is stolen, when recovery words leak, when a computer that can break today's curves is finally built. This chapter is about time. It explains how Uplink makes recorded traffic useless to someone who gets the long-term keys afterwards, and how it adds a second, quantum-resistant key beside the first so the same holds against a future machine.
 
@@ -1227,12 +1386,12 @@ Some devices can't take part, and the rules make sure they are reached without w
 | The friend has never offered a prekey | the pair seal, with our prekey inside so their answer brings theirs |
 | One of their devices is quiet past 7 days | sealed for their other devices only; the quiet one asks when it returns |
 | A device's secret store can't be read yet (an iPhone before its first unlock) | it says so; for 7 days, or until it offers a prekey, an extra pair-sealed copy goes beside the forward-secret packet |
-| A device on a build from before forward secrecy, beside newer devices | from 20 December 2026 (UTC), nothing new; until then a pair-sealed copy |
+| A device on a build from before forward secrecy, beside newer devices | since 20 December 2026 (UTC), nothing new; before that, a pair-sealed copy |
 | Data texts over SMS | always the pair seal, with nothing added, so a ring fits one text |
 
 Pair-sealed packets are always accepted on receipt while they are no more than 31 days old, a day longer than a relay holds one, so one old device or a stale prekey never loses messages.
 
-> **Careful.** While an account has a device that receives pair-sealed copies, anyone who later takes either side's long-term keys can read those copies. The cut-off on 20 December 2026 exists to end that: a device that old must update to read anything new.
+> **Careful.** While an account has a device that receives pair-sealed copies, anyone who later takes either side's long-term keys can read those copies. The cut-off on 20 December 2026 was there to end that for old builds: a device that old must update to read anything new.
 
 #### What forward secrecy protects
 
@@ -1299,10 +1458,12 @@ The app carries two implementations of ML-KEM-768, held byte for byte to each ot
 
 | Where | Implementation | Time per operation |
 |---|---|---|
-| Android, Mac, Windows, Linux | Cryspen's **libcrux**, in the app's Rust core; formally verified, constant-time | about 10 microseconds |
+| Android, Mac, Windows, Linux | Cryspen's **libcrux**, in the app's network core; formally verified, constant-time | about 10 microseconds |
 | iPhone, browser, older cores | the app's own pure-Dart implementation | about 0.6 to 3 milliseconds |
 
 The Rust side wipes every secret it holds before letting go of it. The Dart side avoids branching on secrets where it can and reduces its numbers without a division, whose time can follow what is divided, but makes no constant-time promise; a local attacker timing it closely is outside the design.[^3]
+
+> **Not yet.** The new core (Chapter 5) uses libcrux everywhere, on an iPhone and in a browser too, and the Dart implementation goes with it. Sealing and opening then happen in Rust, off the thread that draws the screens.
 
 ##### What it costs
 
@@ -1327,7 +1488,7 @@ All of it runs on the background worker, so nothing feels slower.
 
 - Each device makes a random prekey every 6 hours and deletes it at 38 days; recovery words can't recreate it.
 - Each packet gets a one-off key and a content key wrapped once per recipient device, with the pair key as salt to prove the sender.
-- Devices that can't open a packet ask for a resend and pass it to a sibling; old builds lose access after 20 December 2026 rather than weaken everyone.
+- Devices that can't open a packet ask for a resend and pass it to a sibling; builds from before forward secrecy lost access on 20 December 2026 rather than weaken everyone.
 - Post-quantum adds an ML-KEM-768 secret beside every ECDH secret, on by default, at about 1.1 KB per device per message; between up-to-date friends each entry is bound to both public keys it was made for.
 - Neither protects history stored on a device, metadata, or call media.
 
@@ -1335,7 +1496,7 @@ All of it runs on the background worker, so nothing feels slower.
 [^2]: The rotation was once a day; it was shortened to six hours on 5 December 2026, and the 38-day lifetime was set when the relay's hold grew from 7 to 30 days in 0.13.17.
 [^3]: On an Apple M-series Mac, the Dart implementation takes 0.6 to 0.7 ms per operation in the development VM, 1.1 to 1.8 ms in a release build and 2.5 to 3.1 ms in a browser. Sealing a text for two devices went from 7.8 ms to 10.7 ms; P-256 is the slow part.
 
-### 7. Groups, circles, files and calls
+### 8. Groups, circles, files and calls
 
 A message to one friend is sealed once per device. That doesn't scale to a circle of ten thousand members, a large file, or a live video call. Each of these gets a different design, chosen for its size and its shape. This chapter walks through them: groups of friends, which reuse friends' sealing; circles, which share a key that changes; files, which are sealed in chunks; calls, which use the web's own media encryption; and two smaller links, the paired computer and encrypted texts.
 
@@ -1593,7 +1754,7 @@ A different key arriving from someone already exchanged with puts the conversati
 [^1]: At 1,000 member devices a post-quantum key change is about 1.7 MB in some 35 messages the relay keeps, against about 250 KB on P-256 alone. Past 2,000 devices, post-quantum boxes for 10,000 would be about 17 MB, more than the relay keeps of a room.
 [^2]: It goes in the field `sl`: the writer's public key (33 bytes) and the signature (64), in base64. The SDK's signature, `sg`, is in another form over the same packet, and Part Five says where the app sends both.
 
-### 8. Devices, recovery, metadata and the threat model
+### 9. Devices, recovery, metadata and the threat model
 
 The seal is strong; the edges are where security is usually lost. This chapter is about those edges: keys kept on a device, the app lock, noticing that a device has been copied, starting over with new keys when it has, hiding your network address with Tor or a second relay, what every party in the system can still see, and a plain threat model with the gaps that remain.
 
@@ -1624,8 +1785,9 @@ Each layer protects something the one above it can't. None protects everything.
 |---|---|
 | iPhone, Mac | the Keychain |
 | Android | the app's protected vault, backed by the Android Keystore |
-| Windows | files in the person's own AppData folder |
-| Linux, and a Mac build without Keychain access | files readable by the person's account alone (folder closed to others, each secret file closed too) |
+| Windows | files in the person's own profile, protected by Windows' Data Protection (DPAPI) |
+| Linux | the desktop's Secret Service (GNOME Keyring, KWallet and the like) |
+| A developer's Mac build, without Keychain access | files readable by the person's account alone |
 | The browser extension | the browser's memory, gone when it closes; with "Stay signed in", on disk sealed under a PIN asked at each browser start |
 
 Secrets here means the recovery words, the identity key, the password's derived key (so the backup can be re-sealed without asking for the password again), forward-secrecy prekeys with their ML-KEM seeds, circle inboxes and epoch keys, and the app lock's record. Prekeys and inboxes are never in the account backup.
@@ -1634,7 +1796,7 @@ On a computer, a sign-in to another network is held by that network's helper pro
 
 The extension's PIN is at least six characters. It goes through Argon2id at the same settings as the account password, then AES-256-GCM.
 
-> **Careful.** On Windows and Linux the secrets are protected by the operating system's file permissions, not by a hardware-backed store. Anyone who can read your account's files can read them. Full-disk encryption and a locked screen matter more there.
+> **Careful.** Since 0.13.71 a Windows or Linux computer keeps these in the system's own protected store, as a Mac does in its Keychain, and no longer in plain files. That protects them from another account and from a copied disk. It doesn't protect them from a program running as you, which can ask the same store. Full-disk encryption and a locked screen still matter.
 
 Message history is a different matter. It is kept readable on the device, because you need to read it. Forward secrecy protects traffic that was recorded, not what is stored.
 
@@ -1647,6 +1809,7 @@ The app lock is a PIN of four to eight digits, with the device's fingerprint or 
 - **Wrong tries**: the first four are free; then waits of 30 seconds, 1 minute, 5 minutes, 15 minutes, and an hour from the ninth. The count survives closing the app, and a clock set back can't make a wait longer than it earned.
 - **While locked**, notifications say only "New message", and on Android the app switcher shows nothing and screenshots are off. A friend's call can still be answered.
 - **It also guards** signing a new device in from your phone, and starting over with new keys.
+- **A second step**, if the person wants one (since 0.13.73): after the PIN or fingerprint, a code from an authenticator app, or a touch of a security key (any FIDO2 key). A wrong code counts toward the same growing wait. Each device has a lock and a second step of its own.
 
 > **Key idea.** The lock is a door on the screens, nothing more. Nothing is sealed under the PIN. A four-digit PIN can be guessed by anyone holding its hash and the time to try every one; the hash only makes each guess slow. Against someone who can read the device's files, rely on the device's own lock and disk encryption.
 
@@ -1813,16 +1976,15 @@ Tor is in the Android, Mac, Windows and Linux builds, not an iPhone or a browser
 - **Call media against a future quantum computer**, and identity signatures against one.
 - **A banned member returning** under a new identity through an old link; links can't be revoked.
 - **Files under a seed alone**: spaces outside circles and before a circle's first new key.
-- **Old builds**: until 20 December 2026, a device from before forward secrecy keeps its account on the old seal.
-- **Timing attacks on the Dart cryptography** on an iPhone or in a browser.
+- **Timing attacks on the Dart cryptography** on an iPhone or in a browser. The new core replaces it (Chapter 5).
 - **Other networks** whose chats appear in your inbox: they are sealed, or not, as those networks seal them.
 
 > **Why it's built this way.** Uplink chose not to hide metadata from the relay by default: doing so costs speed, battery and reliability for everyone. Instead it gives the relay as little as it can, keeps everything that matters sealed, and puts the stronger tools (Tor, hops, starting over) one switch away for the people who need them.
 
 #### In short
 
-- Secrets live in the platform's secret store, or behind file permissions on Windows and Linux; history is readable when the device is unlocked.
-- The app lock is an Argon2id-checked PIN guarding the screens, not encryption.
+- Secrets live in the platform's secret store on every system; history is readable when the device is unlocked.
+- The app lock is an Argon2id-checked PIN, with an authenticator code or a security key as a second step if wanted, guarding the screens. It is not encryption.
 - Your devices and your friends' warn of a device that may be a copy; starting over with new keys is the only cure, and it is live.
 - Tor (Arti) or a hop relay hides your address from the relay; call media and updates still go directly.
 - The relay sees metadata but no content; the chain sees usernames and transfers, and the app reads usernames straight from Monad rather than take the relay's word; known gaps are listed, not hidden.
@@ -1837,7 +1999,7 @@ It starts with one message, from the moment Send is pressed to the moment the ot
 
 The relay's side of all this belongs to Part Four.
 
-### 9. A message's path, in bytes
+### 10. A message's path, in bytes
 
 This chapter follows one direct message between two friends who added each other by username. It starts with the shape of the machinery, then goes through what each layer adds and why, then what happens when things go wrong: a route that fails, an answer that never comes, a copy that arrives twice.
 
@@ -1871,7 +2033,7 @@ Four layers stand between the composer and the network. Each knows only the one 
 4. **The relay answers within moments**: passed on, or kept for someone away.
 5. **The friend's app opens it**, stores it once, and answers with an acknowledgement.
 6. **The acknowledgement comes back**; the tick turns from sent to delivered.
-7. **A copy goes to the sender's other devices** (chapter 32).
+7. **A copy goes to the sender's other devices** (chapter 11).
 
 #### The envelope
 
@@ -1982,7 +2144,7 @@ The receiving side answers **every** copy it gets, even one it has seen before, 
 
 #### Trying the next route
 
-When a route fails, refuses, or cannot hold the packet, the switchboard tries the next in order (relay, Direct, local network, SMS, LoRa). Two cases change that walk: an urgent message such as a ringing call keeps going after the relay only *kept* it, so a route that wakes a closed phone gets its turn; and once a route has only kept a packet, Direct is used only over a link already open. Chapter 34 gives the full rules.
+When a route fails, refuses, or cannot hold the packet, the switchboard tries the next in order (relay, Direct, local network, SMS, LoRa). Two cases change that walk: an urgent message such as a ringing call keeps going after the relay only *kept* it, so a route that wakes a closed phone gets its turn; and once a route has only kept a packet, Direct is used only over a link already open. Chapter 13 gives the full rules.
 
 #### Sending again until answered
 
@@ -2031,12 +2193,12 @@ The row shows a clock until a route takes the message, *sent* once one has, *del
 
 [^1]: The *nobody wrote this* kinds are a friend's profile, what they are playing, a vouch, a home record, typing, an acknowledgement and a test ping. Anything else counts as written.
 [^2]: The forward-secrecy design, including the sizes, is in the repository's FORWARD_SECRECY and POST_QUANTUM design notes, and in Part Two.
-[^3]: The relay checks a signature when a device signs in (chapter 32), so it can vouch for which key is on each connection. That is what makes its stamp worth checking.
+[^3]: The relay checks a signature when a device signs in (chapter 11), so it can vouch for which key is on each connection. That is what makes its stamp worth checking.
 [^4]: Reasons such as "their relay can't be reached from yours" only arise between relays that pass messages to each other. Part Four describes that network.
 [^5]: The relay keeps a packet for someone who is away for up to 30 days, so a resend is not what gets a message to a phone that was off for a week. It is what covers the cases where the relay's own word was wrong or lost.
 [^6]: A message that matters is sent again until answered, so dropping an arrival under a flood costs time, not the message.
 
-### 10. The relay connection, and delivery when you're away
+### 11. The relay connection, and delivery when you're away
 
 Every online Uplink device keeps one connection open to its relay, and nearly everything social goes over it: messages, copies to the account's own devices, presence, the rooms that circles, spaces and calls are made of, and whatever was kept while the device was away. This chapter describes that connection from the app's side, what happens to traffic for someone not connected, and how one person's devices stay in step across relays.
 
@@ -2112,7 +2274,7 @@ The app holds a packet to at most **60 KiB**; the relay accepts up to 64 KiB wit
 |---|---|
 | `watch`: tell me when these names come and go | `here`, `came`, `went`: who of those watched is connected, then each change |
 | `away`, `mode`: put away or in use; Busy or Invisible | `away`, `busy`: the same about a watched person |
-| `push`: how to wake this device (an iPhone's token) | `ack`, `nak`: the answer to a packet (chapter 31) |
+| `push`: how to wake this device (an iPhone's token) | `ack`, `nak`: the answer to a packet (chapter 10) |
 | `join`, `leave`, `look`, `unlook`: rooms | room words: members on joining, comings and goings, put out |
 | `ping` | `pong` |
 | `dir`, `home`: usernames, where accounts live | `moved`: someone you wrote to started over with new keys |
@@ -2149,7 +2311,7 @@ When the connection is lost, packets awaiting an answer fail at once (so the swi
 | 4th | 24 seconds |
 | after | every 30 seconds |
 
-Coming back to the screen skips the wait, and changing the way out (chapter 34) redials at once. A relay that refuses the pass phrase is not dialled again until one is given, or after "too many wrong guesses", once the time it names has passed (a minute to an hour).
+Coming back to the screen skips the wait, and changing the way out (chapter 13) redials at once. A relay that refuses the pass phrase is not dialled again until one is given, or after "too many wrong guesses", once the time it names has passed (a minute to an hour).
 
 #### Delivery when someone is away
 
@@ -2165,7 +2327,7 @@ A closed app has no connection, so it cannot be handed anything. Each platform g
 |---|---|
 | Android | A scheduled check, about every 15 minutes |
 | Android, "Ring when the app is closed" | The app is kept running, so it stays connected |
-| Android, friend by phone number | A data text can wake it (chapter 34) |
+| Android, friend by phone number | A data text can wake it (chapter 13) |
 | iPhone | Apple's push service, through the relay |
 | Mac, Windows, Linux | Nothing: a computer hears only while Uplink is open, and catches up when it next opens (the Mac app quits with its window) |
 
@@ -2221,7 +2383,7 @@ Both mechanisms assumed one relay. But each device now picks its nearest relay, 
 - **A frame in the room** is a marker byte, the sending device's name with its length, and an ordinary packet.
 - **Answers go back the way the question came**, and each device says it is here as it joins, so the others know to ask it what it holds.
 
-Friends on other relays need one more thing. A relay takes a packet passed to it from another relay only if the sender's home record names that relay (chapter 43). So each device signs a record that names its own relay first and the relays of the account's other devices after it, three in all, and a phone and a computer on two relays can both write to the same friend.
+Friends on other relays need one more thing. A relay takes a packet passed to it from another relay only if the sender's home record names that relay (chapter 16). So each device signs a record that names its own relay first and the relays of the account's other devices after it, three in all, and a phone and a computer on two relays can both write to the same friend.
 
 > **Not yet.** One device's word that it has a copy lets the sender stop resending it, even if the room did not keep it, so a third device gets that message only by catching up. Devices split between Uplink's relays and a self-hosted relay keep their rooms in two places and still do not meet. Both of a person's devices need version 0.13.39 or later for the room to help.
 
@@ -2240,7 +2402,7 @@ Friends on other relays need one more thing. A relay takes a packet passed to it
 [^5]: On a relay of your own, closed iPhones cannot be woken unless its keeper sets up Apple's key. The Routes help page says so.
 [^6]: This was reported on 2026-12-07 ("a bunch of the messages are missing" between phone and desktop) and fixed in Uplink 0.13.39 the same day. The fix is described as seen in tests; the help page for Routes describes the result.
 
-### 11. Files, calls and media
+### 12. Files, calls and media
 
 Two kinds of traffic do not fit the packet pattern. Files are large and must resume and be read from the middle, so they travel over HTTPS to a file store beside the relay. Calls are live, so their sound and picture travel over WebRTC, with the relay used to set them up and, when needed, to pass the media along.
 
@@ -2364,7 +2526,7 @@ Many devices sit behind routers that will not let a stranger's packets in. The r
 3. **Then direct, only to friends.** If that fails, the side that offered starts over trying every path at once, direct included. But a connection goes direct only to a friend's device, only while Direct is on and "only through link helpers" is off. Anyone else in a call (a stranger in a circle's voice space) always connects through the relay, so they never learn this device's network address.
 4. **Only the relay's own STUN.** For finding its public address, a device asks only the STUN service on the relay's TURN server. Public STUN servers were removed on 2026-12-04, because they told a third party the address of every device in every call that might go direct.[^2]
 
-> **Careful.** The Tor, relay-hop and VPN options (chapter 34) do not carry call media: WebRTC makes its own sockets, and Tor cannot carry live sound well. The relay's TURN server sees the device's address for any call it carries. With any of those options on, Direct is off and calls go through the relay alone.
+> **Careful.** The Tor, relay-hop and VPN options (chapter 13) do not carry call media: WebRTC makes its own sockets, and Tor cannot carry live sound well. The relay's TURN server sees the device's address for any call it carries. With any of those options on, Direct is off and calls go through the relay alone.
 
 ##### Keeping a call alive
 
@@ -2395,6 +2557,10 @@ The app rewrites each WebRTC offer and answer to ask for these. **Music mode** s
 
 > **Note.** There is no lossless audio in a call. WebRTC carries Opus, not FLAC; 510 kb/s Opus is as close as a live call gets, and beyond what people hear as different from the source.
 
+##### Whispers
+
+In a group call, holding someone's picture speaks to them alone. The microphone is closed to the room before anything is said: the gate sits inside the capture path, before voice effects, recording and captions, and puts silence in the room's sound. The words go to that one person as small sealed packets under a key they made for this call, by a kind of delivery that is never kept. If any piece isn't ready, nothing is sent, and the room's microphone stays closed until the hold is let go.
+
 ##### Picture
 
 | Quality chosen | Camera asked for | Most sent per copy |
@@ -2421,7 +2587,7 @@ A one-to-one call starts with an envelope of kind `voice` saying "call", sent **
 [^1]: Download speed was reworked after a report that downloads were "way too slow"; the parallel lots are the result. Hashing was reworked for the same reason: the SHA-256 that prepares a file now reads about 100 MB a second in plain software, five times the library before it, and faster than the disk on a Mac or iPhone with hardware SHA instructions. The app's AES-GCM is its own implementation, about ten times faster than the library it replaced.
 [^2]: The calls help page ("How a call travels") describes the same policy for users. On an iPhone or in a browser, which have no Direct route, a separate setting under Voice and video makes the same choice for calls with friends.
 
-### 12. The other routes, and the VPN
+### 13. The other routes, and the VPN
 
 The relay comes first because it is fast, reaches any network and keeps messages for people who are away. But Uplink was built with more than one way to move a packet, so the app keeps working when the relay is unreachable, when there is a network but no internet, or no network at all. This chapter covers those routes, how the switchboard chooses, and the VPN, which is not a route but changes how the app's own connections leave the device.
 
@@ -2453,7 +2619,7 @@ Once the relay has only kept a packet, or got no answer in time, Direct is used 
 
 ##### What it is
 
-Direct is a peer-to-peer route between this device and the devices of the account's own siblings and its friends, with no relay in between. It runs on a networking core written in Rust on **iroh**, which connects devices by their public keys over QUIC, punches through routers where it can, and falls back to a **link helper** (iroh's relay server) where it cannot.[^1]
+Direct is a peer-to-peer route between this device and the devices of the account's own siblings and its friends, with no relay in between. It runs on the network core, written in Rust on **iroh**, which connects devices by their public keys over QUIC, punches through routers where it can, and falls back to a **link helper** (iroh's relay server) where it cannot.[^1]
 
 ```
    my device                                         friend's device
@@ -2498,7 +2664,7 @@ A friend's device learns this device's network address, as with any direct conne
 
 ##### What it is
 
-Two devices on the same Wi-Fi or wired network find each other and exchange sealed packets directly, with no server and no internet: a cabin, a plane's Wi-Fi with nothing behind it, an office whose line is down. It is all in the app (no Rust core needed), on Android, Mac, Windows and Linux. It starts **off**; switching it on is what makes a Mac ask about the local network and Windows about its firewall.[^3]
+Two devices on the same Wi-Fi or wired network find each other and exchange sealed packets directly, with no server and no internet: a cabin, a plane's Wi-Fi with nothing behind it, an office whose line is down. It is all in the app (no native library needed), on Android, Mac, Windows and Linux. It starts **off**; switching it on is what makes a Mac ask about the local network and Windows about its firewall.[^3]
 
 ##### Finding each other without naming anyone
 
@@ -2616,7 +2782,7 @@ A dropped tunnel comes back with the same lease while it lasts; usage is reporte
 | One node | 100 people at once, 1 TB a month |
 | More data | 200 Stardust a GB, at most 100 GB bought in 30 days; bought data is spent after the free month and carries over |
 
-> **Not yet.** The core's VPN runs on Android, the Mac, Windows and Linux. An iPhone has no core; its system tunnel is built but switched off until it is signed for one, and the app says "coming soon" there. A browser has none. Stardust is on a test network (Part Six).
+> **Not yet.** The core's VPN runs on Android, the Mac, Windows and Linux. An iPhone has no network core; its system tunnel is built but switched off until it is signed for one, and the app says "coming soon" there. A browser has none. Stardust is on a test network (Part Six).
 
 #### In short
 
@@ -2629,7 +2795,7 @@ A dropped tunnel comes back with the same lease while it lasts; usage is reporte
 [^1]: The design of the direct network, including what a link helper sees, is in the repository's OPEN_NETWORK design note, section 2. The core uses iroh 1.5 with port mapping on routers and iroh's metrics turned off.
 [^2]: The ledger keeps, per friend, what was sent and received (names and times, never words) for seven days and at most 500 of each, in files outside any backup. Without Direct, the relay is checked only by looking up friends' usernames again once a day.
 [^3]: The local network route's full design, including every rate limit, is in the repository's network design note under "The local network route".
-[^4]: Tor runs as Arti inside the same Rust core; the relay hop is a SOCKS proxy whose connections are WebSockets through another relay. An iPhone has no core, so no Tor, but it can use a relay hop.
+[^4]: Tor runs as Arti inside the same network core; the relay hop is a SOCKS proxy whose connections are WebSockets through another relay. An iPhone has no network core, so no Tor, but it can use a relay hop.
 
 ## Part Four: The relays
 
@@ -2639,7 +2805,7 @@ This part is about that server. It starts with the program itself: one small pro
 
 How a packet moves on the wire is Part Three's subject. How sealing works is Part Two's.
 
-### 13. The relay program
+### 14. The relay program
 
 A relay is one program. It is written in Dart, like the app, and it uses nothing beyond Dart's own standard library: no web framework, no database, no cryptography package. The few primitives it needs (SHA-256, P-256 signature checks, the hashing and signature recovery Ethereum uses, a WebSocket handshake) are written into it and tested against published vectors. Compiled, it is a single executable of a few megabytes that runs anywhere Dart can target.
 
@@ -2680,7 +2846,7 @@ Anything else answers with a line of plain text saying it is a relay, which is t
 
 A relay started with no settings at all runs the hub, the pairing channels, Files and circle invite words, with their defaults. Everything else is off until its keeper turns it on: talking to other relays, keeping the backlog on disk, push notifications, a TURN server for calls, phone-number checks, the VPN, rewards, the onion address. Each one, switched off, does nothing at all: no key is made, no file written, and the hello the hub sends says nothing about it.
 
-The settings come from a plain file of `NAME=value` lines, with the process environment taking precedence over the file. A relay started with no arguments, no file and nothing in the environment writes that file with Uplink's standard settings, so a downloaded relay joins the network as it is (Chapter 44).
+The settings come from a plain file of `NAME=value` lines, with the process environment taking precedence over the file. A relay started with no arguments, no file and nothing in the environment writes that file with Uplink's standard settings, so a downloaded relay joins the network as it is (Chapter 17).
 
 > **Why it's built this way.** A server that is open to anyone who can generate a key pair is attacked by anyone who can generate a key pair. Every feature is a surface, so a feature nobody asked for should not exist on that server. The off switch is complete rather than cosmetic: off really means absent.
 
@@ -2828,7 +2994,7 @@ A clean stop writes everything. A crash or a hard kill loses at most the last fi
 [^2]: An older app keeps signing the first way and keeps working for any account none of whose devices has yet signed in the newer way. An app refused for this within the hour is answered two minutes late, with at most 1,000 such answers waiting, so old builds retrying every half minute come back only a few times an hour.
 [^3]: Measured on the relay's own benchmark: keeping the backlog on disk costs about 5 microseconds more per held packet, and about 2 milliseconds per megabyte written.
 
-### 14. Rooms, presence and the backlog
+### 15. Rooms, presence and the backlog
 
 The hub does three kinds of work for people. It passes a sealed packet from one identity to another, holding it if they are away. It runs **rooms**, shared places that circles, spaces, group chats and calls are built on. And it tracks **presence**, who is here and who is not, for people who asked to be told. This chapter takes each in turn, then the wake-ups the hub sends when something is held for a closed app.
 
@@ -2896,7 +3062,7 @@ packet held for X
 ```
 
 - **iPhones** give the hub a push token over their own connection, one per device and eight at most for an account. When something is held, the hub asks Apple's push service to show a plain "New message" alert, at most once a minute for an identity however much arrives. The notification carries nothing about the sender or the content. The request to Apple is signed with an ES256 provider token, remade every fifty minutes, and sent over HTTP/2.
-- **Android phones** don't need the relay to push: a background check signs in with a look (Chapter 41) and is told how many packets are waiting. The app's own wake-ups, including those carried by text message, are Part Three's subject.
+- **Android phones** don't need the relay to push: a background check signs in with a look (Chapter 14) and is told how many packets are waiting. The app's own wake-ups, including those carried by text message, are Part Three's subject.
 - **Quiet packets**, which nobody wrote, never wake anyone.
 
 > **Not yet.** Only Uplink's own relays can wake an iPhone: it takes Apple's push key for the app's bundle identifier, which only the app's publisher holds. On a relay of your own, an iPhone gets what was held for it the next time the app is opened.
@@ -2991,7 +3157,7 @@ Presence lives in memory only, for at most 200,000 identities' last-seen times, 
 [^2]: The setting's default is 500, and it is a ceiling, not a target: each message in a room is written once per device present, so a room of 500 makes one message cost 500 writes.
 [^3]: Without the shared secret, no credentials are handed out and calls connect only where the devices can reach each other directly.
 
-### 15. The network of relays
+### 16. The network of relays
 
 A single relay is an island: its people reach only each other. Since November 2026, relays can link and pass sealed packets to one another, so two people whose apps use different relays can be friends and write to each other. Uplink's own twenty relays use the same mechanism to behave as one network, and circle relays and public relays hang off it.
 
@@ -3194,7 +3360,7 @@ A relay can carry an app's connection on to another relay, so the far relay sees
 [^2]: The link rule was added after two devices on the same near relay stopped seeing each other's messages in a circle: two kept links existed between the near relay and the main server, and words went over whichever was newest.
 [^3]: On a big drive a circle relay stops keeping history at 100 GB and held DMs at 50 GB, and gives the rest of a share to the circle's files. A circle relay's share is added to the limit each of its circle's Files spaces already has on the official relays.
 
-### 16. Running a relay, and keeping it standing
+### 17. Running a relay, and keeping it standing
 
 Anyone can run a relay and point their app at it. This chapter covers what that takes, what a relay of your own reaches and what it doesn't, and then the other side of being open to anyone: the limits that keep one person from wearing a relay down for everyone else, how abuse is handled when the server can't read what it carries, and the relay's small part in rewards, the VPN and the chain.
 
@@ -3274,7 +3440,7 @@ The same as any relay's keeper: which identities talk to which, when and how muc
 | Part | Setting area | Notes |
 |---|---|---|
 | Linking with other relays | `GHOST_FED`, `GHOST_PUBLIC_HUB`, allow and block lists | Off by default; needs a public address reachable from outside and outbound port 443 |
-| Sign-ins bound to your host names | `GHOST_HUB_NAMES` | Recommended once your people's apps sign the newer way (Chapter 41) |
+| Sign-ins bound to your host names | `GHOST_HUB_NAMES` | Recommended once your people's apps sign the newer way (Chapter 14) |
 | The backlog on disk | `GHOST_HUB_KEEP_HELD` | On in the standard settings |
 | Calls through your own TURN server | `GHOST_TURN_SECRET`, `GHOST_TURN_URLS` | Without it, calls between two strict networks don't connect |
 | Link helpers for direct device links | `GHOST_LINK_HELPERS` | Without them, devices link directly only on one network |
@@ -3289,7 +3455,7 @@ The same as any relay's keeper: which identities talk to which, when and how muc
 
 ##### A relay without a server
 
-There is a lighter way to help: a **circle relay**, run from the app, a menu-bar app on a Mac, or a headless service on a Linux box or NAS. It is the same hub with a disk budget, upload and download caps, a monthly total, and a set of circles to serve (Chapter 43). It never takes more than its host chose; within 5% of a full drive it stops taking new files. It needs no open port: a headless one prints a pairing code, and is then managed from the app on another device, with every request signed by a paired device and carried through Uplink's relays.
+There is a lighter way to help: a **circle relay**, run from the app, a menu-bar app on a Mac, or a headless service on a Linux box or NAS. It is the same hub with a disk budget, upload and download caps, a monthly total, and a set of circles to serve (Chapter 16). It never takes more than its host chose; within 5% of a full drive it stops taking new files. It needs no open port: a headless one prints a pairing code, and is then managed from the app on another device, with every request signed by a paired device and carried through Uplink's relays.
 
 > **Not yet.** A circle relay with a window of its own exists on the Mac; on Windows and Linux it runs inside the app or headless, not yet as its own windowed app. Hosting isn't offered on an iPhone or in a browser.
 
@@ -3398,13 +3564,13 @@ Both are covered elsewhere; here is only the relay's share.
 
 ## Part Five: Building on Uplink: the SDK
 
-Everything so far has been about Uplink the app. This part is about Uplink as a platform: the software development kit that lets another program speak in an Uplink space exactly as the app does. A bot that greets newcomers, a server that posts each trade as it happens, a web page with a community's chat in one tag, and Uplink Admin for whoever runs it.
+Everything so far has been about Uplink the app. This part is about Uplink as a platform: the software development kit that lets another program speak in an Uplink space exactly as the app does. A bot that greets newcomers, a server that posts each order, match or trade as it happens, a paid community that only its members can read, a group with a channel for each topic, a web page with a community's chat in one tag, and Uplink Admin for whoever runs it.
 
-The SDK is not a gateway or a hosted API. There is no Uplink server holding your messages for you to fetch. Each library carries the protocol itself: it makes keys, signs in to a relay, derives a space's room and key from its link, signs, seals and opens every message on the machine it runs on, and checks every signature and roster it hears. The relay carries bytes it cannot read, for an SDK program as for a phone.
+The SDK is not a gateway or a hosted API. There is no Uplink server holding your messages for you to fetch. Each library carries the protocol itself: it makes keys, signs in to a relay, derives a space's room and key from its seed, signs, seals and opens every message on the machine it runs on, and checks every signature, roster and member list it hears. The relay carries bytes it cannot read, for an SDK program as for a phone.
 
-The chapters go from the layers and the identity model, through spaces, signed messages, rosters and the automod, to the web component, cards in messages and Uplink Admin, and end with worked examples, how the libraries are held to one another, and what is still to come.
+The chapters go from the layers and the identity model, through spaces, signed messages, rosters and the automod, to the web component, cards in messages and Uplink Admin. Two chapters then cover what has been built on that since: members-only spaces, whose keys turn when someone is removed, and threads three deep, reactions, pins, groups of channels and push notifications that carry no words. The part ends with worked examples, how the libraries are held to one another, and what is still to come. It is the longest part of the book, about an hour and a half.
 
-### 17. The SDK's shape: layers, keys and the hub
+### 18. The SDK's shape: layers, keys and the hub
 
 The Uplink SDK is one public repository holding a written protocol, four libraries that speak it, a command line, a web component with a dashboard, and files of test vectors that bind them all together.[^1] This chapter lays out those layers, then covers the two things every program built on Uplink needs before it can say anything: a key, and a signed-in connection to a relay.
 
@@ -3430,21 +3596,23 @@ The Uplink SDK is one public repository holding a written protocol, four librari
                  |  names, signatures, sign-in, a space's    |
                  |  room/token/key, sealed and signed        |
                  |  packets, rosters, feeds, cards, the      |
-                 |  automod, and what must be refused        |
+                 |  automod, threads, reactions, pins,       |
+                 |  groups, member lists, push hints, and    |
+                 |  what must be refused                     |
                  +-------------------------------------------+
    from a shell     command line (built on the Rust core)
 ```
 
 | Layer | What it is | Built on |
 |---|---|---|
-| Rust core | The reference implementation of the protocol: identity, the relay's hub, spaces, the chat, rosters, cards, the automod | The RustCrypto crates for P-256, SHA-256, HMAC and AES-GCM; Tokio for networking |
+| Rust core | The reference implementation of the protocol: identity, the relay's hub, spaces, the chat, rosters, cards, the automod, member lists, groups and push hints | The RustCrypto crates for P-256, SHA-256, HMAC and AES-GCM; Tokio for networking |
 | TypeScript library | The same protocol for browsers, Node 22 and later, Deno and Bun | The audited `@noble` cryptography libraries |
 | Go library | The same, for Go services | Go's standard library cryptography |
 | Dart library | The same, for Dart and Flutter (the web too) | The cryptography library the app itself uses |
 | Command line | Make a space, write in it, moderate it and keep it, with no code of your own | The Rust core |
 | Web component and dashboard | A space's chat on any web page, and a static page for its owner to host. The dashboard Uplink itself offers is now Uplink Admin, an app of its own | The TypeScript library |
 | Protocol | `PROTOCOL.md`: the rules a space's chat is read by, in words, the same for every library | Held by the vectors |
-| Test vectors | Fixed inputs, the exact bytes every library must produce from them, and what every library must refuse | The core's are written by the Rust core |
+| Test vectors | Fixed inputs, the exact bytes every library must produce from them, and what every library must refuse | The core's and the pushes' are written by the Rust core; the rest by scripts beside the TypeScript library |
 
 > **Why it's built this way.** Each language has a native library rather than a thin wrapper around the Rust core. A Go service gets a Go library with Go's own idioms and no foreign code to ship; a web page gets plain JavaScript with no WebAssembly. The price is four implementations of the same protocol, which is why the vectors exist: they turn "four libraries that agree" from a hope into a test.
 
@@ -3452,7 +3620,7 @@ The Uplink SDK is one public repository holding a written protocol, four librari
 
 ##### What it covers today
 
-The SDK does spaces: making them, joining them from a link, their chat (messages, replies, threads, edits, deletions, typing, presence), their signed roles and moderation, the automod, and cards in messages. It does not yet do calls, files, direct messages or a whole circle at once; the last chapter of this part lists what is planned.[^2]
+The SDK does spaces: making them, joining them from a link or, for a members-only space, from an invite to your key, and their chat (messages, replies, comments three levels deep, reactions, pinned messages, comments turned off, edits, deletions, typing, presence). It does their signed roles and moderation, the automod, cards in messages, members-only spaces whose keys turn when someone is removed, groups made of channels with a public profile, and the device's side of push notifications. It does not yet do calls, files, direct messages or a whole circle at once, and the relay's side of pushes and of members-only spaces is specified but not built; the last chapter of this part lists what is planned.[^2]
 
 #### Keys: identity for an app or a bot
 
@@ -3465,10 +3633,10 @@ A key is an ECDSA key pair on the NIST P-256 curve, the same as the app's. Three
 | What | Size | Where it shows |
 |---|---|---|
 | The secret (the scalar) | 32 bytes, written as 64 hex digits | Nowhere. It is all there is to the key: save it and the same identity loads anywhere |
-| The public key | 33 bytes compressed, 66 hex digits | In a space's link, naming the space's owner |
+| The public key | 33 bytes compressed, 66 hex digits | In a space's link, naming the space's owner, and in a member list, naming each member |
 | The id | The first 16 bytes of the SHA-256 of the public key, 32 hex digits | Everywhere others see you: who wrote a message, who is here, who holds which role, who is banned |
 
-Signatures are ECDSA over SHA-256, written as 64 raw bytes (r then s), and deterministic as RFC 6979 makes them, which is what lets the test vectors pin exact signature bytes.[^3] A key signs more than its way in to a relay: a library signs every message, edit, deletion and kick with it, and every roster and automod rule. Keys are read strictly, and the same way in every library: a secret is exactly 64 hex digits and a number on the curve, and a public key is 33 bytes starting `02` or `03`.
+Signatures are ECDSA over SHA-256, written as 64 raw bytes (r then s), and deterministic as RFC 6979 makes them, which is what lets the test vectors pin exact signature bytes.[^3] A key signs more than its way in to a relay: a library signs every message, edit, deletion, kick, reaction, pin list and comment switch with it, and every roster, automod rule, member list, channel list, group profile and push hint. Keys are read strictly, and the same way in every library: a secret is exactly 64 hex digits and a number on the curve, and a public key is 33 bytes starting `02` or `03`.
 
 > **Key idea.** The id is a hash of the public key, so anyone can check that a public key belongs to an id without asking anyone. This is what lets every reader verify a roster on its own: the space's link carries the owner's public key, and a roster's signer carries theirs.
 
@@ -3517,7 +3685,7 @@ The device name is a label of the program's choosing, up to 64 characters (`lobb
 
 ##### What travels over it
 
-Everything after sign-in is either a small JSON control frame (join a room, leave it, watch who comes and goes, look up a username) or a binary frame whose first byte says what it is.
+Everything after sign-in is either a small JSON control frame (join a room, leave it, watch who comes and goes, look up a username, and, where the relay takes them, hand it a member list or register for pushes) or a binary frame whose first byte says what it is.
 
 | Frame | Carries |
 |---|---|
@@ -3558,9 +3726,9 @@ Uplink's own relays are reached at `wss://satellite.im/hub` and act as one: a sp
 [^5]: A message's words are cut to 4,000 characters, as the app cuts them.
 [^6]: The relay is its own public repository, relay. Part Four covers running one.
 
-### 18. Spaces, rosters and the chat
+### 19. Spaces, rosters and the chat
 
-A space is where everything in the SDK happens. This chapter covers what a space is made of, how its link carries everything needed to join it, how its chat works when there is no server keeping the conversation, how each message proves who wrote it, how a signed roster decides who may do what, including the `comment` permission that turns a space into a leader's feed, and how the automod reads what is said. The rules are written down in the repository's `PROTOCOL.md`, and every library is held to them.
+A space is where everything in the SDK happens. This chapter covers what a space is made of, how its link carries everything needed to join it, how its chat works when there is no server keeping the conversation, how each message proves who wrote it, how a signed roster decides who may do what, including the `comment` permission that turns a space into a feed of posts with talk under each, and how the automod reads what is said. Chapters 21 and 22 build on all of it. The rules are written down in the repository's `PROTOCOL.md`, and every library is held to them.
 
 #### The shape of a space
 
@@ -3615,9 +3783,9 @@ https://satellite.im/join/#<seed>.<name>.<owner>.<kind>@<relay>
 
 Everything sits after the `#`, which a browser never sends to a server. Opening the link on the website tells the website nothing about the space; the page reads the fragment locally and joins in the browser.[^2]
 
-> **Careful.** A link is a key. Anyone who has it can read everything said in the space, and a ban does not change that: it keeps a person's words out, but they still hold the seed. To start again without someone reading, make a new space and share the new link. For anything private, use a space whose link you do not publish.
+> **Careful.** A link is a key. Anyone who has it can read everything said in the space, and a ban does not change that: it keeps a person's words out, but they still hold the seed. To start again without someone reading, make a new space and share the new link. For anything private, use a members-only space (Chapter 21), which has no link and turns its key when someone is removed.
 
-> **Note.** Every message in a space is sealed with the one key derived from the seed. There is no per-message ratchet in a space, so a seed that leaks opens what the relay still keeps, past as well as future. Part Two compares this with the forward secrecy of direct messages.
+> **Note.** Every message in a space is sealed with the one key derived from the seed. There is no per-message ratchet in a space, so a seed that leaks opens what the relay still keeps, past as well as future. Part Two compares this with the forward secrecy of direct messages, and Chapter 21 describes the members-only space, whose keys change by epoch.
 
 #### The chat without a server
 
@@ -3630,7 +3798,7 @@ Every packet in a space's room is a small JSON document sealed with AES-256-GCM:
 | Kind | Kept by the relay? | Signed? | What it says |
 |---|---|---|---|
 | Hello | No | No | "I'm here, and this is my name"; may ask the others to say hello back |
-| Message | Yes | By its writer | A new message: its id (16 hex digits), words, time, the writer's chosen name, and optionally a reply, a thread and cards |
+| Message | Yes | By its writer | A new message: its id (16 hex digits), words, time, the writer's chosen name, and optionally a reply, a thread (and the comment it answers), cards, and comments off |
 | Edit | Yes | By its writer | New words for one of the writer's own messages |
 | Delete | Yes | By whoever deletes | Take a message away |
 | Typing | No | No | Started or stopped typing |
@@ -3640,6 +3808,8 @@ Every packet in a space's room is a small JSON document sealed with AES-256-GCM:
 | Automod approval | Yes | By a moderator | "Let this held message through" |
 | Sync request | No | No | "I have messages up to this time, and the roster of this epoch and version; what did I miss?" |
 | History | No | Each entry by its writer | An answer to a sync request, to one asker |
+
+Chapter 22 adds reactions, pin lists, comment switches, and a group's channels and profile, each signed and kept. In a members-only space, Chapter 21 adds the member list, its pages, and the boxes that carry its keys.
 
 ##### Who said it
 
@@ -3654,11 +3824,11 @@ A reader takes a signed packet only where the signature checks out over the exac
 
 A message carries a `signed` flag for a program to look at: true where its writer's signature was checked, false where its writer is the id the relay says sent it.
 
-> **Not yet.** The libraries don't check the app's own signature. Since 0.13.64 the app signs what is written in it, in a form of its own (Chapter 23), and the libraries read such a message as unsigned: it shows, and who wrote it is the relay's word, which the relay checked when that id signed in. Two things from the app do carry the libraries' form as well: every deletion, and, in a circle's space opened to websites (since 0.13.65), every message and edit written there. Apps from before 0.13.64 send deletions unsigned. An unsigned deletion of a signed message counts only where the relay says it came from the owner, or from someone above the writer who may manage messages, and never against a message signed by the owner, an admin or a moderator. While older apps are about, a dishonest relay could use that to hide visitors' messages from those reading through it. It cannot change what anyone signed.
+> **Not yet.** The libraries don't check the app's own signature. Since 0.13.64 the app signs what is written in it, in a form of its own (Chapter 8), and the libraries read such a message as unsigned: it shows, and who wrote it is the relay's word, which the relay checked when that id signed in. Two things from the app do carry the libraries' form as well: every deletion, and, in a circle's space opened to websites (since 0.13.65), every message and edit written there. Apps from before 0.13.64 send deletions unsigned. An unsigned deletion of a signed message counts only where the relay says it came from the owner, or from someone above the writer who may manage messages, and never against a message signed by the owner, an admin or a moderator. While older apps are about, a dishonest relay could use that to hide visitors' messages from those reading through it. It cannot change what anyone signed.
 
 ##### Read the same way everywhere
 
-Two devices that read the same bytes must reach the same answer, so the protocol is strict where languages differ. A number counts only as a plain whole number in its range. Trimming and the list of invisible characters are spelled out, not left to each language's version of Unicode. A message nests at most 48 objects and lists deep. Words are cut at 4,000 characters and names at 64. A message dated more than 5 minutes ahead of the reader's clock is dropped, and so is one whose thread hangs from a comment instead of a post.
+Two devices that read the same bytes must reach the same answer, so the protocol is strict where languages differ. A number counts only as a plain whole number in its range. Trimming and the list of invisible characters are spelled out, not left to each language's version of Unicode. A message nests at most 48 objects and lists deep. Words are cut at 4,000 characters and names at 64. A message dated more than 5 minutes ahead of the reader's clock is dropped, and so is a reply that would sit more than three levels under its post (Chapter 22).
 
 ##### Joining and catching up
 
@@ -3678,9 +3848,9 @@ Two devices that read the same bytes must reach the same answer, so the protocol
 1. The newcomer listens first, then joins the room with its token. The relay answers with who is there and replays the newest of the room's kept packets, 300 of them.[^4]
 2. It says hello and asks the others to say hello back, each to it alone, so it learns who is present.
 3. It sends a sync request naming the newest message it holds and its roster's epoch and version.
-4. Of those present, only the device with the lowest id answers, so one copy of the history comes back instead of one from everyone. The answer lists up to 1,000 missed messages, cut into lots that each fit one packet, sent to the asker alone, with the moderators' approvals of any the automod held. Whoever holds a newer signed roster or newer automod rules sends those too. One asker's catching up is answered at most 3 times in 30 seconds.
+4. Of those present, only the device with the lowest id answers, so one copy of the history comes back instead of one from everyone. The answer lists up to 1,000 missed messages, cut into lots that each fit one packet, sent to the asker alone, with the moderators' approvals of any the automod held, then the reactions, pins and other marks on what it sent. Whoever holds a newer signed roster or newer automod rules sends those too. One asker's catching up is answered at most 3 times in 30 seconds.
 
-Each library keeps up to 5,000 messages in memory and hands them to a program in time order. It holds at most 1,000 people as present, and at most 1,000 comments waiting for a post that has not come yet.
+Each library keeps up to 5,000 messages in memory and hands them to a program in time order. It holds at most 1,000 people as present, and at most 1,000 comments and replies waiting for a parent that has not come yet. In a members-only space, a history answer starts where the asker's history policy lets it (Chapter 21).
 
 > **Why it's built this way.** With no server holding the conversation, history has to come from somewhere. The relay's kept packets cover a quiet space; members answering each other cover a busy one. Picking the lowest id as the single answerer is a rule every device can apply on its own, with no coordination.
 
@@ -3759,26 +3929,41 @@ Every moderating action works only on someone ranked below the actor.
 
 > **Tip.** Change the roster from the newest one you have heard. A change made from an older roster carries a version everyone else is already past, and they will ignore it.
 
+##### What else the roster decides
+
+The features of Chapters 21 and 22 added no field to the roster. Each reads what was already there:
+
+| In the roster | Also decides |
+|---|---|
+| `comment` | Commenting and replying at every depth, and reacting |
+| Send messages | Posting, which covers commenting |
+| Manage messages | Pinning, and turning comments off or on for the posts of those ranked below |
+| A role ranked above the newcomer role, with send messages | Being a **host**: posting in a group's channels for posts, and having a post shown as a notification on members' phones |
+| The owner | Signing a group's channels and profile, and naming who may sign a member list |
+
+A group's channels share the group's one roster, so a role given in any channel is given in all of them.
+
 ##### Keeping the roster findable
 
 A newcomer learns the roster from the relay's kept packets or from someone present. In a busy space the roster can fall out of the 300 packets a newcomer is handed, and a newcomer alone in the room would not know who the moderators are. A **keeper** fixes this: a program that stays in the space, answers history requests, and says the same signed roster again now and then. Re-sending it changes nothing, since it is the same signed document. The command line's keeper does this after every 150 messages, edits or deletions, or every six hours, whichever comes first. Libraries can also open a space with a roster saved from before, which is believed if its signatures check out.[^6]
 
-#### The `comment` permission and the leader's feed
+#### The `comment` permission and feeds
 
-A **feed** is a space where a few people post and everyone else talks underneath each post, in its thread. It is built entirely from the roster; the relay knows nothing of it.
+A **feed** is a space where a few people post and everyone else talks underneath each post, in its thread: a creator's updates, a newsroom's stories, a teacher's notices, a team lead's announcements, an analyst's calls. It is built entirely from the roster; the relay knows nothing of it.
 
-The `comment` permission means: write in a thread, under a post, and nowhere else. "Send messages" covers it, so anyone who may send messages may also comment. To make a feed:
+The `comment` permission means: write in a thread, under a post, at any of its three levels, and nowhere else. "Send messages" covers it, so anyone who may send messages may also comment. To make a feed:
 
 1. Add a role whose permissions include `comment` but not "send messages" (Uplink Admin calls it Commenter, rank 5, with invite and comment).
 2. Make it the newcomer role.
-3. Give the leaders Member or higher.
+3. Give those who post Member or higher.
 
 ```
-                 post (by a leader: needs "send messages")
+                 post (by a host: needs "send messages")
                   |
                   +-- comment  (anyone with "comment")
+                  |    +-- reply
+                  |         +-- reply to the reply
                   +-- comment
-                  +-- reply in the comments
                  post
                   +-- ...
 ```
@@ -3786,13 +3971,13 @@ The `comment` permission means: write in a thread, under a post, and nowhere els
 Every reader holds writers to it: a top-level message from someone who may only comment is dropped, and a library refuses to send one with "this space's roles let you comment, not post".
 
 ```
-// a commenter role for newcomers, leaders as members
+// a commenter role for newcomers, hosts as members
 chat.updateRoster((r) => {
   r.roles.push(new Role({ id: 'commenter', name: 'Commenter',
                           rank: 5, perms: ['invite', 'comment'] }));
   r.newcomer = 'commenter';
 });
-chat.setRole(leaderId, 'member');
+chat.setRole(hostId, 'member');
 await chat.send('In with you.', { thread: post.id });   // a comment
 ```
 
@@ -3802,7 +3987,7 @@ The Uplink app knows `comment` too. A commenter's box in the chat says they can 
 
 > **Tip.** For a feed that people will also read in the Uplink app, choose "Comments only" under Who may post in Uplink Admin, instead of running the code above on a new space. The app reads the roster Uplink Admin writes (form 1), and so does every library.
 
-A common pattern is two spaces: a feed where leaders post, and a second space where newcomers write as members, as the room anyone can talk in.
+A common pattern is a feed beside a room anyone can talk in. That used to take two spaces, each with a roster; a group now does it with one roster and two channels, one for posts and one for chat (Chapter 22).
 
 #### The automod
 
@@ -3841,7 +4026,7 @@ In the Uplink app a circle sets the rules once for all its spaces. The app can a
 - A library signs every message, edit, deletion and kick, and checks every one it hears, live or in a history. It reads the app's messages as unsigned, except in a circle's space opened to websites, so for those who wrote them is the relay's word.
 - The roster is a signed document every device checks against the owner key in the link; the relay enforces nothing. In the form the libraries write, it names its space and the owner's newest always wins.
 - The app reads rosters in form 1 only: for a space shared with app users, set the roles up in Uplink Admin first.
-- The `comment` permission makes a leader's feed, in the libraries, the web component and the app.
+- The `comment` permission makes a feed, in the libraries, the web component and the app. The same roster decides pins, comments off, who hosts a group's channels, and whose posts wake phones.
 - The automod runs on each reader's device from one shared lexicon: shown, held or blocked, with rules and approvals that are signed.
 
 [^1]: Each value is HMAC-SHA256 under the seed of the words "ghost-net" and the label, followed by a byte 1; rooms take the first 16 bytes of the result. The labels are the app's own, which is why a space made with the SDK opens in the app.
@@ -3852,7 +4037,7 @@ In the Uplink app a circle sets the rules once for all its spaces. The app can a
 [^6]: The web component saves the newest signed roster in the site's storage for this reason, and the command line beside its key file, or in the folder given with `--state`.
 [^7]: The app has known `comment` since 0.13.60. An app's roles carry permissions it does not know as unknown entries, written back in place; this is the same rule that let file permissions be added without breaking older builds.
 
-### 19. On a page: the web component, cards and Uplink Admin
+### 20. On a page: the web component, cards and Uplink Admin
 
 The libraries are for programs. Most communities, though, live on web pages and inside other apps. This chapter covers the three pieces built for that: a web component that puts a space's chat on any page with one tag, cards that let an app put its own things (a trade, an order, a match) into messages, and Uplink Admin, an app for whoever runs the space.
 
@@ -3934,6 +4119,8 @@ Everything cryptographic runs in the visitor's browser:
 ##### What a visitor sees
 
 Before first writing, a visitor picks a name (up to 40 characters), unless the page gave one. Threads open over the list with a way back, in every mode but `live`. In a feed every message is a post and its thread is its comments; someone who may only comment sees "Open a post's comments to join in" in place of the box. Up to 300 messages are drawn at first, with "Show earlier" for more. If the connection drops the element retries, waiting longer each time up to 30 seconds; if it was replaced by the same key elsewhere (close code 4409), it stops and says so; if the visitor is removed or banned, it says that. A message the automod would block is refused with the reason, and one it holds is marked "Held for review" for its writer alone.
+
+> **Not yet.** The web component draws none of Chapter 22's newer features. A reply under a comment shows in its post's thread as one more comment, as in the app, and reactions, pins and a group's channels aren't shown, though the library beneath has them all and a page can reach them through the chat object. It takes a space by its link, so it can't open a members-only space, which has none.
 
 #### Cards in messages
 
@@ -4058,7 +4245,7 @@ It signs in with your Uplink account, as a second computer does: by a code your 
 5. **Automod**: the level, each kind's own setting, the space's own words, and the list of held messages to let through or remove.
 6. **Chat**: read and write under a name of your choosing ("Team" to begin with), and delete messages for everyone.
 
-> **Not yet.** Uplink Admin reads and writes rosters in form 1, as the app does, so it cannot look after the roles of a space whose roster a library or the command line has already signed. Choose one before you begin: Uplink Admin for a space people will also use in the app, and the libraries follow it. The automod's rules and approvals are in one form everywhere. Nor does it sign its messages and deletions in a space's chat yet, so the web component marks its posts "unverified".
+> **Not yet.** Uplink Admin reads and writes rosters in form 1, as the app does, so it cannot look after the roles of a space whose roster a library or the command line has already signed. Choose one before you begin: Uplink Admin for a space people will also use in the app, and the libraries follow it. The automod's rules and approvals are in one form everywhere. Nor does it sign its messages and deletions in a space's chat yet, so the web component marks its posts "unverified". It works from a space's link and owner's key, so it doesn't look after members-only spaces or a group's channels either; a program does that with the libraries.
 
 ##### Where the key goes
 
@@ -4079,15 +4266,422 @@ The space's key stays on your computer: in a file in Uplink Admin's own folder t
 
 [^1]: The SDK's repository still holds the dashboard as two static files to build and serve yourself. It is built on the TypeScript library, so it writes form 2 rosters for a new space, and it holds the key in the tab's memory alone.
 
-### 20. Worked examples, how it is tested, and what's next
+### 21. Members-only spaces and their keys
 
-The previous chapters described the pieces. This one puts them together: a bot that posts, a community embedded in another app with cards that open that app, and a keeper that keeps a space healthy. It then covers how four independent libraries are kept in agreement with each other and with the app, and closes with an honest line between what has shipped and what is still planned.
+Chapter 19's spaces have one key, made from the seed in their link. Whoever once held the link can read everything said there for as long as the relay keeps it, and a ban keeps a person's words out but not their eyes. That is right for a public chat. It is wrong for a paid community, a class, a team's private room or a creator's subscribers, where someone who leaves, or stops paying, should stop reading.
+
+A **members-only** space fixes this. It has no link. Its owner signs a list of members by public key, and what is said is sealed with an **epoch key** that each member is handed alone, sealed to their own key. Removing anyone starts a new epoch, with a key the removed person is never given. This chapter covers the list, the keys, which old messages a newcomer may read, running it from a server, and what the relay has to enforce. Every space that isn't members-only, a global chat among them, is unchanged byte for byte.[^1]
+
+#### The shape of it
+
+```
+   owner's key --signs--> member list: version, epoch, history policy,
+        |                 how many, digest, who was removed, list admins
+        |                     + pages of 400: [public key, join epoch, joined at]
+        |
+   seed --"hangout room"--> base --+
+   owner's public key -------------+--> members room
+                                         sha256("ghost-members|" base owner), 16 bytes
+   seed --"voice key"-----> epoch 0 key: the list, its pages, key boxes, asking
+   random, 32 bytes ------> epoch 1 key, epoch 2 key, ...: everything people say
+                                 |
+                                 v  one box per member and epoch, sealed under
+                    derive(conversationKey(issuer, member), "members key|<room>|<epoch>")
+```
+
+| | Open space (Chapter 19) | Members-only space |
+|---|---|---|
+| How you get in | Its link | An invite to your public key |
+| Who can read | Anyone with the link | Those on the signed list, from the epochs owed them |
+| Key | One, from the seed | A new random key each epoch, boxed to each member |
+| Removing someone | A ban: their words are dropped, they still read | A new epoch: they read nothing said after |
+| History for a newcomer | Everything kept | What the space's history policy allows |
+| Relay's part | Routes and keeps | The same, and, once built, lets only members into the room |
+
+#### No link, and a room bound to its owner
+
+`Space.createMembersOnly(name, ownerKeys)` makes one (`CreateMembersOnlySpace` in Go, `Space::create_members_only` in Rust). Asked for its link, the TypeScript and Dart libraries throw and the Go and Rust ones give an empty string. There is nothing to paste into a group chat or a page, and nothing that, forwarded, opens the space.
+
+It still has a seed, and from it the usual chat token and the key Chapter 19 calls the sealing key. Its room is different: the first 16 bytes of `sha256("ghost-members|" ‖ base ‖ owner)`, where `base` is the room an open space with that seed would have and `owner` is the owner's public key. A join to it carries both, as `"mo": {"base": …, "owner": …}`, so a relay can check that the room it is asked to open is this owner's. Nobody else can open the room first and claim it.
+
+#### The member list
+
+The list is a signed JSON object of exactly these fields:
+
+| Field | What it holds |
+|---|---|
+| `rm` | The room, so a list is good in one space only |
+| `v` | Its version, greater with every change |
+| `ke`, `ka` | The current epoch and when it began |
+| `h`, `hd` | The history policy: `all`, `fromJoin`, or `lastDays` with a number of days |
+| `n`, `d` | How many members (20,000 at most), and the SHA-256 of all their entries, sorted by key |
+| `out` | The ids this update removed, up to 1,000 |
+| `a` | Who besides the owner may sign the list: each an id and the owner's form-2 admin grant |
+| `by`, `k`, `s` | The signer's id and key, and the signature over `ghost-hangout members v1|` and the rest |
+
+The members themselves go in **pages** of 400 entries, each `[public key, join epoch, joined at]`. A reader knows who the members are once every page of a list is here, each entry whole, keys strictly ascending, as many as `n`, hashing to `d`. A bulk add or remove is one signed update, so a platform renewing a thousand subscriptions signs once.
+
+A list is believed where its room is this one, its signer's key hashes to its id and signed it, every grant in `a` is the owner's, and the signer is the owner or named in `a`. It replaces the one held where its version is greater and its epoch no lower. An admin's list must also come from someone in the held list's `a`, keep `a` as it was, and stay at or below version 2^31 − 1. Only the owner changes who the admins are, and only the owner can always go higher, as with rosters.
+
+> **Why it's built this way.** The admins who may sign the list are named in the list itself, each with the owner's signature, not looked up in the roster. So the relay, which never sees a roster, and a reader that hasn't heard one yet can both check a list with nothing but the owner's key.
+
+#### Epochs and the frame
+
+Every packet in a members-only room starts with its epoch in the clear:
+
+```
+  +-----------+--------------------------------------------------+
+  | epoch     | nonce (12) | ciphertext ...         | tag (16)    |
+  | 4 bytes,  |  AES-256-GCM under that epoch's key,             |
+  | big-endian|  associated data "ghost-net-v1", as any packet   |
+  +-----------+--------------------------------------------------+
+```
+
+**Epoch 0** is sealed with the key made from the seed, and carries only five kinds: the list, its pages, key boxes, and the two ways to ask for them. Nothing else is read under epoch 0, and those five are read under no other. Every other epoch has a random 32-byte key, and carries what people say: messages, edits, comments at every depth, reactions, pins, rosters.
+
+> **Key idea.** The seed opens only the packets about membership, and they hold no secret: keys, dates and sealed boxes. Everything people write is under a key that is handed out one member at a time.
+
+#### Boxes: one key, one member
+
+An epoch's key reaches a member in a **box**: 40 bytes (the key, then the epoch's start in milliseconds) sealed under a key derived from the conversation key between the issuer and the member, the ECDH and HKDF key Chapter 18's vectors pin, with the label `members key|<room>|<epoch>`. Only the issuer and the member can make or open it, so a box needs no signature of its own. A reader takes a box only where its issuer may sign the list it holds. A packet of boxes carries 200 at most.
+
+Letting someone in is an update of the list and an **invite**:
+
+```
+  owner (or a list admin)        relay                         Alice
+     | sign list v+1, Alice in      |                              |
+     | -- list + pages, epoch 0, kept --> room                     |
+     | -- the list, for the relay's check --> hub                  |
+     | -- invite, to Alice's id ------------------------------->   |
+     |    (held by the relay while she is away)                    |
+     |                              |    opens it with her key:    |
+     |                              |    seed, name, owner, kind,  |
+     |                              |    the list, her boxes       |
+     |                              | <-- join(room, token, mo) -- |
+```
+
+The invite goes to the member's id like a direct message: the inviter's public key, then the invite sealed under a key from their conversation key with the label `members invite`. It holds the space (seed, name, owner, kind and relay), the list, and up to the newest 200 boxes owed to them. It is read only where its sender is the inviter's id, the list is believed, and the inviter may sign it. A member's app opens it with `SpaceChat.onInvite`, and opens the space with what the invite gave:
+
+```
+SpaceChat.onInvite(hub, (i) =>
+  SpaceChat.open(hub, i.space, 'Alice', { members: i.members }));
+```
+
+The invite is the only way the seed travels, and it is sealed to one key. Copied, it opens for nobody else.
+
+#### Rotation
+
+A new epoch starts with the first list, whenever anyone is removed, whenever the owner or a list admin asks for one (`rotateKeys`), and, where the policy is `fromJoin`, whenever anyone is added. Its key is boxed to everyone on the new list and to the owner. Someone added without a new epoch joins in the current one.
+
+Two rules keep the edges tight:
+
+- **No word under an old key.** A device that has taken a list naming a new epoch, but not yet that epoch's box, says nothing until the box comes: the old key is one the removed person holds. The call fails with "this install holds no key of the space's newest epoch yet".
+- **Nothing from outside the list.** Under any epoch, a packet from somebody the full list doesn't hold, the owner aside, is not read.
+
+A member who was away during a rotation asks for its boxes (`mkeys?`), and someone present who may sign the list answers to them alone, at most 3 times in 30 seconds an asker. Meanwhile the reader keeps up to 1,000 packets of an epoch whose key it hasn't got, and asks again at most every 10 seconds.
+
+A device learns it was removed when a list it believes names it in `out`, or, once every page is here, leaves it out, or when the relay says it was put out of the room. It emits `removed` and leaves.
+
+#### The history policy
+
+The policy decides which earlier epochs a newcomer is given. The owner or a list admin sets it (`setHistoryPolicy`), and it holds for whoever joins next.
+
+| Policy | A newcomer is given |
+|---|---|
+| `all` | Every epoch there has been |
+| `fromJoin` | Nothing before they joined. Adding them starts a new epoch, so nothing said earlier in the epoch they join is theirs either |
+| `lastDays: N` | The epochs from their join on, and those that ended less than N days before they joined |
+
+The owner and the list admins hold every epoch, so they can hand them on.
+
+`lastDays` is only as fine as the epochs are short. An epoch is given whole or not at all, so the space should start a new one on a schedule: `tick()` starts one where the policy is `lastDays` and the current epoch is a day old or more.
+
+```
+  time  -------------------------------------------------------->
+  epochs   | e1 day | e2 day | e3 day | e4 day | e5 ...        (daily ticks)
+                                                  ^ Dana added, mid-e5
+  all           e1  e2  e3  e4  e5 ...
+  lastDays: 2           e3  e4  e5 ...    (e3 ended within 2 days of her join;
+                                           its start is up to 3 days back)
+  fromJoin                          e6 ...  (adding her started e6)
+```
+
+The policy is held on the answering side too. Chapter 19's history answers come from whoever is present, so a member's device answers a newcomer's `sync?` only with what was said from the start of the first epoch the newcomer is owed, and answers somebody not on the list with nothing. Without that, a `fromJoin` newcomer could have been handed earlier messages, opened, by a peer.[^2]
+
+#### Running it from a server
+
+A platform usually decides membership on its own server: someone pays, someone's plan lapses. For that the TypeScript library has `MembersAdmin`, which signs in to a hub as the owner's key (or a list admin's), opens the space, and keeps its members. It uses nothing that is only Node's, so it runs on any runtime with a WebSocket.
+
+```
+const admin = await MembersAdmin.open({ url: 'wss://satellite.im/hub',
+                                        keys: ownerKeys, space, state: await load() });
+admin.addMembers([alicePublicKey, bobPublicKey]);  // one signed update, an invite each
+admin.removeMembers(lapsedIds);                    // a new epoch, for everyone left
+admin.setHistoryPolicy({ lastDays: 30 });
+setInterval(() => admin.tick(), 60 * 60 * 1000);   // a new epoch a day, for lastDays
+await save(admin.state());                         // after every change
+```
+
+The same calls are on `SpaceChat` in every library, for an admin's own device, with `rotateKeys` in place of `rotate`.[^3]
+
+> **Careful.** What `state()` returns holds every epoch key the space has had. Keep it as you keep the owner's key: whoever reads it reads the space's whole history.
+
+> **Tip.** Give the server a list admin's key rather than the owner's. The owner names it in the list's `a` once, and can take it out again with one signed list if the server is lost.
+
+#### What the relay must enforce
+
+Without the relay's help, a members-only space already keeps its words from anyone removed. What it cannot do alone is keep a removed person out of the room. `PROTOCOL.md` sets out what the relay must do, and every rule it needs is a pure function in each library (`membersRoom`, `MemberList.fromJson`, `replaces`, `membersFrom`, `admits`), so the relay, which is written in Dart, can call the Dart package's own.
+
+1. **The room.** A join carrying `mo` is refused unless the room is the one made from its base and owner. The room is then members-only, and that owner's, for good.
+2. **The list.** A list handed to the hub (`{"members": <room>, "l": …}`, then its pages) is taken where it replaces the one held, by the rules above, once every page is here and checks out.
+3. **Admission.** A join is admitted only from the owner or someone the held list holds; before any list, only from the owner. Anyone else is told "not a member".
+4. **Putting out.** When a list is taken, every connection in the room it no longer admits is put out and told so, and no packet into the room is taken from anyone it doesn't admit.
+5. **Saying so.** The answer to an admitted join carries `"mo": true`. A library sees it as `relayChecksMembers`, and hands the hub lists only where it was told this.
+6. **Channels.** A members-only group's channels (next chapter) are admitted and put out by the group's list.
+
+> **Not yet.** This is specified, not built: Uplink's relay doesn't check members yet. The TypeScript library's tests run against a relay of their own, in the tests' process, that does. The other libraries' tests check from the client's side that nothing said after a removal opens with anything the removed member holds.
+
+#### What holds, and what doesn't
+
+| Who | Can | Can't |
+|---|---|---|
+| A removed member | Keep everything they read, and every epoch key they were given. Keep the seed. Until the relay checks members, stay in the room, read each later list there (who joins, who is removed, and when), and say packets nobody takes | Open anything said after their removal, at any depth, reactions and pins included. Register for the space's pushes again (next chapter). Once the relay checks members, come back into the room |
+| A curious relay | See the room, who joins it, and the list in full, since it must check joins against it: every member's public key, when each joined, who was removed. Read each packet's epoch, so see when keys turn. Keep sealed packets for 30 days, as for any room | Open anything said: it holds no epoch key and no member's private key. Forge a list or a box. It can let in someone not on the list, who then reads nothing, or keep a member out |
+| Someone with the seed, not on the list | Read the lists, as a removed member can. Say packets under epoch 0, which nobody believes unless signed as a list or sealed as a box | Read what people say. Once the relay checks members, join the room |
+| A member who wants to share | Hand on what they read, or an epoch key they hold | Hand on an invite that opens for anyone else |
+
+> **Key idea.** A members-only space protects words from anyone who is not, or no longer, a member. It does not hide who the members are from the relay or from the space's former members, and nothing in software stops a member from copying what they can read.
+
+#### In short
+
+- A members-only space has no link. Its room is bound to its owner's key, and people are let in by public key, with an invite sealed to them.
+- A signed list names the members, the current epoch, the history policy and the list's own admins. It is paged, digested, and checkable with the owner's key alone.
+- Everything people say is sealed under an epoch's random key, boxed to each member. The seed opens only the packets about membership.
+- Removing anyone starts a new epoch. Nothing is said under an old key once a newer list is held.
+- The history policy (`all`, `fromJoin`, `lastDays`) decides which epochs a newcomer gets, and members' history answers follow it. Rotate daily for `lastDays`.
+- `MembersAdmin` runs it from a server. Keep its state as you keep the owner's key.
+- The relay's admission check is specified, not built. Without it, a removed member still reads nothing new, but can stay in the room and see the list.
+
+[^1]: The SDK's `PROTOCOL.md`, "Members-only spaces" and "Members-only spaces: the hub", held by `vectors/members.json`.
+[^2]: The SDK's write-up of this work names it as one of two holes found while building it. The other was the moment between a list and its key, closed by the "no word under an old key" rule above.
+[^3]: Rust, Go and Dart also have `tick` on `SpaceChat` itself. In TypeScript it is on `MembersAdmin` alone.
+
+### 22. Threads, reactions, pins, channels and pushes
+
+Chapter 19's chat has messages, replies and a thread under each post. This chapter covers what has been built on it since: comments three levels deep, reactions, pinned messages, comments turned off, groups made of channels with a public profile, and push notifications that carry no words. All but the last are new kinds of signed, sealed packet that every device reads against the roster it holds, as it reads a message. The relay carries them as it carries anything else and changes nothing for them. Pushes are the exception, since waking a phone that isn't connected needs the relay's help, and the last part of this chapter says how little it is told.
+
+A space that uses none of this is the same bytes as before, and an older reader passes over the new kinds.[^1]
+
+#### What is new on the wire
+
+| Packet | Kept? | Signed by | Says |
+|---|---|---|---|
+| Message, with `pa` | Yes | Its writer | A reply under a comment or a reply, besides its thread |
+| Message, with `nc` | Yes | Its writer | A post with comments off from the start |
+| `react` | Yes | Its writer | An emoji on a message, on or off |
+| `pins` | Yes | The owner, or one who may manage messages | The whole ordered list of pinned messages |
+| `cmts` | Yes | The post's writer, the owner, or a moderator above the writer | Comments on one post on or off |
+| `group` | Yes | The owner | A group's list of channels |
+| `gprof` | Yes | The owner | What a group shows of itself to anyone |
+| `reacts`, `marks` | No | Each entry by its own signer | Handed to a newcomer after a history: the reactions, then pins, comment switches, channels and profile |
+
+The signed ones use the form Chapter 19 describes, over the space's chat room, the kind and every field, so none can be made in someone else's name or moved to another space. `reacts` and `marks` carry such packets whole, so whoever hands them on can leave one out but not change one.
+
+#### Threads three levels deep
+
+A message's `th` still names the **post** its thread hangs from, at every depth. A reply under a comment adds `pa`, the comment or reply it answers. An ordinary comment has no `pa`, and is the same bytes as before.
+
+```
+  post                         depth 0   th: -         pa: -
+   +-- comment                 depth 1   th: post      pa: -
+   |    +-- reply              depth 2   th: post      pa: comment
+   |    |    +-- reply         depth 3   th: post      pa: reply
+   |    |         (a 4th level is refused by writers and dropped by readers)
+   |    +-- reply              depth 2
+   +-- comment                 depth 1
+```
+
+A message's parent is its `pa`, else its `th`. A reader drops a message whose parent is at depth 3, whose parent hangs from another post than its `th` names, or whose `pa` names a post. A message whose parent hasn't come yet, or is held by the automod, waits under the parent's id (1,000 at most, at every depth) and is looked at again, as if it had just come, once the parent is shown. A post needs the `chat` permission; a comment or reply at any depth needs `comment`, which `chat` covers. So in a feed, someone who may only comment can reply at every depth.
+
+`send(text, { thread: id })` takes a post, a comment or a reply, and writes one level deeper, or refuses with "too deep" under a reply at depth 3. `tree(postId)` gives the whole thread as nodes, oldest first, in the same order in every library; `children`, `childCount` and `replyCount` give the parts.
+
+A deleted message with replies under it stays as a placeholder, with no words and no writer, so one person deleting their comment doesn't take other people's answers with it. One with nothing under it goes, as before.
+
+> **Why it's built this way.** `th` stays the post so that a reader from before this change, the Uplink app among them, still files every reply under the right post. It shows replies flat, as comments, instead of throwing them away. Had `th` named the parent, an older reader would have dropped every reply as a thread that hangs from a comment.
+
+#### Reactions
+
+```
+{"t":"react","sg":…,"id":<message id>,"e":"👍","on":true,"at":<ms>,"k":…}
+```
+
+A reaction is read only signed, from someone not banned who may comment. Its emoji is 1 to 16 characters with no white space, control or format character but the joiners and tags emoji are built from. Each message, writer and emoji holds one reaction: the one with the latest `at`, and of two as late, the one whose packet text sorts last, so every device picks the same. Taking one back is `on: false`, kept like any other, so an older "on" said again doesn't bring it back. One person has 20 emoji on a message at most, and a device keeps 50,000 reactions, the oldest heard going first. A reaction may come before its message and waits for it.
+
+After a history, the answerer hands on the latest packet of each reaction on the messages it sent, 100 a packet (`reacts`). Each is read by its own signature, whoever hands it on.
+
+> **Note.** The app's own reactions are another form, on the relay's small reaction frame. The SDK's go as ordinary kept packets in the room. The app doesn't read them yet, nor replies under comments.
+
+#### Pinned messages
+
+A `pins` packet is the whole ordered list, up to 20 ids, the first being pinned message #1. An empty list unpins everything. `pin(id)` puts a message first and moves the rest down.
+
+A device keeps the newest list from each signer, 64 signers at most. The list that counts is the newest from someone the roster held **now** lets pin: the owner, or someone not banned who may manage messages.
+
+> **Why it's built this way.** Judging by the roster held now, not the one held when the list came, means a newcomer handed a moderator's list before the roster that names them one still gets the pins once the roster comes, and a moderator who is demoted stops counting at once.
+
+#### Comments turned off
+
+A post can be sent with comments off (`nc: true`, or `send(text, { comments: false })`), and a `cmts` packet turns them on or off later. A switch counts where its signer is the post's writer, the owner, or someone above the writer who may manage messages, by the roster held now: the same people who may delete the post.
+
+Each comment is judged by its own time:
+
+```
+  time  ---------------------------------------------------------->
+          post (nc)        on (moderator)          off (writer)
+             |                  |                       |
+  comment:   x  not shown       ok  shown               x  set aside
+```
+
+A comment or reply, at any depth, is shown only where the latest switch that counts, no later than the comment's own `at`, is on, or where there is no switch. A comment that isn't shown is set aside, up to 1,000, and looked at again whenever the switches or the roster change. Turning comments on again brings back what was set aside. A writer refuses to send a comment where comments are off.
+
+> **Careful.** A comment's time is its writer's word. A writer whose clock is behind, or who lies about it, can date a comment before the switch, and it is shown. Turning comments off stops comments being written in the ordinary way, not someone set on getting round it; a moderator deletes what they write.
+
+#### Groups and channels
+
+A **group** is a space whose owner lists **channels**: rooms of their own that share the group's roster and, where the group is members-only, its member list and keys. A school uses one for a class with a channel a topic, a team for its projects, a creator for announcements and talk, a club for its events. One role, one ban, one invite and one removal cover every channel.
+
+```
+                 group seed                group's chat room
+                     |                             |
+   derive(seed, "channel|general")     sha256("ghost-channel|" room "general")
+                     |                             |  first 16 bytes
+                     v                             v
+               channel seed  ---> token, key   channel's room
+                     (as any space's seed)
+
+   roster:  the group's, believed in every channel (its rm is the group's room)
+   list:    {"t":"group","v":…,"ch":[…],"at":…}  signed by the owner, said in the group's room
+```
+
+A channel is an object in the list (50 at most):
+
+| Field | Meaning |
+|---|---|
+| `id` | 1 to 32 of `a`–`z`, `0`–`9`, `_` and `-`. Its room is made from it, so it never changes |
+| `n` | Its name, up to 64 characters |
+| `k` | What it is for: `chat` or `posts` |
+| `e`, `ds`, `o` | An emoji, a line about it (200 characters), and its place in the order |
+| `nc` | Comments off on every post in it, until a post's own switch turns them on |
+
+The list held is the one with the greatest version, then the latest time, then the packet text that sorts last. It is handed to newcomers in `marks`. Only the owner signs it for now.
+
+**Who posts.** In a `chat` channel, anyone who may chat. In a `posts` channel (or a kind a reader doesn't know), only a **host**: the owner, or someone who may chat and whose role ranks above the role newcomers get. Everyone who may comment comments in either. So an announcements channel is a feed of hosts' posts with talk underneath, while a general channel is a chat, under one roster.
+
+A channel has no link of its own. It is opened from its group's chat (`openChannel(id)`), and the roster is said in the group's room and handed to every open channel.
+
+**In a members-only group**, each channel's key for an epoch is `derive(the group's key for that epoch, "channel|<id>")`, and nothing is read under epoch 0 in a channel: the list, its pages and boxes are said in the group's room. A join to a channel carries the group's room and the channel's id, so a relay that checks members admits and puts out by the group's list.
+
+> **Careful.** A channel is a room, not a wall. Anyone with an open group's seed has every channel's seed, and every member of a members-only group can derive every channel's key. To keep something from some of a group's members, use another space.
+
+#### Group profiles
+
+A `gprof` packet is what a group shows to anyone, member or not: its name, what it is (up to 1,000 characters), who runs it, a picture and a banner (`https://` links, read as a card's), up to 8 links, up to 16 topics, and up to 8 keys that a request to join goes to. Like the channel list, only the owner signs it, the newest counts, and it is handed on in `marks`.
+
+Because it is signed and bound to the group's room, its packet text is the whole profile. A server can hand it to someone outside the group, for a directory or a page to join from, and they check it with `openGroupProfile(packet, groupRoom, ownerKey)`. It tells them nothing that opens the group.
+
+> **Not yet.** Requests to join, to the keys a profile names, aren't built. The field is there for them.
+
+#### Push notifications with no words
+
+A phone that isn't in the chat can be woken when a host posts or when someone answers it, without the relay, Apple or Google learning what was said. The libraries do the device's side, and `PROTOCOL.md` specifies the relay's.
+
+```
+  writer's device             relay                  APNs / FCM          phone
+     |                          |                        |                 |
+     | msg, sealed, to room --> |                        |                 |
+     | hint: scope, token,      |                        |                 |
+     |   kinds, buckets,        |                        |                 |
+     |   sealed hint ---------> | match registrations    |                 |
+     |                          | -- scope + hint -----> |                 |
+     |                          |                        | -- wake app --> |
+     |                          |                        |   open the hint,|
+     |                          |                        |   check roster, |
+     |                          |                        |   notify; open  |
+     |                          |                        |   chat to read  |
+```
+
+##### The keys
+
+Everything comes from one key, `K`: the space's key, or in a members-only space the newest epoch's key the device holds.
+
+| Made from `K` | Is |
+|---|---|
+| `derive(K, "push scope")`, 16 bytes | The scope: what the relay files registrations and hints under |
+| `derive(K, "push token")` | Shown with every registration and hint, as a room's token is |
+| `derive(K, "push hint")` | The key a hint is sealed with |
+| `derive(K, "push reply")` | The key of an install's **bucket**: the first byte of HMAC-SHA256 of its id under it, 0 to 255 |
+
+In a members-only space the names move with the key. A registered device that takes a newer epoch's key, or makes one, unregisters from the old scope and registers in the new; one told it is removed unregisters.
+
+##### The hint
+
+Two things wake a phone, and the libraries name them `leaderPost` and `replyToMe` (`lp` and `rm` on the wire):
+
+- **A host's post:** a message in no thread whose writer is the owner or ranks above the newcomer role and may chat. This is the same rule as who hosts a channel; the push code calls such a writer a leader. In a feed it is whoever posts; in an open chat, the moderators and admins, so that not every line buzzes every phone.
+- **A reply:** a message that answers someone. The one woken is the writer of its parent: the message it replies to, else the comment or reply it is under, else its post.
+
+Nothing is hinted for a message the automod holds. The hint itself is a signed packet of kind `push`, signed for the scope instead of a room, holding the message's id, time, the writer's name, the kinds, up to 8 ids it answers, and its thread and reply. It is padded with spaces to a multiple of 256 bytes and sealed with the hint key. The words are never in it.
+
+A phone opens it with `openHint(pushKeys, h)` and asks `hintShows(hint, { me, roster, wants })` whether to show it. It shows a reply only where the hint names it, and a host's post only where the writer leads by the roster the phone holds; never its own, a banned writer's, or one dated more than 5 minutes ahead. To show the words, the app opens the chat at the message.
+
+##### What the relay does
+
+A device registers with a JSON frame on its signed-in connection: the scope and token, `apns` or `fcm`, its device token, which kinds it wants, and its bucket if it wants replies. It registers again when its token changes, and a library unregisters by itself when its install is put out of the space. A sender's hint frame carries the scope, the token, the kinds and, for a reply, the buckets of those it answers.
+
+The relay wakes every device registered in the scope that wants a kind the hint has, except the sender's own; for a reply, only those whose bucket is listed. The push carries the scope and the sealed hint and nothing else: an FCM data message, or an APNs background push, or, for an app with a notification service extension, an alert reading "New activity" for the extension to open and write over. It drops tokens Apple or Google say are gone and registrations not renewed in 30 days, limits hints, pushes and registrations a minute, and logs no device token, no hint and no buckets.
+
+| | The relay sees | The relay doesn't see |
+|---|---|---|
+| Registration | The install and device, the scope, the APNs or FCM token, the kinds wanted, a bucket | The space, its name, its key |
+| Hint | The scope, the sender, the kinds, the buckets of whoever is answered, a sealed blob, padded to a multiple of 256 bytes | The words, the message's id, the writer's name, exactly who is answered |
+
+> **Careful.** A bucket hides who was answered only among those who share it. With *n* people registered for replies, about *n*/256 share each bucket: a dozen or more in a space of a few thousand, but **in a small space a bucket is often one person, and the relay can tell who was answered.** A bucket is keyed by the space's key, so it says nothing of the same person in another space.
+
+> **Not yet.** Uplink's relay doesn't send these pushes yet. A library sends no push frame to a relay whose hello doesn't say it takes them. The libraries' tests check the frames against a stand-in hub.
+
+#### What each party can learn
+
+| Who | Can | Can't |
+|---|---|---|
+| The relay | See packet sizes, times and who sends them, as for any message. For pushes, see who registered where, when hints go and their kinds, and the buckets | Tell a reaction or a pin from a message by its kind: all are sealed alike. Open a hint |
+| Apple and Google | See that a device was woken, when, and a sealed blob of fixed size | Anything in it |
+| A member put out of an open space | Keep `K`, so, unless they unregistered, go on being woken and open hints: ids, names and times | Read words from a hint: there are none |
+| A member removed from a members-only space | Keep their old scope, where nobody hints any more | Open any hint said after, or register in the new scope, whose token comes from a key they never get |
+| Anyone with an open group's link | Read every channel | Read a members-only group, which has no link |
+| A member | Send hints that claim anything | Make a phone believe a host's post from a non-host, or a reply that doesn't name it; the relay's limits bound the noise |
+
+#### In short
+
+- Every new feature but pushes is a signed packet read against the roster on each device; the relay changes nothing.
+- Comments nest three deep: `th` names the post, `pa` the parent. Older readers show replies flat under the right post.
+- Reactions are signed, one a person an emoji, latest wins, and handed to newcomers after a history.
+- Pins are one ordered list of up to 20, from the owner or someone who may manage messages, judged by the roster held now.
+- Comments turned off are judged by each comment's own time, which is its writer's word.
+- A group's channels are rooms derived from its seed, under one roster and, if members-only, one member list. They are not walls between members.
+- A group profile is a signed packet anyone can check with the owner's key.
+- A push carries a sealed hint, never words. Its keys follow the epoch in a members-only space. In a small space, the relay can tell who was answered.
+
+[^1]: The SDK's `PROTOCOL.md`: "Threads", "Reactions", "Pinned messages", "Comments turned off", "Groups and channels", "Group profiles" and "Push", held by `vectors/threads.json`, `pins.json`, `groups.json` and `push.json`.
+
+### 23. Worked examples, how it is tested, and what's next
+
+The previous chapters described the pieces. This one puts them together: a bot that posts, a community embedded in another app with cards that open that app and, for paying members, a members-only group, and a keeper that keeps a space healthy. It then covers how four independent libraries are kept in agreement with each other and with the app, and closes with an honest line between what has shipped and what is still planned.
 
 #### The shape of a real deployment
 
 ```
     owner's key (offline)
-          |  signs, once: "bot is an admin", "leaders are members",
+          |  signs, once: "bot is an admin", "hosts are members",
           |                "newcomers comment"
           v
   +----------------+     sealed packets     +-------------------------+
@@ -4123,7 +4717,7 @@ uplink tail                     # the chat as JSON lines, held then live
 uplink role <id> moderator      # also ban, unban, remove, mute, delete
 ```
 
-Because `tail` prints one JSON object per line, anything that reads lines can follow a space: a log shipper, a search index, a script that watches for a product's name.
+`tail` also prints reactions, pins, comment switches, and a group's channels and profile, as they come. Because it prints one JSON object per line, anything that reads lines can follow a space: a log shipper, a search index, a script that watches for a product's name.
 
 The key comes from `--key-file` or `UPLINK_KEY`. `--key` with the key itself still works, but warns, since it leaves the key in the shell's history. Between runs the command line keeps the space's newest signed roster beside the key file, or in the folder given with `--state`, so a change of roles starts from the last one even where the relay no longer has it.
 
@@ -4155,12 +4749,12 @@ The same program reads almost line for line in Rust, Go and Dart.[^1]
 
 #### Example 2: a community inside your app, with cards
 
-Take a trading desk as the example, though the pattern is general: a shop with order updates, a game with match results, a marketplace with listings. The desk wants paid channels where its analysts post trades and members discuss each one underneath, inside its own app, with each trade one tap away from the trade screen.
+Take a trading desk as the example, though the pattern is general: a shop with order updates, a game with match results, a marketplace with listings. The desk wants channels where its analysts post trades and members discuss each one underneath, inside its own app, with each trade one tap away from the trade screen: one open to anyone, and others for paying members only.
 
 ##### Set it up once
 
 1. **Make the owner key and the spaces** on a trusted machine: a feed space for posts, and a lobby space where everyone talks.
-2. **Shape the feed's roster** with the owner's key: a Commenter role (invite, comment) as the newcomer role; the analysts as Members. Uplink Admin does this with "Comments only", and is the one to use where members will also read in the Uplink app, since the app reads only rosters in the form Uplink Admin writes.
+2. **Shape the feed's roster** with the owner's key: a Commenter role (invite, comment) as the newcomer role; the analysts, who post, as Members. Uplink Admin does this with "Comments only", and is the one to use where members will also read in the Uplink app, since the app reads only rosters in the form Uplink Admin writes.
 3. **Make the desk's server key an admin** with the owner's key, then put the owner's key away. Set the automod's rules while you are there.
 4. **Run a keeper** for each space on the server, so newcomers always find the roster and the history.
 
@@ -4204,9 +4798,29 @@ Members can comment from the Uplink app too (since 0.13.60): in a post's thread 
 
 > **Note.** What members write in the app carries the app's own signature, which the SDK doesn't read yet. The web component shows it like any other message, but an owner's, admin's or moderator's tag on it reads "unverified".
 
-##### What the trading desk does not get
+##### For paying members only
 
-It is worth being plain about the limits. Everyone with a space's link can read it, so a paid channel's privacy rests on keeping its link to paying members; once shared, it cannot be withdrawn, only replaced with a new space. Uplink also has paid circles enforced on chain, which Part Six covers; the SDK does not reach circles yet.
+The feed above is open: everyone with its link reads it, and a link once shared can't be withdrawn. For channels only subscribers read, the desk makes a members-only group instead (Chapters 21 and 22):
+
+1. **On the trusted machine,** with the owner's key, make the group and its channels: say `calls`, for posts, where only hosts write and everyone comments, and `general`, for chat. Give the analysts a role of the space's own ranked above Member, the newcomers' role, so they host `calls` while every member may chat in `general`. Make the server's key an admin of the roster, then add it as a member: a list the owner signs names the roster's admins who are members as the list's admins too.
+2. **On the server,** run `MembersAdmin` under that key. When someone subscribes, add their public key; they get an invite, sealed to them, with no link to pass on. When plans lapse, remove them, many in one signed update; each removal turns the key.
+3. **Set the history policy**, say `lastDays: 30` so a new subscriber reads the last month, and call `tick` on a schedule so the key turns daily.
+4. **In the desk's app,** members open their invite, read the channels, and register for pushes, so an analyst's post or a reply to them wakes their phone with no words through the relay.
+
+```
+const group = Space.createMembersOnly('Pro desk', ownerKeys);
+const chat  = await SpaceChat.open(hub, group, 'Desk');
+chat.setChannels([
+  { id: 'calls',   name: 'Calls', kind: 'posts' },     // hosts post, all comment
+  { id: 'general', name: 'General' },                  // anyone who may chat
+]);
+chat.grantAdmin(serverId);                             // an admin of the roster,
+chat.addMember(serverPublicKey);                       // so of the list too
+```
+
+The cards are posted the same way, in the `calls` channel, from the channel's chat (`openChannel('calls')`).
+
+It is worth being plain about the limits. Uplink's relay doesn't check members yet, so a lapsed subscriber reads nothing new but can stay in the room and see who is on the list. The relay doesn't send the pushes yet either. Neither the web component nor the Uplink app opens a members-only space yet, so members read it in the desk's own app, built on a library. Uplink also has paid circles enforced on chain, which Part Six covers; the SDK does not reach circles yet.
 
 #### Example 3: keeping a space
 
@@ -4231,7 +4845,7 @@ Four libraries written natively in four languages will drift unless something st
 
 ##### 1. Test vectors
 
-Files of fixed inputs and exact outputs. The main one is written by the Rust core from constant seeds so it comes out the same every time. A second lists what every library must refuse, and a third what the automod must answer. Every library has tests that read all three; what it writes must match byte for byte.
+Files of fixed inputs and exact outputs. The main one is written by the Rust core from constant seeds so it comes out the same every time. A second lists what every library must refuse, and a third what the automod must answer. Five more came with the newer features: pushes, written by the Rust core, and member lists, threads, pins and groups, written by small TypeScript scripts with every key fixed. Every library has tests that read them all; what it writes must match byte for byte.
 
 | Vector | What it pins |
 |---|---|
@@ -4250,18 +4864,23 @@ Files of fixed inputs and exact outputs. The main one is written by the Rust cor
 | Embeds | Cards as written and as every reader must read them, including what must be cut or left off |
 | Refusals | Keys, points, signatures, sealed and signed packets that are bent, cut or the wrong length; and which roster takes another's place |
 | Automod | What becomes of each of a list of messages and names, and the signed rules and approvals |
+| Threads | Signed packets heard in a set order (a reply before its parent, one too deep, one under the wrong post, a commenter at every depth, reactions said twice, taken back and too many), and the tree, counts and reactions every library must then hold |
+| Pins | Pin lists and comment switches heard in order, with the pins, the comments shown and hidden, and whether each post is open, by the roster held at each step |
+| Groups | What a group's seed makes for it and each channel, members-only too; packets heard in the group and its channels; the channels, the profile, and what each channel shows |
+| Members | The room bound to its owner, a list's entries, digest, signed bytes and signature, a key box, a frame, an invite's key, the epochs each history policy owes, and which list takes another's place |
+| Push | Push keys and buckets, hints sealed byte for byte, which open, which a device shows by its roster, and the frames |
 
 > **Why it's built this way.** `PROTOCOL.md` says the rules in words, and the vectors make them exact. Together they make the protocol a document, not an implementation. A fifth library, or a re-implementation inside another product, has a precise target to hit.
 
 ##### 2. Live tests against a real relay
 
-With a relay running locally, each library's live tests run end to end: two installs talk in a space, a latecomer catches up on history, a ban holds, and the TypeScript, Go and Dart libraries each hear messages written by the Rust core. The web component's browser test drives a real Chrome: the repository's dashboard makes a space, two visitors talk, reply, edit and delete while the owner sets who writes, bans and posts; a card's clicks reach the page; in a feed a leader posts while a newcomer may only comment; the automod refuses and holds, and the dashboard lets a message through.
+With a relay running locally, each library's live tests run end to end: two installs talk in a space, a latecomer catches up on history, a ban holds, and the TypeScript, Go and Dart libraries each hear messages written by the Rust core. Each library's tests also run a small relay of their own, in the tests' process, that takes push registrations. On it every library runs an open group and a members-only group, and removes a member: nothing said after, at any depth, reactions included, opens with anything they hold, and a push hint reaches them before the removal and none opens for them after. The web component's browser test drives a real Chrome: the repository's dashboard makes a space, two visitors talk, reply, edit and delete while the owner sets who writes, bans and posts; a card's clicks reach the page; in a feed a member posts while a newcomer may only comment; the automod refuses and holds, and the dashboard lets a message through.
 
-All of it runs on every push to the repository, on a relay the run starts itself, along with a check that the vectors are exactly what the Rust core writes and that the Rust, TypeScript and Go libraries reach no code with a known vulnerability. The run holds no secret and cannot write to the repository.
+All of it runs on every push to the repository, on a relay the run starts itself, along with a check that the main and push vectors are exactly what the Rust core writes and that the Rust, TypeScript and Go libraries reach no code with a known vulnerability. The run holds no secret and cannot write to the repository.
 
 ##### 3. The app and the docs
 
-The vectors were checked against the Uplink app's own code when they were made, signatures included, and the app's reading of cards and its automod are held to the SDK's vectors in the app's own tests.[^3] Another test puts the app and the TypeScript library in one space with the automod on. Signed packets and form 2 rosters are newer than the app's code, which does not follow them yet. Every example in the developer docs is a piece of a file that is compiled against the libraries before the docs are published, so what a developer copies builds.
+The vectors were checked against the Uplink app's own code when they were made, signatures included, and the app's reading of cards and its automod are held to the SDK's vectors in the app's own tests.[^3] Another test puts the app and the TypeScript library in one space with the automod on. Signed packets and form 2 rosters are newer than the app's code, which does not follow them yet, and nor are replies under comments, the SDK's reactions, pins, comment switches, groups and member lists. Every example in the developer docs is a piece of a file that is compiled against the libraries before the docs are published, so what a developer copies builds.
 
 #### Shipped and planned
 
@@ -4275,7 +4894,13 @@ The vectors were checked against the Uplink app's own code when they were made, 
 | The automod, alike in every library, the web component and the app | Shipped |
 | Web component, hosted at satellite.im/sdk, and Uplink Admin, at satellite.im/app/admin and as a download | Shipped |
 | Cards in messages, in every library, the web component and the app | Shipped |
-| Leader's feed (`comment` permission, `feed` mode) | Shipped in the SDK, the web component and the app |
+| Feeds (`comment` permission, `feed` mode) | Shipped in the SDK, the web component and the app |
+| Comments three levels deep, reactions, pinned messages, comments turned off on a post or a channel | Shipped in every library; the web component and the app show replies flat under their post, and don't show the rest yet |
+| Groups of channels, and group profiles | Shipped in every library; only the owner signs the channels and the profile |
+| Members-only spaces: the signed member list, epoch keys, the history policy, invites by key, `MembersAdmin` | Shipped in every library (`MembersAdmin` in TypeScript); the web component, Uplink Admin and the app don't open them yet |
+| The relay's admission check for members-only spaces | Specified in `PROTOCOL.md`; not built in Uplink's relay |
+| Push notifications that carry no words | The device's side shipped in every library; the relay's side specified, not built |
+| Join requests, member and online counts, channel summaries and read markers, media and link previews, mentions and tags, reporting messages, message permalinks, public profiles and follows, history search | Planned; most need the relay too |
 | API documentation with examples in each language | Shipped, growing with each feature |
 | A local model's second look at what the automod holds, from the SDK | Planned; the app has one |
 | A circle's spaces as one object, opened from its invite | Planned |
@@ -4293,8 +4918,10 @@ The vectors were checked against the Uplink app's own code when they were made, 
 - A deployment is the owner's key kept offline, a server key made admin that posts and keeps, and users' own keys in their browsers or the app, all talking to the relay directly.
 - A bot is four steps: load a key, connect, open the space, react to events. The command line does it with no code.
 - To embed a community with cards, post cards with both a link your app claims and data for your own screens, and cancel `uplink-embed` where your page is in control.
+- For paying members, make a members-only group and run `MembersAdmin` on your server under a list admin's key.
 - Libraries stay in agreement through one written protocol, shared test vectors, live tests on a real relay (including a browser test), and docs whose examples are compiled.
-- Spaces, signed chat, roles, the automod, cards and the web pieces have shipped, with packages for Rust, Go and Dart; npm, checking the app's own signatures, whole circles, UI kits, calls, files and direct messages are still to come.
+- Spaces, signed chat, roles, the automod, cards, the web pieces, deeper threads, reactions, pins, groups of channels, members-only spaces and the device's side of pushes have shipped, with packages for Rust, Go and Dart.
+- Still to come: the relay's side of members-only spaces and pushes, the app reading the newer features, npm, checking the app's own signatures, whole circles, UI kits, calls, files and direct messages, and more on the roadmap.
 
 [^1]: The SDK's docs show each example in all four languages, with a picker; the guide "A global chat for your platform" walks through this bot in full.
 [^2]: The same guide covers why a keeper matters in a busy space.
@@ -4308,7 +4935,7 @@ This part covers that layer. The first chapter explains why there is a chain at 
 
 > **Not yet.** Everything in this part runs on Monad's **testnet**. The tokens there are worth nothing. Nothing goes to Monad's main network until the contracts have been audited by an outside firm.
 
-### 21. Why a chain, and the wallet in every account
+### 24. Why a chain, and the wallet in every account
 
 Most of Uplink is built so that no server has to be trusted with anything that matters. A relay carries sealed packets it cannot open. Keys live on devices. But some facts are not secrets, and the problem with them is the opposite one: everybody needs to agree on them, and nobody should be able to change them quietly. Who holds `@matt`? How much Stardust does this person have? Has this member paid for this circle? Until December 2026 the relay alone answered all three. This chapter explains what changed, why Monad was chosen, and the two pieces every later chapter relies on: the way the app reads the chain, and the wallet that is built into every Uplink account.
 
@@ -4518,7 +5145,7 @@ The iPhone app keeps Stardust as app points. Spending and sending Stardust, movi
 [^5]: The rollout is in the design note on Stardust as a token, which proposes a mainnet daily cap of 100,000 Stardust to start.
 [^6]: Read the source Sourcify shows beside an address rather than the repository's newest files: Sourcify keeps the exact sources a contract was deployed from, while the repository goes on changing.
 
-### 22. Usernames as public records
+### 25. Usernames as public records
 
 A username is how people find each other on Uplink: type `@maya`, and the app learns which identity key to seal messages for. Until December 2026 one directory on Uplink's main server answered that question, and nobody could check its answer. This chapter covers **UplinkNames**, the contract on Monad that keeps the same record where anyone can read it and nobody can change it without the holder's own key.
 
@@ -4738,7 +5365,7 @@ Because the relay's payer key submits every transaction, no person's wallet is e
 [^3]: The contract is held to the same move test vectors as the app, so every good statement moves and every bad one is refused for the same reason. Claims and releases are held to a separate vector file made with Python's cryptography library. The contract has 38 Foundry tests.
 [^4]: Deployed at block 87036086 on 10 December 2026, using 3,296,482 gas, and verified on Sourcify as an exact match. The design is the note on usernames as on-chain records.
 
-### 23. Stardust
+### 26. Stardust
 
 Stardust is Uplink's own points. People are given some when they join, earn more for finding bugs, bringing friends or running a relay, send it to friends as thanks, and spend it on how their profile looks or on extra VPN data. It cannot be bought with money.
 
@@ -4778,12 +5405,14 @@ Since 9 December 2026 Stardust is also a token on Monad's testnet, and the chain
 
 #### What it is for
 
-Stardust has three uses inside the app:
+Stardust has five uses inside the app:
 
 | Use | What it buys |
 |---|---|
 | **The shop** | Cosmetics: name effects at 500 each; nameplates, picture decorations and profile-card frames from 2,500 to 5,000, several with levels bought one at a time (the Galaxy nameplate is 5,000, then 1,000, 2,000, 3,000 and 5,000 for its four further levels) |
 | **VPN data** | Beyond the free 5 GB a month, packs of 1, 5 or 20 GB at 200 Stardust a GB. Bought data is used after the free data and carries over |
+| **A tip on a message** | 1 to 1,000, at most 5,000 a day, in a chat by username or a circle's space |
+| **Reaching someone new** | The price a person sets for strangers' requests, 5 to 1,000 |
 | **Thanks to a friend** | Up to 100 at a time, with a short note, at most 300 a day in at most 10 sends |
 
 Badges are separate: they are given by the Uplink team and never bought.
@@ -4796,6 +5425,7 @@ Badges are separate: they are given by the Uplink team and never bought.
 | **Bug bounties and gifts** | Set by the team, each with a reason | Given through the admin side; not something a person can trigger |
 | **Referring a friend** | 50 when the friend enters your code, 200 when they have written to people on 15 different days, 500 when they verify a phone number never seen before | The first two stay locked until the friend's new number is verified. At most 10 friends in 30 days, 50 a year |
 | **Running a relay** | A share of a daily pool (below) | Held 30 days before it is final, and taken back if the relay was faking |
+| **Storing a circle's files** | A share of a second, smaller pool, for the host of a circle relay | Held 30 days too; only for files other people wrote, and only while the relay answers for them |
 
 > **Why it's built this way.** Every way to earn is shaped so that farming it is pointless. A new account costs nothing to make, so its welcome gift waits for a month-old account and phone. A referral pays out only when the friend verifies a phone number that has never been seen on any account, so a thousand fake sign-ups earn nothing and one number earns once, ever.
 
@@ -4810,6 +5440,26 @@ Anyone can run a relay and link it with Uplink's network (Part Four covers hosti
 - **One machine, one relay.** Relays on the same IPv4 /24 or IPv6 /48 count once, judged by the address the answer actually came from.
 
 The project's own relays are excluded.
+
+##### Proof of a relay's day
+
+Until 13 December 2026 one relay counted the hours and also paid them, and nobody else could check. Now every official relay is a **watcher**. Each asks every claimed relay for a fresh signed answer every ten minutes, and at the end of the day signs one hash over all it saw.
+
+```
+  a claimed relay  <--- "sign this number", every 10 minutes ---  watchers
+                                                               (the official relays)
+                                                                      |
+                                     each signs the hash of its day   |
+                                                                      v
+  anyone can check  <---  RelayProofs on Monad  <--- one post a day ---  the relay
+  a day's payouts         (signed days, payouts)                         that pays
+```
+
+A relay earns only for a day on which several watchers saw it up; the contract holds the number needed, never fewer than two. The day's signed hashes and a hash of what was paid go on Monad in one transaction, so anyone can hold a payout to what the watchers saw.
+
+##### Pay for storage
+
+The host of a circle relay can be paid for the circle files it keeps. The main relay already knows what it placed where, so it counts from its own list, and checks by asking for a piece back at random and comparing its hash. A host is not paid for files of their own, and the same piece counts once however often it is there. It is a switch in Settings › Host Relay.
 
 #### The token
 
@@ -4922,6 +5572,21 @@ On anything it did not make, the relay stops all Stardust activity at once and p
 
 > **Architecture.** The relay holds four separate keys with four separate powers. The **signer** can sign vouchers but pays for nothing. The **payer** pays gas and submits, but cannot mint by itself. The **guardian** can only pause. The **owner** changes roles and unpauses, and is not on any relay. No single stolen relay key can both mint and hide it.
 
+##### Tips, and paying to reach someone
+
+Since 0.13.67 a message can be **tipped**, and a person can set a price that someone new pays with a friend request (**Pay to DM me**, in Settings › Privacy). Both work the same way. The payer's wallet signs a transfer to a **hold wallet** the relay keeps, and the relay passes it on:
+
+| What happens | Where the Stardust goes |
+|---|---|
+| A tip | 95% to the writer, 5% to Uplink |
+| A paid request is accepted or declined | All of it back to the sender |
+| A paid request is blocked | 95% to the person who was asked, 5% to Uplink |
+| Nobody answers for 7 days | All of it back to the sender |
+
+A tip's badge under a message is drawn only once the relay says that payment was really made, from that person to that writer. A packet that merely claims a tip shows nothing.
+
+> **Careful.** While a request waits, the relay holds the payment, so its return is as certain as the relay. An escrow contract is the better design, and is a condition of any main network.
+
 #### Who pays the gas
 
 The relay's payer key pays for every mint, spend and send, so a person never needs MON to use Stardust. On Monad's testnet a claim used about 146,000 gas for a new holder, and the design measured spends at 54,000 to 72,000 gas and sends at 57,000 to 89,000[^2]. Because Monad bills the gas limit set rather than the gas used, the relay keeps its limits near those figures: 200,000 for a claim, 150,000 for a spend or a send. The payer is kept topped up from the testnet faucet.
@@ -4974,7 +5639,8 @@ The VPN (Part Three covers it) uses Stardust in one way: extra data is bought wi
 
 #### In short
 
-- Stardust is Uplink's points, earned by joining, bounties, referrals and running a relay, and spent on cosmetics, VPN data and gifts.
+- Stardust is Uplink's points, earned by joining, bounties, referrals, running a relay and storing a circle's files, and spent on cosmetics, VPN data, tips and gifts.
+- A relay's day is paid only where several official relays saw it up, and each day's record is on Monad for anyone to check.
 - Since 9 December 2026 the token on Monad's testnet is the only ledger: earnings are minted through the bridge, spends are burned and sends moved by the holder's EIP-712 signature.
 - The relay decides, signs vouchers and pays all gas from a payer key; it watches every event and pauses the contracts on any it did not make.
 - Each account signs for its own wallet, so Stardust sent to a friend goes to the wallet the friend named.
@@ -4986,7 +5652,7 @@ The VPN (Part Three covers it) uses Stardust in one way: extra data is bought wi
 [^3]: The replaced deployments, and the transactions that paused their bridges, are kept in the public deployment record beside the contracts.
 [^4]: The fix is in the public relay repository's history at github.com/UplinkMessenger, dated 9 December 2026.
 
-### 24. Paid circles
+### 27. Paid circles
 
 A circle is Uplink's home for a group: chat spaces, files, voice rooms, sealed end to end under a key the members share (Part Two covers circle keys). A **paid circle** charges for reading it. The first use in mind was a trader who shares trades with people who pay to see them, but nothing about it is specific to trading.
 
@@ -5136,11 +5802,11 @@ Several of the rules above are there so that nobody can take another member's pl
 
 The earlier parts describe a closed loop: a message sealed on one device, carried by relays that can't read it, and opened on another. This part is about the places where Uplink reaches outside that loop, or lets something else reach in.
 
-There are four of them. **Plugins** add tabs, buttons and behaviour to the app, and the first chapter shows how one written by a stranger is held to a short list of things it may do. **Bridges** bring other chat networks into the same list of conversations, through small helper programs that run beside the app. **The browser extension** carries sign-ins to some of those networks from a browser to every device on an account. And **AI**: a small model that runs on the device for summaries and replies, and a Claude chat in which a phone hands work to a computer, which asks the Anthropic API.
+There are four of them. **Plugins** add tabs, buttons and behaviour to the app, and the first chapter shows how one written by a stranger is held to a short list of things it may do. **Bridges** bring other chat networks into the same list of conversations, through small helper programs that run beside the app. **The browser extension** carries sign-ins to some of those networks from a browser to every device on an account. And **AI**: models that run on the device for summaries and replies, and chats with Claude or Codex in which a phone hands work to a computer, which asks Anthropic's or OpenAI's API.
 
 Each of these trades a little of the loop's simplicity for reach. The chapters say plainly what each one sees, where its keys live, what leaves the device, and what has not yet been tried for real.
 
-### 25. Plugins and their sandbox
+### 28. Plugins and their sandbox
 
 Most of what Uplink does beyond sending and receiving is a plugin: the Codes tab, the spam filter, recording a call, live captions, the wallet in a chat, Claude in a circle, even the other chat networks. A person can also add plugins written by other developers, from a Marketplace inside the app. This chapter explains the one contract all of them meet, and then the much tighter box that a stranger's plugin is put in: what it is made of, what it may see, what it may do, how it is reviewed, and why a reviewed plugin can't be faked by a server.
 
@@ -5189,38 +5855,40 @@ The slots are named places: around the list, a conversation's header and menus, 
 
 #### The app's own features are plugins
 
-The built-in plugins are compiled into the app and meet the same contract as everything else. Settings › Plugins lists them all, on or off, with what each does.[^1]
+The built-in plugins are compiled into the app and meet the same contract as everything else. The Plugins page, from its own button on the rail, lists them, on or off, with what each does; a few that are really settings live with the setting they belong to.[^1]
 
 | Group | Built-in plugins | Starts |
 |---|---|---|
 | Sorting texts | Codes, Spam filter, Kinds of text, Unknown numbers, Quiet hours, Cleaner | On |
 | Messages | Link previews, Quick actions, Replies | On |
-| Messages | Translate, Human check | Off |
+| Messages | Translate, Human check, GitHub previews | Off |
 | Calls | Record call, Scribe, Live captions, Watch together, Soundboard, Auto leveler | Off |
 | A circle only | Notion, Spotify, Claude | Off |
-| Yourself | Voice changer, Wallet, Game activity, Music activity, Performance | Off |
+| Yourself | Codex, Discord cloner, Voice changer, Wallet, Game activity, Music activity, Performance | Off |
 | Other networks | Telegram, Signal, WhatsApp, Matrix, Microsoft Teams, Google Chat, Messenger, Instagram, Discord, X, Slack | Off |
 
-Built-in plugins are asked first, in that order, so a sign-in code is in Codes whatever the spam filter thinks; plugins from other developers come after. The network plugins are cards in the Marketplace whose switch is the network's own connection (Chapter 72). Telegram and Signal are among them since 0.13.62; before that they were built in and always started. On a computer, switching a network on for the first time fetches the helper program or library it runs on, which the app holds to a fingerprint built into it.
+Built-in plugins are asked first, in that order, so a sign-in code is in Codes whatever the spam filter thinks; plugins from other developers come after. The network plugins are cards in the Marketplace whose switch is the network's own connection (Chapter 29). Telegram and Signal are among them since 0.13.62; before that they were built in and always started. On a computer or an Android phone, switching a network on for the first time fetches the helper program or library it runs on, which the app holds to a fingerprint built into it.
 
 ##### For a whole circle
 
-Some built-ins can be switched on for everyone in a circle at once: Record call, Scribe, Live captions, Watch together, Soundboard and Auto leveler, and three that only exist in circles, Notion, Spotify and Claude. Whoever may change the circle turns them on, and the switch lives in the circle's signed page, the manifest every member holds (Part Two covers circles). In a circle's space, a plugin that a circle may hold is on exactly when the circle says so, whatever the person's own switch says.
+Some built-ins can be switched on for everyone in a circle at once: Record call, Scribe, Live captions, Watch together, Soundboard and Auto leveler, and a few that belong to circles, such as Notion, Spotify and Claude. Whoever may change the circle turns them on, and the switch lives in the circle's signed page, the manifest every member holds (Part Two covers circles). In a circle's space, a plugin that a circle may hold is on exactly when the circle says so, whatever the person's own switch says.
 
 Two of those circle plugins show the trade-off between convenience and secrecy in opposite directions:
 
 - **Notion** keeps the circle's Notion integration token *in* the circle's page, so every member's device reads Notion itself and nobody else has to set anything up. The cost is that every member, and anyone given the invite, holds that token. Its settings say so, and say to share with the integration only what the whole circle may see.
-- **Claude** keeps the Anthropic API key *out* of the circle's page, on the one device of the admin who set it up, because anyone holding the key could spend it. The cost is that Claude only answers while that device is running. Chapter 74 covers it.
+- **Claude** keeps the Anthropic API key *out* of the circle's page, on the one device of the admin who set it up, because anyone holding the key could spend it. The cost is that Claude only answers while that device is running. Chapter 31 covers it.
 
 > **Why it's built this way.** A circle's page is readable by everyone in it. A secret put there is shared with every member. Each circle plugin that needs a credential has to choose whether that is acceptable.
 
 ##### Which plugins are on, on every device
 
-Which plugins a person has switched on is synced across their devices, in the account's one sealed slot on the relay beside the browser extension's sign-ins (Chapter 73).[^2] The slot carries a counter, so a device doesn't go back to an older list than one it has seen. It carries only what the person did (a switch pressed, a pack added or removed), never a plugin's settings, a plugin in development, or a sign-in. The newer change wins; on a tie, "on" wins.
+Which plugins a person has switched on is synced across their devices, in the account's one sealed slot on the relay beside the browser extension's sign-ins (Chapter 30).[^2] The slot carries a counter, so a device doesn't go back to an older list than one it has seen. It carries only what the person did (a switch pressed, a pack added or removed), never a plugin's settings, a plugin in development, or a sign-in. The newer change wins; on a tie, "on" wins.
 
 #### Plugins from other developers: data, not code
 
-A built-in plugin is code that Uplink's own team wrote. A plugin from anyone else is not code at all. It is one file of JSON that describes rules, and the app compiles those rules into the same classifier, tabs, buttons and incoming rules its own plugins provide. Nothing in the file runs.
+A built-in plugin is code that Uplink's own team wrote. A plugin from anyone else is not code at all. It is one file of JSON that describes rules, and the app compiles those rules into the same classifier, tabs, buttons and incoming rules its own plugins provide. Nothing in the file runs as a program of its own.
+
+That was the first kind, a **pack** of rules for texts, and most of this chapter describes it, since it is the kind that reads anything. Since 0.14.9 there are more kinds, under one format; they come after it.
 
 Everything else follows from that. A stranger's plugin can't reach the network, run a loop, read a file, or do anything the format has no word for, because there is no code to do it with.
 
@@ -5339,6 +6007,34 @@ An incoming rule's switch must start off, is switched off again when the plugin 
 
 A plugin with 200 phrases on a busy phone could still be slow, so the app times each third-party plugin on each text. A text that takes 20 ms or more, twice running, is a strike; so is more than 100 ms of reading in one second, or more than half of any second. Five strikes in ten minutes pause the plugin, and the pause holds across restarts until the person turns it back on or a new version arrives.
 
+#### The newer kinds
+
+The format's second version, `uplink-plugin/1`, holds exactly one **module** in each file. The older files still load through the same path, with their signatures as they were.
+
+| Module | What it is | What it can reach |
+|---|---|---|
+| Messages | The rules described above, with small computed tags and a line of its own under a text | Strangers' texts, as before |
+| Tool | A page the app draws: fields, buttons, results | Only what is typed into it. In a call, a soundboard or a shared music queue, if allowed |
+| Form | A template that becomes a draft | The box, and the person sends it |
+| Spaces | A person's own collection of Slack and Discord channels | Nothing of the channels' contents |
+
+A **tool** can compute, which sounds like code and is deliberately less. Its program is a list of at most 64 steps from a fixed set (read a field, add, compare, join), with no loops and no jumps, so it always ends, and quickly. It can't read a message, a file or the network.
+
+Two further kinds are only a name for something else:
+
+- **Image plugins** (since 0.15.19) describe a picture-making service reached over MCP: its address, how to sign in and which of its tools to use. The app does the connecting, sends only the words the person typed, and shows the picture before it goes anywhere. Only a reviewed one can connect.
+- **Native features** are files with one line that asks for a feature already in the app. Vault, Drop and Share Location arrive this way. The file holds no code; the code is Uplink's, reviewed with the app.
+
+##### Vault, Drop and Share Location
+
+These three show how far a plugin's switch can reach when the work behind it is Uplink's own.
+
+- **Vault** keeps logins and notes on the device, each item sealed under a key of its own, and lets a verified friend see one. The chat carries a locked card with nothing in it but a random name. When the friend opens it, their device asks the owner's, which must be unlocked and online, checks that they are still a friend with the same key, and seals the answer to that one request. One-time shares are spent before the answer leaves.
+- **Drop** sends text, links and files between a person's own devices or to a verified friend, through the same sealed store as chat files. A friend can never ask for your clipboard.
+- **Share Location** sends one point, once, never a live trail. A coarse setting rounds it first. Seeing it on a street map asks OpenStreetMap for tiles, which is why the map is a choice.
+
+> **Careful.** Something seen can be kept. Vault can refuse the next look, but it can't take back what a friend has already read or copied.
+
 #### Consent, drawn from the file
 
 Before a third-party plugin is switched on, a sheet lists what it can do and what it adds. Those lines are generated by the app from the plugin file itself: never from the developer's own description, and never from anything the Marketplace's server says. A sheet for a bills plugin might read: a Bills tab in the list; a kind in the filter, Receipts; choices in a conversation's menu; it can mark Receipts texts as read as they arrive, once you switch it on; settings of its own.
@@ -5351,7 +6047,7 @@ The Marketplace is run from Uplink's own relay server, but the relay is not what
 
 ##### Sending and reviewing
 
-To submit, a developer needs a username claimed at least a week before and their Uplink identity on the sending device. A person then reviews every plugin, in the same app, with in front of them: what it can do in the same lines people will see; every rule that acts on texts gathered in one place, so none hides among the phrases (every number it names, every incoming rule, every reply it writes, its link, every anchorless phrase); a check that the file is the very one the Marketplace holds, in canonical form; Try it on samples and on texts of their own; the whole file with a diff against the last version; and the username's history. The outcome is Approve and list, Ask for changes, or Reject, the last two with a written reason.
+To submit, a developer needs a username claimed at least a week before and their Uplink identity. They send the file from the app, or from the website's plugins page with a one-time code the app gives them. A person then reviews every plugin, in the same app, with in front of them: what it can do in the same lines people will see; every rule that acts on texts gathered in one place, so none hides among the phrases (every number it names, every incoming rule, every reply it writes, its link, every anchorless phrase); a check that the file is the very one the Marketplace holds, in canonical form; Try it on samples and on texts of their own; the whole file with a diff against the last version; and the username's history. The outcome is Approve and list, Ask for changes, or Reject, the last two with a written reason.
 
 ##### The signature
 
@@ -5366,11 +6062,11 @@ approval, as signed
   + the reviewer's public key (33 bytes) and signature (64 bytes)
 ```
 
-Every copy of the app carries the reviewers' public keys, fixed at build time. It checks the approval when the plugin is added and **every time the app starts**. Changing the list of trusted keys is an app release.[^5]
+Every copy of the app carries the public keys of the first reviewers, fixed at build time, and since 0.14.4 it also trusts a second list: **Team Uplink**, a small contract on Monad's testnet that names the wallets allowed to review. A reviewer signs the same three things (id, version, hash) with their wallet. The app reads the list from the chain itself, checks the approval when the plugin is added and **every time the app starts**.[^5] A wallet taken off the list takes its approvals with it.
 
 Two other signed messages use the same keys. A **revocation** withdraws one exact file of one plugin, with the reason, which is signed too, so the reason a person sees is the reviewer's own words. A **retirement** is a review key saying, by its own signature, that it is no longer to be trusted. The app ships with the revocations and retirements known at its build and merges in what the relay sends, each one verified.
 
-> **Key idea.** The relay can withhold plugins, withdrawals and retirements. It can never make a plugin "reviewed". A relay that is wrong, broken into or self-hosted can't pass off a changed file, or one nobody reviewed, as reviewed, because it doesn't hold a reviewer's key. Each signed text starts with a line naming its kind, so an approval can never pass as a withdrawal.
+> **Key idea.** The relay can withhold plugins, withdrawals and retirements. It can never make a plugin "reviewed". A relay that is wrong, broken into or self-hosted can't pass off a changed file, or one nobody reviewed, as reviewed, because it holds no reviewer's key and can't change who is on the contract. Each signed text starts with a line naming its kind, so an approval can never pass as a withdrawal.
 
 "Reviewed" means a person read that file and its listing and found it does what it says within the guidelines. It says nothing about who the developer is.
 
@@ -5382,9 +6078,9 @@ A developer works in **Developer mode** (twelve taps on the app's version in Set
 
 #### Limits
 
-> **Not yet.** Third-party plugins are declarative only. The contract was written so that a plugin loaded from outside the app (a script, or a package) could one day meet it, but nothing like that exists: no plugin from outside runs code, and the design notes list what that would still need.
+> **Not yet.** No plugin from outside brings code. A tool's little programs are lists of the app's own instructions, and an image plugin is a description of a service. A script or a package that meets the contract is something the design allows for and nobody has built.
 
-> **Not yet.** Plugins from other developers aren't on iPhone, can't act for a circle, and see only strangers' texts. Chats on other networks, circles and spaces never reach them.
+> **Not yet.** Plugins from other developers aren't on iPhone, and one that reads messages sees only strangers' texts. Chats on other networks, circles and spaces never reach them.
 
 #### In short
 
@@ -5392,7 +6088,8 @@ A developer works in **Developer mode** (twelve taps on the app's version in Set
 - A third-party plugin is a strict JSON file of rules, not code: phrases instead of regular expressions, an exact permission list, a host that holds every button to its permissions and to the conversation it was offered on.
 - It sees only texts from strangers, in their own words, not sealed by Uplink, and never touches a sign-in code.
 - It runs on the one device it's added to; its incoming rules run on an Android phone while the app is open, and a slow plugin is paused.
-- "Reviewed" is a reviewer's P-256 signature over the plugin's id, version and file hash, checked against keys built into the app at every start, so no server can fake it.
+- Newer files can hold a tool, a form or an image service, still with no code of their own; Vault, Drop and Share Location are Uplink's own features switched on by a file.
+- "Reviewed" is a reviewer's signature over the plugin's id, version and file hash, checked at every start against keys built into the app and a list of reviewers kept on Monad's testnet, so no server can fake it.
 
 [^1]: The full list, with what each one does and whether it starts on, is on the documentation's Plugins page.
 [^2]: The same slot the browser extension uses, sealed with AES-256-GCM under a key derived by HKDF from a secret in the account's backup. Each device also keeps the whole list itself, so a write by something that doesn't know about plugins loses nothing for long.
@@ -5401,7 +6098,7 @@ A developer works in **Developer mode** (twelve taps on the app's version in Set
 [^5]: The public key is 33 bytes, compressed, and the signature 64 bytes (r then s). The time an approval was made is kept beside it but not signed and never shown, since a relay could change it.
 [^6]: The documentation's "Testing a plugin" page lists every error and warning code. The four warnings are a phrase that is too broad, a web address in the description, a tag nothing uses, and a plugin that opens a link.
 
-### 26. Bridges to other chat networks
+### 29. Bridges to other chat networks
 
 Uplink can show a person's other chats in the same list as their texts and their Uplink conversations: Signal, WhatsApp, Telegram, Matrix, Messenger, Instagram, Discord, X, Slack, Google Messages, Microsoft Teams and Google Chat. None of them goes through Uplink's relays. Each is reached from the device itself, either by a client built into the app or by a small helper program that runs beside it. This chapter describes those helpers, where their sessions and keys live, what stays end-to-end encrypted and what never was, and how Slack workspaces and Discord servers become places on the rail.
 
@@ -5454,7 +6151,7 @@ Each helper is its own small Go program, built on the open-source client librari
 | Google Messages | libgm (from mautrix-gmessages) | AGPL-3.0 | A QR code in Google Messages, or a Google account sign-in |
 | Messenger | mautrix-meta's Messenger client, and whatsmeow for encrypted chats | AGPL-3.0 | A browser's cookies |
 | Instagram | mautrix-meta's Instagram client | AGPL-3.0 | A browser's cookies |
-| Discord | Beeper's fork of discordgo, as mautrix-discord signs in | AGPL-3.0 | A browser's session token |
+| Discord | Beeper's fork of discordgo, as mautrix-discord signs in | AGPL-3.0 | A QR code scanned with Discord on a phone, or a browser's session token |
 | X | mautrix-twitter's client, and its passcode library | AGPL-3.0 | A browser's cookies and the 4-digit X Chat passcode |
 | Slack | mautrix-slack's client and Beeper's fork of slack-go | AGPL-3.0 | A browser's session token and cookie |
 
@@ -5483,12 +6180,12 @@ Everything is named by the network's own ids, as strings. A helper says only wha
 | A Mac with Apple silicon | All of them, and Telegram's library, each fetched when first needed |
 | A Mac with an Intel processor | Google Messages, fetched |
 | Windows, Linux (x64) | Google Messages, Messenger, Instagram, Discord, X and Slack, each fetched when first needed |
-| An Android phone | All of them, shipped among the app's native libraries and started as separate processes |
+| An Android phone | All of them, each fetched when first needed and started as a separate process |
 | iPhone, a browser | None: iOS and browsers don't let an app start a helper program |
 
 ##### Fetched once, and held to a fingerprint
 
-The helpers used to be a large part of what a computer downloaded. Nine of them came to 164 MB of a 523 MB Mac app, for networks many people never switch on. So on a computer they are published apart from the app, and fetched one at a time.
+The helpers used to be a large part of the download. Nine of them came to 164 MB of a 523 MB Mac app, for networks many people never switch on. So they are published apart from the app, and fetched one at a time.
 
 ```
   switch a network on
@@ -5513,9 +6210,9 @@ The helpers used to be a large part of what a computer downloaded. Nine of them 
 
 A released app runs only a helper that came inside it or one that passed this check. It doesn't take one named by an environment variable, or found in the folder it was started from. Each published file sits beside its licence and the address of its source.
 
-A phone can't work this way. Android refuses to run a program from an app's own data folder, so the Android app carries its helpers inside. The App Store build has none of these networks.
+An Android phone works the same way since 0.14.12. Android refuses to start a program from an app's own data folder, so the app asks the system's own loader to load the helper instead, after the same check. Before that every update of the app had to carry them all, and for a few weeks they were separate apps to install, which broke with each update. The App Store build has none of these networks.
 
-> **Why it's built this way.** The on-device model (Chapter 74) is fetched the same way, and for the same reason: a large file not everyone wants, from a place the app needn't trust, because the app already knows exactly what the file must be.
+> **Why it's built this way.** The on-device model (Chapter 31) is fetched the same way, and for the same reason: a large file not everyone wants, from a place the app needn't trust, because the app already knows exactly what the file must be.
 
 A helper that stops while its network is on is started again, after a wait that grows each time: a minute at most for the first ten times in a row, then ten minutes. After three stops in a row the app says so, beside the chats and in Settings.
 
@@ -5538,17 +6235,21 @@ Every helper keeps what it needs in the folder the app gives it, inside the app'
 | Linked-device | A SQLite store of the device's own encryption keys (Signal, WhatsApp, Matrix, Messenger's encrypted chats), readable by the person's user alone |
 | All | A log, which never records what a message says at the normal level, and small cached pictures of people and chats |
 
-On a computer, the key a session file is sealed with is made by the app, one for each network, and kept in the computer's secret store: the Keychain on a Mac, and a file only the person can read on Windows and Linux. The app hands it to the helper as the first line on its standard input, so it is never on the command line or in the environment. The seal covers the file's name too, so one file can't stand in for another. If the key can't be read (a locked keychain, say), no new one is made in its place and the sealed session is left as it was. Matrix's session file is sealed the same way.
+On a computer, the key a session file is sealed with is made by the app, one for each network, and kept in the computer's secret store: the Keychain on a Mac, Data Protection on Windows, the Secret Service on Linux. The app hands it to the helper as the first line on its standard input, so it is never on the command line or in the environment. The seal covers the file's name too, so one file can't stand in for another. If the key can't be read (a locked keychain, say), no new one is made in its place and the sealed session is left as it was. Matrix's session file is sealed the same way.
 
 The app itself keeps each network's chats and the newest 400 messages of each, so the list draws at once. Nothing a helper holds is sent to Uplink's servers, except the sealed sign-ins described below.[^4]
 
 > **Key idea.** A bridge's sign-in is a credential to someone else's service. It lives on the device that made it, in a place only the person's user can read, and is used only to talk to that service.
 
+##### Signing in inside Uplink
+
+The browser-session networks used to need a browser: its extension (Chapter 30), or a sign-in copied by hand. On a Mac, since 0.16.3, Slack, X, Instagram, Messenger and Google Messages open their own sign-in page in a window of Uplink's, and the app takes from it only the cookies the helper uses. The page is the network's own; Uplink doesn't draw it, and never sees a password as anything but keys typed into that site.
+
 ##### Signing in once, on every device
 
-The browser-session sign-ins (Messenger, Instagram, Discord, X, Slack, and Google's for Google Messages) can follow a person to their other devices. When a device signs in, or the browser extension captures a sign-in (Chapter 73), the cookies are sealed with a key that only the account's devices can derive from its recovery words, and kept in one slot on the relay. Every other device reads it back as it reaches the relay and, for each network it isn't already signed in to, switches that plugin on and signs in. A device that was off, or whose first try failed, tries again after 5 minutes, 30 minutes, 3 hours and 20 hours. A network switched off on purpose stays off, and one the person signed out of isn't signed in again behind their back.
+The browser-session sign-ins (Messenger, Instagram, Discord, X, Slack, and Google's for Google Messages) can follow a person to their other devices. When a device signs in, or the browser extension captures a sign-in (Chapter 30), the cookies are sealed with a key that only the account's devices can derive from its recovery words, and kept in one slot on the relay. Every other device reads it back as it reaches the relay and, for each network it isn't already signed in to, switches that plugin on and signs in. A device that was off, or whose first try failed, tries again after 5 minutes, 30 minutes, 3 hours and 20 hours. A network switched off on purpose stays off, and one the person signed out of isn't signed in again behind their back.
 
-The linked-device networks don't travel this way. Each device links for itself, since each is a separate device as far as Signal, WhatsApp or Matrix is concerned, with its own keys.
+The linked-device networks don't travel this way. Each device links for itself, since each is a separate device as far as Signal, WhatsApp or Matrix is concerned, with its own keys. A person's other devices can help, though: an open computer approves Telegram's sign-in on the phone by itself, and draws the code Signal wants to see on another screen.
 
 Only the cookies a helper uses are kept and synced, not everything the site has set: for Discord its token alone, for X and Slack a short list of names.
 
@@ -5583,7 +6284,7 @@ Bridging changes what "end-to-end" means. On these networks, the far end of the 
 
 X locks X Chat after a few wrong passcodes, so the helper never retries one by itself. Signal keeps no history for a new linked device, so only messages from linking onward arrive.
 
-> **Note.** Third-party plugins never see any of these chats (Chapter 71). A sorting plugin from the Marketplace reads strangers' texts only.
+> **Note.** Third-party plugins never see any of these chats (Chapter 28). A sorting plugin from the Marketplace reads strangers' texts only.
 
 #### The warnings are part of the design
 
@@ -5618,29 +6319,36 @@ A few details:
 - **Threads stay threads.** A Slack thread's replies are kept off the channel under an "N replies" line, and a reply from Uplink goes into Slack's own thread, so people there see it where they expect it.
 - **Mutes follow the service.** A Discord server muted in Discord is muted in Uplink: its chats count nothing on the rail and make no notification.
 - **One sign-in, chosen servers.** One Discord sign-in covers every server the account is in; the person picks which ones to sync.
-- **No voice.** A Discord server's voice channels aren't part of the workspace view, and Uplink has no other way into Discord voice.
+- **Voice, as the person.** Since 0.13.68 a Discord server's voice channels are listed with who is in each, and a press joins, on Uplink's own call screen. The Discord helper speaks Discord's voice protocol itself, its end-to-end encryption included. Sound only: no video or shared screens.
+- **Threads and archives.** Discord's threads and forums open like its channels, archived ones can be browsed and reopened, and a new thread can be started, private if wanted.
 
-> **Not yet.** The Slack and Discord helpers, and the workspace views on top of them, were written from the client libraries' source and tested against stand-ins for Slack and Discord that answer as the libraries expect. They have not yet been run against a real Slack workspace or Discord account. The same is true of the Messenger, Instagram and X helpers, and the short cookie lists for Discord, X and Slack haven't been tried against the real sites either. On Windows and Linux each published helper has been fetched, checked and started, but not signed in. The first real sign-in on each is its test.
+> **Not yet.** Every helper was written from its client library's source and tested against stand-ins that answer as the library expects. Since then Slack and Discord have been used with real accounts, and Uplink has been mended where the real services differed. The sign-in windows of 0.16.3 have been tried for real with those two only. A network can also change on its side without a word, as Discord did on 23 December 2026, and then its helper waits for an update.
 
-> **Why it's built this way.** Uplink once had a separate Discord bot, run on a server beside a relay, that showed a server's voice channels as spaces and carried sound and chat between a Discord voice channel and an Uplink space. It was retired on 2026-12-10 in favour of relying on the Discord helper above for everything. So Discord is reached one way only, from the person's own device with their own sign-in, with no Uplink server in the middle and no voice.
+> **Why it's built this way.** Uplink once had a separate Discord bot, run on a server beside a relay, that carried sound and chat between a Discord voice channel and an Uplink space. It was retired on 2026-12-10. Now Discord is reached one way only, from the person's own device with their own sign-in, with no Uplink server in the middle, and voice came back three days later on those terms.
+
+##### Copying a server into a circle
+
+The **Discord cloner**, a plugin since 0.13.69, makes a circle out of a Discord server the person is in: its channels and groups, its roles, and the messages from a time they pick. Old messages, with who wrote each, go into a sealed, read-only archive that every member of the circle can open. They are not posted again as if they were new. The relay keeps the archive as long as somebody opens it at least once in ninety days.
 
 #### In short
 
 - Other networks are reached from the device, never through Uplink's relays: by clients built into the app (Telegram, Teams, Google Chat), or by one Go helper per network, run beside the app and spoken to in JSON lines.
-- Helpers are separate processes built on the mautrix projects' client libraries, which keeps their AGPL code apart from the MIT app and a misbehaving helper contained. An Android phone carries them all. A computer fetches each one when its network is first switched on and runs it only if it matches the SHA-256 built into the app: all of them on a Mac with Apple silicon, six on Windows and Linux.
+- Helpers are separate processes built on the mautrix projects' client libraries, which keeps their AGPL code apart from the MIT app and a misbehaving helper contained. A computer or an Android phone fetches each one when its network is first switched on and runs it only if it matches the SHA-256 built into the app: all of them on a Mac with Apple silicon and on Android, six on Windows and Linux.
 - Sessions and device keys stay in the helper's folder on the device, readable only by the person's user. Browser-session sign-ins can follow the account to its other devices, sealed so the relay can't read them.
 - A program sent in a chat is shown in its folder, never opened, and files from a network are marked as from the internet.
 - Where a network is end-to-end encrypted, the helper is a device with its own keys, and the far end of that encryption is now the person's device; where it isn't, the network could always read it.
-- Slack workspaces and Discord servers open as circles on the rail, but those helpers haven't yet met a real account. There is no Discord voice: the server-side voice bot was retired.
+- Slack workspaces and Discord servers open as circles on the rail. Discord voice channels can be joined, as the person and with no bot; a server can also be copied into a circle.
 
 [^1]: Telegram needs Uplink's own API id from Telegram, one per developer, passed in at build time; a build without it says Telegram isn't in it. The library is under the Boost licence. Teams and Google Chat ask for new messages on a timer, since neither offers the app a push.
 [^2]: Each helper folder includes its licence and the address of its public source. Uplink and the Matrix helper use the MIT License. The WhatsApp helper and most other bridges use GNU AGPL v3. The public repositories are under github.com/UplinkMessenger.
 [^3]: The shared protocol, and each helper's particulars and "Not yet" list, are documented beside the helpers in the bridges' repository.
 [^4]: Messenger's helper loads the site afresh with the cookies at each start, as opening messenger.com does, and again every 20 hours, then holds one live connection (and a second for encrypted chats).
 
-### 27. The browser extension and what it implies for trust
+### 30. The browser extension and what it implies for trust
 
-Five of the networks in Chapter 72 (Messenger, Instagram, Discord, X and Slack) have no way in for other apps, so Uplink signs in to them with a browser's own session. Doing that by hand means opening the site in a private window, copying a request out of the browser's developer tools, and pasting it into Uplink, on every device. The Uplink keys extension does it once, in the browser, for every device on the account. Google Messages' Google-account setup uses it too.
+Five of the networks in Chapter 29 (Messenger, Instagram, Discord, X and Slack) have no way in for other apps, so Uplink signs in to them with a browser's own session. Doing that by hand means opening the site in a private window, copying a request out of the browser's developer tools, and pasting it into Uplink, on every device. The Uplink keys extension does it once, in the browser, for every device on the account. Google Messages' Google-account setup uses it too.
+
+> **Note.** On a Mac it is no longer the only easy way: since 0.16.3 Uplink opens most of these networks' own sign-in pages itself, and Discord signs in by a code scanned with a phone (Chapter 29). The extension is still the way for Windows and Linux, and for someone who is already signed in in their browser.
 
 The extension is small, but it holds more than its size suggests, and the second half of this chapter is about what trusting it means.
 
@@ -5664,7 +6372,7 @@ The extension is small, but it holds more than its size suggests, and the second
         Uplink relay hub: keeps the sealed slot, can't open it -+
 ```
 
-The extension signs in to the person's Uplink account, watches for sign-ins to the listed networks in the same browser, seals them, and keeps them in one slot on the relay. Every device of the account reads that slot back when it connects and, for each network it isn't signed in to yet, switches that network's plugin on and signs in with the cookies: exactly what a pasted sign-in does. The same slot carries sign-ins made in the app on one device, for the others, and the plugins sync of Chapter 71.
+The extension signs in to the person's Uplink account, watches for sign-ins to the listed networks in the same browser, seals them, and keeps them in one slot on the relay. Every device of the account reads that slot back when it connects and, for each network it isn't signed in to yet, switches that network's plugin on and signs in with the cookies: exactly what a pasted sign-in does. The same slot carries sign-ins made in the app on one device, for the others, and the plugins sync of Chapter 28.
 
 #### How it works
 
@@ -5785,16 +6493,16 @@ The extension isn't in the Chrome Web Store yet. A person downloads a zip from U
 [^1]: The account's seed comes from its recovery words by BIP-39; the account key is secp256k1, the shared device identity P-256 by HKDF-SHA256; the password key is Argon2id. Part Two covers these keys. The extension's crypto is checked by tests against the same vectors, and was checked during development against the live relay, whose hub accepted the handshake.
 [^2]: Version history and what each version keeps are in the extension's own notes in its repository. The extension's source is published under the MIT licence.
 
-### 28. On-device AI and the Claude chat
+### 31. On-device AI and the Claude chat
 
-Uplink uses language models in two very different ways. One is a small model that every device runs for itself, to write a one-line summary of a busy conversation or suggest three short replies. Nothing it reads leaves the device. The other is Claude, Anthropic's model, reached over the Anthropic API with the person's own key: in a circle, where anyone can ask @Claude a question, and in a chat of the person's own, where a task written on the phone is worked on by one of their computers. There, things do leave the device, and this chapter is precise about what, from where, and when.
+Uplink uses language models in two very different ways. One is a model the device runs for itself, to write a one-line summary of a busy conversation or suggest three short replies. Nothing it reads goes to anybody's server. The other is Claude, Anthropic's model, reached over the Anthropic API with the person's own key: in a circle, where anyone can ask @Claude a question, and in a chat of the person's own, where a task written on the phone is worked on by one of their computers. There, things do leave the device, and this chapter is precise about what, from where, and when. A chat with Codex, OpenAI's, works the same way as Claude's.
 
 #### The shape
 
 ```
-  ON THE DEVICE ONLY                     TO ANTHROPIC, WITH YOUR KEY
+  ON YOUR DEVICES                        TO ANTHROPIC, WITH YOUR KEY
   +------------------------------+       +---------------------------------+
-  | Qwen2.5 1.5B, run by         |       | Claude in a circle              |
+  | A Qwen model, run by         |       | Claude in a circle              |
   | llama.cpp inside the app     |       |  the admin's device asks, for   |
   |  - one-line summaries        |       |  the whole circle               |
   |  - three suggested replies   |       |                                 |
@@ -5804,8 +6512,8 @@ Uplink uses language models in two very different ways. One is a small model tha
   | platform's own small model   |       |  asks the API and runs tools    |
   +------------------------------+       |  on that computer               |
      reads: what is on the device        +---------------------------------+
-     sends: nothing                         sends: the question or task, the
-                                            context, and tool results
+     sends: nothing, unless you             sends: the question or task, the
+     share recaps with your phone           context, and tool results
 ```
 
 The left side is private by construction. The right side is a deliberate choice the person makes by pasting an API key, and it always runs on a device the person controls, never on Uplink's servers. Uplink's relays carry Claude's questions and answers only in sealed form, like any other message, and never hold an Anthropic key.
@@ -5814,9 +6522,19 @@ The left side is private by construction. The right side is a deliberate choice 
 
 ##### Which model, and why
 
-Every device that can runs the same small model: **Qwen2.5 1.5B Instruct**, Alibaba's, under the Apache 2.0 licence, quantised to 4 bits as a single file of about 1.1 GB. It was chosen by trying the candidates on the same real conversations. It was the smallest that kept straight who said what; the two smaller ones tried, Qwen2.5 0.5B and Qwen3 0.6B, both got facts backwards ("You picked up the cake").[^1]
+Uplink offers every device that can run it the same small model: **Qwen2.5 1.5B Instruct**, Alibaba's, under the Apache 2.0 licence, quantised to 4 bits as a single file of about 1.1 GB. It was chosen by trying the candidates on the same real conversations. It was the smallest that kept straight who said what; the two smaller ones tried, Qwen2.5 0.5B and Qwen3 0.6B, both got facts backwards ("You picked up the cake").[^1]
 
-The model is run by **llama.cpp**, compiled into the app, in a worker of its own so it never holds up the screen. It is loaded the first time it's asked something, holds about 1.3 GB of memory while loaded, and is let go after three minutes without a question. It answers one question at a time, in about half a second on a Mac.
+Summaries can use a larger one, chosen in Settings › Messages › Summary quality. Suggested replies keep the model they had.
+
+| Quality | Model | Download | Where |
+|---|---|---|---|
+| Standard | The platform's own, or Qwen2.5 1.5B | 1.1 GB for Qwen | Phones and computers |
+| Balanced | Qwen3.5 2B | 1.3 GB | Phones and computers |
+| High | Qwen3.5 4B | 2.7 GB | Phones and computers |
+| Very high | Qwen3.5 9B | 5.7 GB | Computers |
+| Ultra | Qwen3.5 27B | 16.7 GB, or a copy already in Ollama | Computers |
+
+The model is run by **llama.cpp**, compiled into the app, in a worker of its own so it never holds up the screen. It is loaded the first time it's asked something, holds about 1.3 GB of memory while loaded, and is let go after three minutes without a question. It answers one question at a time, in about half a second on a Mac with the smallest model. The larger ones take more of everything, and the app says so before one is chosen.
 
 > **Why it's built this way.** The platforms each offer a small model of their own (Apple Intelligence on a Mac or an iPhone, Gemini Nano on some Android phones, ML Kit's Smart Reply for English replies), and Uplink used those first. But each says things differently, and many devices have none. Running one model everywhere means a summary reads the same on a phone and a computer, and works on Windows and Linux, which have no built-in model at all.
 
@@ -5824,17 +6542,17 @@ The model is run by **llama.cpp**, compiled into the app, in a worker of its own
 
 The model isn't in the app. It is fetched once, when the person asks for it (from the TL;DR dashboard, or Settings › Messages › Summaries):
 
-1. It comes from Qwen's own page on Hugging Face, the way any outside request of the app goes, through the relay where the device's address is masked (Part Two covers the relay hop).
+1. It comes from Hugging Face (Qwen's own page for the smallest), the way any outside request of the app goes, through the relay where the device's address is masked (Part Two covers the relay hop).
 2. A fetch that is cut short carries on from where it stopped.
 3. The file is used only once its SHA-256 matches the one built into the app.
 4. It is kept in the app's own folder, and can be deleted again from the same setting.
 
-Until it is fetched, the platform's own model stands in where there is one: Smart Reply and Gemini Nano on Android, Apple Intelligence on a Mac or an iPhone. Where there is none, summaries are simply not made and suggested replies come from simple rules about the words.
+Until it is fetched and chosen, the platform's own model does the work where there is one: Smart Reply and Gemini Nano on Android, Apple Intelligence on a Mac or an iPhone. Where there is none, summaries are simply not made and suggested replies come from simple rules about the words.
 
 | Device | Model used |
 |---|---|
-| Android phone | Qwen once fetched; until then ML Kit's Smart Reply for replies and Gemini Nano for summaries, where the phone has it |
-| Mac (macOS 13.3 or later) | Qwen once fetched; until then Apple Intelligence where it's on |
+| Android phone | ML Kit's Smart Reply for replies and Gemini Nano for summaries, where the phone has it; Qwen once fetched and chosen |
+| Mac (macOS 13.3 or later) | Apple Intelligence where it's on; Qwen once fetched and chosen |
 | Windows, Linux | Qwen once fetched; until then none |
 | iPhone | Apple Intelligence where it's on. llama.cpp isn't in the iPhone build |
 | A browser | None |
@@ -5843,16 +6561,25 @@ Until it is fetched, the platform's own model stands in where there is one: Smar
 
 ##### What it's asked
 
-The model does four jobs, and each reads only what is already on the device:
+The model does five jobs, and each reads only what is already on the device:
 
 - **Summaries.** A conversation with several unread messages in a row, or one long message, gets a one-sentence summary in the list, marked as a summary, in place of its last words. Reading the conversation puts the words back.
 - **Suggested replies.** Up to three short replies to the newest message, over an empty composer. A press writes one into the box; nothing is sent.
 - **The TL;DR dashboard.** A page that puts the last 24 hours of circles, direct messages and other chats on one screen, missed things first, each card with a summary. It's off until switched on, and only appears where there's room for it beside the list (a computer, a tablet or an unfolded phone).
+- **The chat map.** Long chats are cut into topics down the side of the page, each with a line about it, and a topic can be followed across chats. Where a model's line says a number, a time or a day the messages don't, the app throws it away and shows the messages' own words instead.
 - **A second look at held messages.** A circle's automod holds some messages for a moderator. Where its settings say so, a model on the moderator's own device reads each one, and its answer is shown beside the message, or what it calls fine is let through. It never removes anything, and it is off to begin with. The model is this one, or a model server on the same computer, such as Ollama.
 
 A summary reads at most the newest 20 messages of a chat; older ones are never handed to the model. Each answer is kept against what was asked, so a conversation drawn again doesn't ask again, and a summary is kept across restarts until a new message arrives.
 
-> **Key idea.** Nothing the on-device model reads or writes leaves the device. The only network traffic is the one-time download of the model file itself. The dashboard marks nothing read either, so friends see no read marks from it.
+##### A computer's summaries, on the phone
+
+A computer can run a larger model than a phone. With **Send summaries to phone** switched on there (it starts off), its finished summaries go to the account's other devices through the account's own room, sealed like everything in it. The phone uses one only where the messages it was made from are the messages the phone has, and a phone with no model of its own can show summaries this way.
+
+> **Key idea.** Nothing the on-device model reads goes to anyone's server. What it writes stays on the device too, unless the person has their computer send its summaries, sealed, to their own phone. The only other traffic is the one-time download of the model file. The dashboard marks nothing read either, so friends see no read marks from it.
+
+##### Talking to a model on the computer
+
+Since 0.14.10 a computer with **Ollama** can also hold a whole conversation with a local model, picked from a list in the app. It is asked over the computer's own loopback address and nowhere else. It only answers with words: it has no tools, no files and no key, and a model that Ollama would pass on to a server is never asked.
 
 ##### Its neighbours
 
@@ -5968,6 +6695,10 @@ The Anthropic key lives in that computer's keychain, alongside any circles' Clau
 
 > **Key idea.** Nothing about the Claude chat runs on Uplink's servers. The phone is a remote control for the person's own computer, and the computer is the only place that talks to Anthropic.
 
+##### Codex, the same way
+
+Since 0.14.2 there is a **Codex** chat beside Claude's, for tasks done with OpenAI's models and the person's own OpenAI key. Everything above holds for it with OpenAI in Anthropic's place: the phone writes, a computer of the account works, and what the task needs goes from that computer to OpenAI.
+
 > **Note.** A narrower third feature, for a circle's owner on a computer with Uplink's own source, runs Claude Code on that computer when the owner writes "@Claude fix" in the circle. It's how Uplink's own team works; most circles won't need it.
 
 > **Note.** Where Share usage is on (Settings › Privacy), writing a task sends a usage event naming the model and the effort chosen, and whether it was a reply. It never carries the task's words.
@@ -5976,9 +6707,10 @@ The Anthropic key lives in that computer's keychain, alongside any circles' Clau
 
 #### In short
 
-- The on-device model is Qwen2.5 1.5B at 4 bits (about 1.1 GB), run by llama.cpp in the app, fetched once and checked by its SHA-256. It writes summaries, suggested replies and the TL;DR dashboard, can give a moderator a second opinion on held messages, and nothing it reads leaves the device. It doesn't run on an iPhone or a Mac before macOS 13.3.
+- The on-device model is the platform's own where there is one, or Qwen2.5 1.5B at 4 bits (about 1.1 GB), or a larger Qwen for summaries. Qwen is run by llama.cpp in the app, fetched once and checked by its SHA-256. It writes summaries, suggested replies, the TL;DR dashboard and the chat map, can give a moderator a second opinion on held messages, and nothing it reads goes to a server. It doesn't run on an iPhone or a Mac before macOS 13.3.
 - Claude in a circle answers from one admin's device, with a key kept in that device's keychain and never in the circle's page; the question and the chat before it go from there to Anthropic.
 - The Claude chat sends tasks from any device of the account, sealed, to a computer of the same account, which runs them with the Anthropic API and tools on that computer: a shell, a file editor, a clean headless browser.
+- Codex works the same way with OpenAI's API and the person's own key; a local model in Ollama can be talked to with nothing leaving the computer.
 - What reaches Anthropic is the task, its context and every tool's output, from the computer, under the person's own key. Uplink's relays carry only sealed messages and never hold a key.
 - The push, pull-request, merge and release switches are checks on command text, not a sandbox; the shell runs as the person.
 

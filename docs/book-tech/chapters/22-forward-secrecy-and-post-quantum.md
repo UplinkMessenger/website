@@ -1,4 +1,4 @@
-# 6. Forward secrecy and post-quantum
+# 7. Forward secrecy and post-quantum
 
 Sealing a message is the easy part. The hard question is what happens later: when a device is stolen, when recovery words leak, when a computer that can break today's curves is finally built. This chapter is about time. It explains how Uplink makes recorded traffic useless to someone who gets the long-term keys afterwards, and how it adds a second, quantum-resistant key beside the first so the same holds against a future machine.
 
@@ -97,12 +97,12 @@ Some devices can't take part, and the rules make sure they are reached without w
 | The friend has never offered a prekey | the pair seal, with our prekey inside so their answer brings theirs |
 | One of their devices is quiet past 7 days | sealed for their other devices only; the quiet one asks when it returns |
 | A device's secret store can't be read yet (an iPhone before its first unlock) | it says so; for 7 days, or until it offers a prekey, an extra pair-sealed copy goes beside the forward-secret packet |
-| A device on a build from before forward secrecy, beside newer devices | from 20 December 2026 (UTC), nothing new; until then a pair-sealed copy |
+| A device on a build from before forward secrecy, beside newer devices | since 20 December 2026 (UTC), nothing new; before that, a pair-sealed copy |
 | Data texts over SMS | always the pair seal, with nothing added, so a ring fits one text |
 
 Pair-sealed packets are always accepted on receipt while they are no more than 31 days old, a day longer than a relay holds one, so one old device or a stale prekey never loses messages.
 
-> **Careful.** While an account has a device that receives pair-sealed copies, anyone who later takes either side's long-term keys can read those copies. The cut-off on 20 December 2026 exists to end that: a device that old must update to read anything new.
+> **Careful.** While an account has a device that receives pair-sealed copies, anyone who later takes either side's long-term keys can read those copies. The cut-off on 20 December 2026 was there to end that for old builds: a device that old must update to read anything new.
 
 ## What forward secrecy protects
 
@@ -169,10 +169,12 @@ The app carries two implementations of ML-KEM-768, held byte for byte to each ot
 
 | Where | Implementation | Time per operation |
 |---|---|---|
-| Android, Mac, Windows, Linux | Cryspen's **libcrux**, in the app's Rust core; formally verified, constant-time | about 10 microseconds |
+| Android, Mac, Windows, Linux | Cryspen's **libcrux**, in the app's network core; formally verified, constant-time | about 10 microseconds |
 | iPhone, browser, older cores | the app's own pure-Dart implementation | about 0.6 to 3 milliseconds |
 
 The Rust side wipes every secret it holds before letting go of it. The Dart side avoids branching on secrets where it can and reduces its numbers without a division, whose time can follow what is divided, but makes no constant-time promise; a local attacker timing it closely is outside the design.[^3]
+
+> **Not yet.** The new core (Chapter 5) uses libcrux everywhere, on an iPhone and in a browser too, and the Dart implementation goes with it. Sealing and opening then happen in Rust, off the thread that draws the screens.
 
 ### What it costs
 
@@ -197,7 +199,7 @@ All of it runs on the background worker, so nothing feels slower.
 
 - Each device makes a random prekey every 6 hours and deletes it at 38 days; recovery words can't recreate it.
 - Each packet gets a one-off key and a content key wrapped once per recipient device, with the pair key as salt to prove the sender.
-- Devices that can't open a packet ask for a resend and pass it to a sibling; old builds lose access after 20 December 2026 rather than weaken everyone.
+- Devices that can't open a packet ask for a resend and pass it to a sibling; builds from before forward secrecy lost access on 20 December 2026 rather than weaken everyone.
 - Post-quantum adds an ML-KEM-768 secret beside every ECDH secret, on by default, at about 1.1 KB per device per message; between up-to-date friends each entry is bound to both public keys it was made for.
 - Neither protects history stored on a device, metadata, or call media.
 

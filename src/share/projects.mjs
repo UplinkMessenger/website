@@ -23,6 +23,11 @@ try {
     .ring, .object {scale:.76; transform-origin:0 0}
     .byline {font-size:30px}
     .byline .logo {width:130px; height:auto}
+    .core .type {left:60px; top:38%; transform:translateY(-50%); text-align:left}
+    .core .byline {justify-content:flex-start}
+    .core h1 em {margin:0}
+    .core .sky {object-fit:cover; object-position:50% 60%}
+    .core .shading {background:linear-gradient(90deg,#090935cc,transparent 62%)}
   ` });
   for (const [path, card] of Object.entries(projects)) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(path)) continue;

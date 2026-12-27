@@ -5,6 +5,7 @@ export const projects = Object.fromEntries([
   ['glacier-flutter', 'Glacier', 'Flutter UI', 'north', 'cube', 'test.yml', 'developer/architecture'],
   ['team-plugins', 'Team plugins', 'Official collection', 'sunset', 'rocket', 'check.yml', 'plugins'],
   ['bridges', 'Bridges', 'Connected accounts', 'orbit', 'globe', 'check.yml', 'networks'],
+  ['core', 'Core', 'Rust library', 'core', 'scene', 'test.yml', 'developer/architecture'],
   ['crypto', 'Crypto', 'Dart', 'vault', 'lock', 'test.yml', 'under_the_hood'],
   ['docs', 'Docs', 'Guides & books', 'garden', 'atlas', 'ci.yml', ''],
   ['icons', 'Icons', 'Flutter', 'stars', 'heart', 'test.yml', 'developer/architecture'],

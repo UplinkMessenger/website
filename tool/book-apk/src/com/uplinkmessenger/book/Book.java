@@ -38,7 +38,7 @@ public class Book extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(true);
-    s.setUserAgentString(s.getUserAgentString() + " UplinkBook/1");
+    s.setUserAgentString(s.getUserAgentString() + " UplinkBook/" + version());
     web.addJavascriptInterface(new Bridge(), "UplinkBook");
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -61,6 +61,8 @@ public class Book extends Activity {
     if (saved != null) web.restoreState(saved); else web.loadUrl(HOME);
     update = new Update(this);
   }
+
+  private int version() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception e) { return 1; } }
 
   @Override protected void onStart() { super.onStart(); update.look(); }
 
@@ -85,6 +87,8 @@ public class Book extends Activity {
   @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
 
   class Bridge {
+    /** The page's own Update was pressed (reader.js). */
+    @JavascriptInterface public void update() { runOnUiThread(() -> update.look(true)); }
     @JavascriptInterface public void bar(final String colour) {
       runOnUiThread(() -> {
         try {

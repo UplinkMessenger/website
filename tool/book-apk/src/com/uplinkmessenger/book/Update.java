@@ -34,7 +34,10 @@ final class Update {
 
   Update(Activity app) { this.app = app; kept = app.getSharedPreferences("update", 0); }
 
-  void look() {
+  void look() { look(false); }
+
+  /** Asks, and where the person `pressed` the page's own Update, installs without asking them again. */
+  void look(boolean pressed) {
     if (busy) return;
     busy = true;
     new Thread(() -> {
@@ -42,11 +45,12 @@ final class Update {
         JSONObject n = new JSONObject(new String(fetch(FROM + ".json", 1 << 16), "UTF-8"));
         int version = n.getInt("version");
         boolean later = kept.getInt("later", 0) == version && System.currentTimeMillis() < kept.getLong("until", 0);
-        if (version > app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode && !later) {
-          app.runOnUiThread(() -> offer(version, n.optString("name"), n.optString("sha256")));
+        if (version > app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionCode && (pressed || !later)) {
+          if (pressed) install(n.optString("sha256"));
+          else app.runOnUiThread(() -> offer(version, n.optString("name"), n.optString("sha256")));
           return;
         }
-      } catch (Exception e) { } // no connection: asked again the next time the app is opened
+      } catch (Exception e) { if (pressed) { failed(); return; } } // no connection: asked again the next time the app is opened
       busy = false;
     }).start();
   }
@@ -58,7 +62,7 @@ final class Update {
         .setMessage("The app closes to update. Open it again and your place is kept.")
         .setPositiveButton("Update", (d, w) -> new Thread(() -> install(sha)).start())
         .setNegativeButton("Later", (d, w) -> later(version))
-        .setOnCancelListener(d -> later(version))
+        .setOnCancelListener(d -> busy = false) // a touch beside it is not a no: asked again the next time the app is opened
         .show();
   }
 

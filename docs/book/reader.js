@@ -124,6 +124,18 @@
   function barColour() { var m = $('theme-color'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#040406';
     if (window.UplinkBook && m) window.UplinkBook.bar(m.content); } // the Android app's bars (tool/book-apk)
   barColour();
+  // The Android app's newer version, said by the page, which every copy of the app shows. A copy that can install one is
+  // asked to (`UplinkBook/<its version>`, from 5); an older one says 1, and is given the file.
+  if (window.UplinkBook && window.fetch) fetch('/downloads/uplink-under-the-hood.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) {
+    var have = +((/UplinkBook\/(\d+)/.exec(navigator.userAgent) || [])[1] || 1);
+    if (!(n.version > have)) return;
+    var b = document.createElement('div'), a = document.createElement('a'), x = document.createElement('button'), t = document.createElement('span');
+    b.className = 'app-update'; b.setAttribute('role', 'status'); t.textContent = 'App version ' + n.name + ' is ready';
+    a.href = 'https://uplinkmessenger.com/downloads/uplink-under-the-hood.apk'; a.textContent = window.UplinkBook.update ? 'Update' : 'Download';
+    if (window.UplinkBook.update) a.onclick = function (e) { e.preventDefault(); window.UplinkBook.update(); };
+    x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Not now'); x.onclick = function () { b.remove(); };
+    b.append(t, a, x); document.body.append(b);
+  }).catch(function () {});
   // The reading themes, as an e-reader's: paper, white and
   // night, in turn. Paper and white are the docs' light look with warm grounds; night is the docs' dark.
   var THEMES = ['paper', 'white', 'dark'], NAMES = { paper: 'Paper', white: 'White', dark: 'Night' }; // white, not sepia (Matt)

@@ -2215,6 +2215,13 @@ body.full .page { padding-top: 2.5rem; }
 }
 @keyframes toc-drop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .contents { animation: none !important; } }
+/* The Android app's newer version (reader.js): above the player where that is open. */
+.app-update { position: fixed; z-index: 45; left: .75rem; right: .75rem; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: .6rem; max-width: 30rem; margin: 0 auto;
+  padding: .55rem .55rem .55rem 1rem; border: 1px solid var(--rule-2); border-radius: 14px; background: var(--bg); color: var(--ink); font: 600 .9rem/1.3 var(--font); box-shadow: 0 8px 30px rgb(0 0 0 / .22); }
+.app-update span { flex: 1; min-width: 0; }
+.app-update a { padding: .65rem .95rem; border-radius: 9px; background: var(--ink); color: var(--bg); text-decoration: none; }
+.app-update button { min-width: 2.5rem; height: 2.5rem; border: 0; background: none; color: var(--ink-2); font: inherit; cursor: pointer; }
+body.listening .app-update { bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); }
 </style>
 </head>
 <body>
@@ -5530,6 +5537,18 @@ chat.addMember(serverPublicKey);                       // so of the list too</co
   function barColour() { var m = $('theme-color'); if (m) m.content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#040406';
     if (window.UplinkBook && m) window.UplinkBook.bar(m.content); } // the Android app's bars (tool/book-apk)
   barColour();
+  // The Android app's newer version, said by the page, which every copy of the app shows. A copy that can install one is
+  // asked to (`UplinkBook/<its version>`, from 5); an older one says 1, and is given the file.
+  if (window.UplinkBook && window.fetch) fetch('/downloads/uplink-under-the-hood.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) {
+    var have = +((/UplinkBook\/(\d+)/.exec(navigator.userAgent) || [])[1] || 1);
+    if (!(n.version > have)) return;
+    var b = document.createElement('div'), a = document.createElement('a'), x = document.createElement('button'), t = document.createElement('span');
+    b.className = 'app-update'; b.setAttribute('role', 'status'); t.textContent = 'App version ' + n.name + ' is ready';
+    a.href = 'https://uplinkmessenger.com/downloads/uplink-under-the-hood.apk'; a.textContent = window.UplinkBook.update ? 'Update' : 'Download';
+    if (window.UplinkBook.update) a.onclick = function (e) { e.preventDefault(); window.UplinkBook.update(); };
+    x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Not now'); x.onclick = function () { b.remove(); };
+    b.append(t, a, x); document.body.append(b);
+  }).catch(function () {});
   // The reading themes, as an e-reader's: paper, white and
   // night, in turn. Paper and white are the docs' light look with warm grounds; night is the docs' dark.
   var THEMES = ['paper', 'white', 'dark'], NAMES = { paper: 'Paper', white: 'White', dark: 'Night' }; // white, not sepia (Matt)

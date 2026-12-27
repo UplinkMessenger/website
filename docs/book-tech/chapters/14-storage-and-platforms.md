@@ -20,10 +20,10 @@ Every Uplink device has the same four kinds of storage, though each platform pro
  |                                                                 |
  |  +------------------+   +------------------------------------+  |
  |  | Conversations    |   | Files out of any backup            |  |
- |  | Android: its own |   | each space's messages, the relay   |  |
- |  | SMS database;    |   | ledger, routes used, a paired      |  |
- |  | elsewhere: the   |   | computer's sealed cache            |  |
- |  | app's own file   |   |                                    |  |
+ |  | the core's       |   | the relay ledger, routes used, a   |  |
+ |  | database; texts  |   | paired computer's sealed cache,    |  |
+ |  | in Android's own |   | fetched helpers                    |  |
+ |  | SMS database     |   |                                    |  |
  |  +------------------+   +------------------------------------+  |
  +-----------------------------------------------------------------+
             |  sealed only
@@ -41,6 +41,8 @@ Every Uplink device has the same four kinds of storage, though each platform pro
 ### Choices
 
 The app's choices are a flat set of named strings: settings, the look, what was switched on, small lists, the routes switched off, a device's names on the network. On Android they are the platform's own preferences file, which the native side reads too where a choice is its to act on (whether to send delivery reports, what a notification previews). On other platforms they live inside the app's own store.
+
+The core reads them, keeps the settings in its database, and decides which are shared with the account's other devices; the app keeps a copy at hand for drawing.
 
 Writes are batched: several changes made together become one write of the newest values, because writing the whole file for each change once made the app slow.[^1]
 
@@ -77,11 +79,14 @@ Which secret store depends on the platform:
 Where conversations live is the clearest difference between platforms.
 
 - **Android stores SMS and MMS in its system database.** Uplink keeps unsent drafts and the original words of edited messages separately under an Android Keystore key. These records are excluded from cloud backup and device transfer. Once Android confirms deletion, Uplink removes a deleted message's original or a deleted conversation's originals and draft. Hiding a conversation while another app manages SMS does not confirm deletion. A paired computer asks the phone for texts.
-- **Friends' chats by username, on every platform, and everything on an iPhone, a lone computer or a browser,** live in the app's own state: one JSON document holding the conversations, the choices, friends and the circles' and spaces' keys. On an iPhone or a computer it is a file in the app's folder, written beside itself and moved into place so it is never half written; in a browser it is a record in the page's database.
+- **Friends' chats by username, on every platform, and everything on an iPhone, a lone computer or a browser,** live in the **core's database**. It is one SQLite file in the app's folder, in which each part of the core has tables of its own: conversations, what spaces keep, other networks' chats, search, summaries, the assistant's chats and settings. In a browser, which has no files, the same rows are kept as sealed blocks in the page's database.
+- **What is left of the app's state,** its choices and small lists, is one JSON document, written beside itself and moved into place so it is never half written.
 
-> **Not yet.** With the new core, friends' conversations and what spaces keep move out of such documents into a SQLite database of the core's own, and what is there already is read into it once (Chapter 5).
+> **Key idea.** What one event changes in the database, in however many tables, is kept together or not at all. A computer that loses power in the middle never comes back with a message counted but missing.
 
-If that state is there but can't be read, the app refuses to start rather than write over it, and keeps the unreadable copy aside.
+Before the core, all of this was in that one JSON document. The first time the new app starts, it reads what is there into the database, once. It goes on writing the older form beside its own for a while, so that putting the version before back still finds the conversations.
+
+A damaged database is put aside, never written over, and the core begins another from the older form where there is one. If the app's own state is there but can't be read, the app refuses to start rather than write over it, and keeps the unreadable copy aside.
 
 ### Files out of any backup
 
@@ -97,9 +102,10 @@ Some things are too large or too private for the choices, and have no business i
 
 What goes there:
 
-- **Each space's messages**, a file per space. The relay keeps a month of each space; a device keeps its own copy too.[^2]
 - **The relay ledger**: what went to each friend and came from them, without a word of any message, for comparing over Direct links to see whether the relay dropped anything (Part Three).
 - **Which route each conversation is on**, for a week.
+
+What a device keeps of each **space** is in the core's database. The relay keeps a month of each space; a device keeps its own copy too.[^2]
 
 A paired computer's cache of what it read from the phone lives in its own folder, every file sealed with AES-256-GCM under a key made from the pairing key, which is in the secret store. Unpairing deletes it.
 
@@ -172,7 +178,7 @@ iOS lets no app read or send texts (outside the EU, where iOS 26 gives the defau
 | Missing on iPhone | Why |
 |---|---|
 | Texts | iOS doesn't allow it |
-| Direct, Tor | The app carries no network core on iPhone yet |
+| Direct, Tor | The app carries no network core on iPhone yet (the core itself is there, as everywhere) |
 | Local network route | Saying something to a whole network needs an entitlement Apple grants app by app, not yet asked for |
 | Restarting after sign-in | iOS won't let an app restart itself; the person is asked to |
 | On-device model summaries | Would need a newer iOS than the app supports |
@@ -193,7 +199,7 @@ Computers are where the helpers live: the Go bridges run as child processes, eac
 
 ### The browser
 
-The web app is a full client in a page. It behaves as a device of its own with the storage described above, and leaves out what would need a folder, a helper program, native code, or a loopback proxy: no Direct, no local network route, no Tor or hop, no bridges, and calls only where its build has them. With no Direct route to compare it over, it keeps no ledger either.
+The web app is a full client in a page. It behaves as a device of its own with the storage described above, runs the same core, compiled to WebAssembly, and leaves out what would need a folder, a helper program, a native library, or a loopback proxy: no Direct, no local network route, no Tor or hop, no bridges, and calls only where its build has them. With no Direct route to compare it over, it keeps no ledger either.
 
 > **Why it's built this way.** One codebase on six platforms is only possible because each missing piece fails soft. A route that can't exist here simply isn't made, a feature that needs a native piece asks whether it is there, and every screen leaves out what the device can't do rather than offering it and failing.
 
@@ -201,11 +207,11 @@ The web app is a full client in a page. It behaves as a device of its own with t
 
 - Every device has choices, a secret store, its conversations, and files out of any backup; only the choices may be copied by the operating system.
 - Keys, recovery words, forward-secrecy keys and the Direct node key live in the secret store: Keystore on Android, Keychain on Apple devices, DPAPI on Windows, the desktop Secret Service on Linux, sealed records in a browser.
-- Android keeps SMS and MMS in its system database. Uplink protects drafts and edit history separately on that phone.
+- Conversations live in the core's SQLite database, where a change is kept whole or not at all. Android keeps SMS and MMS in its system database. Uplink protects drafts and edit history separately on that phone.
 - A browser keeps less (no words, no password key) and says honestly what its sealed storage can't protect against.
-- Android texts and wakes by data text; an iPhone has no texts, no Direct, no local network and is woken by push; computers host the bridges and the always-on routes; the browser leaves out anything native.
+- Android texts and wakes by data text; an iPhone has no texts, no Direct, no local network and is woken by push; computers host the bridges and the always-on routes; the browser runs the core as WebAssembly and leaves out anything native.
 
 [^1]: The performance audit found that every write of a choice rewrote the whole file and redrew the whole app. Now a change to a value it already has does nothing, and several changes together are one write.
-[^2]: Before 2026-12-05 a device kept a space's newest 300 messages in its choices, thumbnails included, all rewritten on every message. A browser still keeps them in its choices.
+[^2]: Before 2026-12-05 a device kept a space's newest 300 messages in its choices, thumbnails included, all rewritten on every message. Then it kept a file for each space, until the core's database took them in.
 [^3]: A verified phone number is the exception the design notes call out: it is kept as a hash too, but phone numbers are few enough that a hash can be worked back, so the server should be thought of as knowing a verified number.
 [^4]: The wake text carries nothing: it is not sealed, asks for no answer and goes only by SMS. It exists to get a closed Android app to connect and collect what the relay holds.

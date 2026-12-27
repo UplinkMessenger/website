@@ -22,7 +22,7 @@ Four layers stand between the composer and the network. Each knows only the one 
 - The **switchboard** seals, tries the routes in order and waits briefly for an answer; for arrivals it joins, opens, drops copies, answers and passes on.
 - A **route** carries already-sealed bytes and nothing else. For the relay, it rides one long-lived WebSocket.
 
-> **Architecture.** The interface between the switchboard and a route is small: start, stop, "do you reach this person", send, and a stream of what arrived, plus a few traits (the longest packet it carries, how many pieces it will take, whether it costs money, whether it wakes a closed app, how long to wait for an answer). Everything above that line is the same whichever route carries the bytes. Part One introduces the idea; this part shows what it buys.
+> **Architecture.** The interface between the switchboard and a route is small: start, stop, "do you reach this person", send, and a stream of what arrived, plus a few traits (the longest packet it carries, how many pieces it will take, whether it costs money, whether it wakes a closed app, how long to wait for an answer). Everything above that line is the same whichever route carries the bytes. The conversation layer and the switchboard are both in the core; the app holds the connections the routes use. Part One introduces the idea; this part shows what it buys.
 
 ## Step by step
 

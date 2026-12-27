@@ -78,7 +78,7 @@ Which plugins a person has switched on is synced across their devices, in the ac
 
 ## Plugins from other developers: data, not code
 
-A built-in plugin is code that Uplink's own team wrote. A plugin from anyone else is not code at all. It is one file of JSON that describes rules, and the app compiles those rules into the same classifier, tabs, buttons and incoming rules its own plugins provide. Nothing in the file runs as a program of its own.
+A built-in plugin is code that Uplink's own team wrote. A plugin from anyone else is not code at all. It is one file of JSON that describes rules, and the app's core compiles those rules into the same classifier, tabs, buttons and incoming rules its own plugins provide. Nothing in the file runs as a program of its own.
 
 That was the first kind, a **pack** of rules for texts, and most of this chapter describes it, since it is the kind that reads anything. Since 0.14.9 there are more kinds, under one format; they come after it.
 

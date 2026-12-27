@@ -42,6 +42,8 @@ The Uplink SDK is one public repository holding a written protocol, four librari
 | Protocol | `PROTOCOL.md`: the rules a space's chat is read by, in words, the same for every library | Held by the vectors |
 | Test vectors | Fixed inputs, the exact bytes every library must produce from them, and what every library must refuse | The core's and the pushes' are written by the Rust core; the rest by scripts beside the TypeScript library |
 
+> **Note.** The SDK's Rust core is not the app's core of Chapter 5. It speaks the protocol of spaces and nothing else, so that a program built on it carries only what it needs.
+
 > **Why it's built this way.** Each language has a native library rather than a thin wrapper around the Rust core. A Go service gets a Go library with Go's own idioms and no foreign code to ship; a web page gets plain JavaScript with no WebAssembly. The price is four implementations of the same protocol, which is why the vectors exist: they turn "four libraries that agree" from a hope into a test.
 
 > **Architecture.** The SDK talks to the same relays, the same rooms and the same wire format as the app. A message a bot writes with the Go library is opened by a phone running Uplink, and the other way round. There is no separate "developer" network.

@@ -165,7 +165,7 @@ The app's connections to its relay go through a second relay, the **hop**, with 
 
 ### Through Tor
 
-Every connection the app itself makes goes through Tor, using **Arti**, the Tor Project's own Tor in Rust, built into the app's core. Arti runs behind a SOCKS5 proxy on the device's loopback, started only when chosen. Names are resolved at the far end of Tor, never on the device. Each service gets circuits of its own (isolation by the host being reached), so no exit can tie two services together. A relay with an onion address is reached as an onion service, so the connection never leaves Tor.
+Every connection the app itself makes goes through Tor, using **Arti**, the Tor Project's own Tor in Rust, built into the app's network core. Arti runs behind a SOCKS5 proxy on the device's loopback, started only when chosen. Names are resolved at the far end of Tor, never on the device. Each service gets circuits of its own (isolation by the host being reached), so no exit can tie two services together. A relay with an onion address is reached as an onion service, so the connection never leaves Tor.
 
 Tor is in the Android, Mac, Windows and Linux builds, not an iPhone or a browser.
 
@@ -220,7 +220,6 @@ Tor is in the Android, Mac, Windows and Linux builds, not an iPhone or a browser
 - **Call media against a future quantum computer**, and identity signatures against one.
 - **A banned member returning** under a new identity through an old link; links can't be revoked.
 - **Files under a seed alone**: spaces outside circles and before a circle's first new key.
-- **Timing attacks on the Dart cryptography** on an iPhone or in a browser. The new core replaces it (Chapter 5).
 - **Other networks** whose chats appear in your inbox: they are sealed, or not, as those networks seal them.
 
 > **Why it's built this way.** Uplink chose not to hide metadata from the relay by default: doing so costs speed, battery and reliability for everyone. Instead it gives the relay as little as it can, keeps everything that matters sealed, and puts the stronger tools (Tor, hops, starting over) one switch away for the people who need them.

@@ -50,7 +50,7 @@ Direct is a peer-to-peer route between this device and the devices of the accoun
 - **Link helpers are the relay's.** iroh's public helpers are for development use only, so the app ships with none. The relay names up to four at sign-in, and all twenty of Uplink's relays do. With none, links work only between devices that can reach each other as they are, such as two on one network.
 - **A stream proves whose it is.** Each end sends a 16-byte nonce, then a proof: an HMAC-SHA256, under a key derived from what the two accounts already seal with, over both accounts, both node ids and both nonces. Nothing is sent or taken until the proof checks out. So a packet only ever goes to a device that proved it belongs to the right account.
 - **A phone's node runs only for a reason.** A node keeps its paths warm every few seconds, which would cost a phone megabytes a day and a radio that never sleeps. So on a phone it starts for a send of its own, a meeting it asked for or answered, or the relay being down while the app is in use, and stops two minutes after the last. A computer's stays up.
-- **On by default** wherever the build carries the core; not in the iPhone app or the browser yet. Only accepted friends (never group members or people who only asked) are linked with.
+- **On by default** wherever the build carries the network core; not in the iPhone app or the browser yet. Only accepted friends (never group members or people who only asked) are linked with.
 
 ### Limits
 
@@ -159,7 +159,7 @@ Uplink's VPN tunnels **the app's own traffic** through WireGuard to an exit on o
           |
    SOCKS5 proxy on loopback      (only this app's username accepted)
           |
-   WireGuard in the app's core   (boringtun for the protocol,
+   WireGuard in the network core (boringtun for the protocol,
           |                       a TCP/IP stack in Rust inside)
           |  UDP
    VPN node on a relay  --->  the internet
@@ -193,7 +193,7 @@ A dropped tunnel comes back with the same lease while it lasts; usage is reporte
 | One node | 100 people at once, 1 TB a month |
 | More data | 200 Stardust a GB, at most 100 GB bought in 30 days; bought data is spent after the free month and carries over |
 
-> **Not yet.** The core's VPN runs on Android, the Mac, Windows and Linux. An iPhone has no network core; its system tunnel is built but switched off until it is signed for one, and the app says "coming soon" there. A browser has none. Stardust is on a test network (Part Six).
+> **Not yet.** The network core's VPN runs on Android, the Mac, Windows and Linux. An iPhone has no network core; its system tunnel is built but switched off until it is signed for one, and the app says "coming soon" there. A browser has none. Stardust is on a test network (Part Six).
 
 ## In short
 
@@ -201,9 +201,9 @@ A dropped tunnel comes back with the same lease while it lasts; usage is reporte
 - Direct is iroh over QUIC between friends' and siblings' devices, with no public lookup, relay-named link helpers, proved streams, and a phone node that runs only when needed.
 - The local network route finds friends by beacons only they can recognise, padded with noise, and seals each link a second time.
 - SMS (133 bytes a text, up to six) is the only route that costs money and the only one that wakes a closed phone by itself; LoRa (200 bytes a piece, up to six) reaches where nothing else does.
-- The app's own connections leave by one exit, straight, through Tor, a relay hop, or the VPN: app-only WireGuard in the core behind a loopback SOCKS proxy, 5 GB a month free at 20 Mbit/s.
+- The app's own connections leave by one exit, straight, through Tor, a relay hop, or the VPN: app-only WireGuard in the network core behind a loopback SOCKS proxy, 5 GB a month free at 20 Mbit/s.
 
-[^1]: The design of the direct network, including what a link helper sees, is in the repository's OPEN_NETWORK design note, section 2. The core uses iroh 1.5 with port mapping on routers and iroh's metrics turned off.
+[^1]: The design of the direct network, including what a link helper sees, is in the repository's OPEN_NETWORK design note, section 2. The network core uses iroh 1.5 with port mapping on routers and iroh's metrics turned off.
 [^2]: The ledger keeps, per friend, what was sent and received (names and times, never words) for seven days and at most 500 of each, in files outside any backup. Without Direct, the relay is checked only by looking up friends' usernames again once a day.
 [^3]: The local network route's full design, including every rate limit, is in the repository's network design note under "The local network route".
 [^4]: Tor runs as Arti inside the same network core; the relay hop is a SOCKS proxy whose connections are WebSockets through another relay. An iPhone has no network core, so no Tor, but it can use a relay hop.

@@ -2,7 +2,7 @@
 
 *How Uplink is built: its security, how data travels, the relays, the SDK and the chain.*
 
-By Matt Wisniewski. Written for Uplink 0.16.6. To read on the web: https://uplinkmessenger.com/docs/under_the_hood/ · For a Kindle (EPUB): https://uplinkmessenger.com/docs/under_the_hood/Uplink-Under-the-Hood.epub
+By Matt Wisniewski. Written for Uplink on its Rust core. To read on the web: https://uplinkmessenger.com/docs/under_the_hood/ · For a Kindle (EPUB): https://uplinkmessenger.com/docs/under_the_hood/Uplink-Under-the-Hood.epub
 
 ## Before you start
 
@@ -16,7 +16,7 @@ There are seven parts. Each is meant to be read in a sitting: most take between 
 
 | Part | What it covers |
 |---|---|
-| One: The shape of Uplink | The programs that make up Uplink, how they fit together, identities and devices, what is stored where, and the new core that is about to hold the app's rules |
+| One: The shape of Uplink | The programs that make up Uplink, how they fit together, identities and devices, what is stored where, and the Rust core that holds the app's rules |
 | Two: How security works | The cryptography, how a message is sealed, forward secrecy, the post-quantum layer, groups, calls, recovery, and what each party can see |
 | Three: How data travels | A message's path end to end, delivery to a phone that's asleep, devices kept in step, files, calls, and the other routes besides the relays |
 | Four: The relays | The servers in the middle: what they keep, how they link into one network, and how to run your own |
@@ -56,13 +56,13 @@ Security writing tends to promise too much. This book tries not to. Where Uplink
 - Gaps and unfinished work are named as such.
 
 [^1]: Like this one. The app's documentation is at uplinkmessenger.com/docs, and Uplink's source is open at github.com/UplinkMessenger. It is under the MIT licence, except most of the helpers that talk to other chat networks, which are built on AGPL projects and stay under that licence.
-[^2]: Uplink 0.16.6, 25 December 2026. This is the book's second edition; the first described 0.13.65. The new core, in Chapter 5, comes after 0.16.6 and is described as it stood on 27 December.
+[^2]: This is the book's third edition, of 27 December 2026. It describes Uplink on its Rust core (Chapter 5), which reaches people with the release after 0.16.6. A copy that is 0.16.6 or older does what this book says with most of its rules written in Dart. The first edition described 0.13.65.
 
 ## Part One: The shape of Uplink
 
-Before sealing, relays or the chain, it helps to see the whole machine at once. Uplink is one app, written once and run on Android, iPhone, Mac, Windows, Linux and in a browser, with a handful of smaller programs around it: libraries in Rust for the network and for heavy work, a voice library in C, bridges to other chat networks, a browser extension, an app for looking after circles, and the relay that most traffic passes through.
+Before sealing, relays or the chain, it helps to see the whole machine at once. Uplink is one app, written once and run on Android, iPhone, Mac, Windows, Linux and in a browser, drawing its screens over one core in Rust, with a handful of smaller programs around it: a second Rust library for the network, a voice library in C, bridges to other chat networks, a browser extension, an app for looking after circles, and the relay that most traffic passes through.
 
-This part is the map. The first chapter names the programs and shows how the app itself is layered, including the one idea that explains most platform differences: the screens never know who answers them. The second follows the network layer, the switchboard, its routes, and the envelopes and packets they carry. The third is about who is who: the account, the identity key, the device, and why "one identity" and "one device" are not the same thing. The fourth says what each device keeps, where, and what never leaves it, and what each platform can and cannot do. The last is about what comes next: one Rust core that takes over the app's rules and leaves the screens to draw.
+This part is the map. The first chapter names the programs and shows how the app itself is layered, including the one idea that explains most platform differences: the screens never know who answers them. The second follows the network layer, the switchboard, its routes, and the envelopes and packets they carry. The third is about who is who: the account, the identity key, the device, and why "one identity" and "one device" are not the same thing. The fourth says what each device keeps, where, and what never leaves it, and what each platform can and cannot do. The last opens the core itself: one Rust library that holds the app's rules and leaves the screens to draw.
 
 Keep this part in mind as you read the rest. Each later part zooms into one box on this map.
 
@@ -75,16 +75,19 @@ Uplink looks like one app, and for the person using it, it is one. Underneath, i
 ```
                        +-----------------------------+
                        |          The app            |   Dart / Flutter
-                       |  screens . features . net   |   one codebase, six platforms
+                       |  screens, sockets, files    |   one codebase, six platforms
+                       +-----------------------------+
+                       |          The core           |   Rust: every rule,
+                       |  chats . keys . network     |   the same on all six
                        +--+-----------+-----------+--+
           native calls    |           |           |   child processes
        +------------------+   +-------+------+    +------------------+
        |                      |              |                       |
  +-----v------+        +------v-----+  +-----v------+         +------v------+
- | Rust       |        | Voice      |  | Platform   |         | Bridges     |
- | libraries  |        | library (C)|  | halves     |         | (Go), one   |
+ | Network    |        | Voice      |  | Platform   |         | Bridges     |
+ | core (Rust)|        | library (C)|  | halves     |         | (Go), one   |
  | Direct,Tor,|        | noise, gain|  | Kotlin,    |         | per network |
- | VPN, search|        | voice FX   |  | Swift, C++ |         +-------------+
+ | VPN        |        | voice FX   |  | Swift, C++ |         +-------------+
  +------------+        +------------+  +------------+
                                 |
              WebSocket hub      |   HTTPS
@@ -98,31 +101,31 @@ Uplink looks like one app, and for the person using it, it is one. Underneath, i
 
 | Program | Language | What it does |
 |---|---|---|
-| The app | Dart, on Flutter | Every screen and feature, the network layer, the account, and the cryptography of messages (a part of its own, built into the app) |
+| The app | Dart, on Flutter | Draws every screen, and does what only an app can: opens sockets and files, uses the camera and microphone, asks for permissions |
+| The core | Rust | What Uplink knows and decides: conversations, friends, circles and spaces, the cryptography, the switchboard, search, and a database of its own. Loaded into the app |
 | The relay | Dart, with nothing beyond Dart's own library | The hub devices sign in to; keeps sealed packets for devices that are away; rooms for circles and calls; account backups; usernames as hashes |
-| The network core | Rust | The Direct route (built on iroh: QUIC with hole punching), Tor (Arti), ML-KEM-768 arithmetic, the VPN's WireGuard tunnel |
-| The compute library | Rust | Work too heavy for Dart: search, reading long histories, pictures, sealing files, recordings |
+| The network core | Rust | The Direct route (built on iroh: QUIC with hole punching), Tor (Arti), the VPN's WireGuard tunnel |
 | The voice library | C | Noise suppression (RNNoise, or DeepFilterNet where built with it), gain up to 200% with a soft limiter, the voice changer's effects |
 | Platform halves | Kotlin, Swift, C++ | What only a platform can do: Android's texts and notifications, the Mac's Keychain and recorder, Windows' audio |
 | The bridges | Go | One helper program per outside chat network: Signal, WhatsApp, Matrix, Messenger, Instagram, Slack, Discord, X, Google Messages |
 | Uplink Admin | Dart, on Flutter | An app of its own for looking after circles and spaces, built from Uplink's own screens |
 | The browser extension | TypeScript | Captures sign-ins to outside networks in your browser and syncs them, sealed, to your devices |
 
-> **Architecture.** Only two boundaries matter for security: the app's own process (where keys live and things are sealed) and the network (where only sealed bytes travel). Every other program is either inside the first, like the Rust and voice libraries, which are loaded into the app, or outside the second, like the relay, which never holds a key that opens a message.
+> **Architecture.** Only two boundaries matter for security: the app's own process (where keys live and things are sealed) and the network (where only sealed bytes travel). Every other program is either inside the first, like the core, the network core and the voice library, which are loaded into the app, or outside the second, like the relay, which never holds a key that opens a message.
 
 ##### Libraries inside the app
 
-The Rust and C libraries are not separate processes. They are loaded into the app and called directly. The network core offers the app a narrow C interface: start a node, open a framed stream to another node, start and stop Tor, do an ML-KEM operation. It carries bytes and decides nothing; who may link, what a frame means and when a phone's node is allowed to run are all decided in Dart, above it.[^1]
+Three libraries are loaded into the app and called directly. None of them is a separate process.
 
-The network core is optional. A build without it simply has no Direct route, no Tor and the slower Dart fallback for post-quantum arithmetic, and the rest of the app works. If the library fails to load at run time, only those features are lost, and Settings says why.
+**The core** is the largest, and the app doesn't run without it. It holds the rules of everything in this book that happens on a device: what a message is, who may open it, which route it takes, what a circle's moderator may do. The app asks it, draws what it answers and carries out what it asks for. Chapter 5 is about how it works.
 
-The **compute library** joined it in 0.16.2. It does the heavy lifting where Dart was slow, such as searching everything a device holds, and it too decides nothing: a build without it does the same work in Dart, only slower.
+**The network core** is a different library, older and much smaller in scope. It offers a narrow C interface: start a node, open a framed stream to another node, start and stop Tor, bring up the VPN's tunnel. It carries bytes and decides nothing; who may link, what a frame means and when a phone's node is allowed to run are all decided in the core.[^1]
 
-> **Why it's built this way.** Keeping every rule in Dart, and the native libraries as plain workers, means the rules are tested once against a stand-in node, and the native code that has to be trusted is small.
+The network core is optional. A build without it simply has no Direct route, no Tor and no VPN of its own, and the rest of the app works. If it fails to load at run time, only those features are lost, and Settings says why.
 
-> **Not yet.** This is the arrangement that is about to turn round. A new Rust library, the core, takes the rules themselves out of Dart, takes in the compute library, and leaves the network core as it is. It is written and being tested, and Chapter 5 is about it.
+> **Why it's built this way.** One library for the rules means each is written once and tested once, whichever platform it runs on and whatever draws the screens. Keeping the network core apart from it means the code that dials strangers' machines holds no keys to messages and makes no decisions.
 
-The voice library sits inside WebRTC's own capture pipeline. It is handed the microphone ten milliseconds at a time, in place, before the audio is encoded with Opus. It runs on Android, Mac and Windows; each platform hooks it in differently but the C is the same.
+**The voice library** sits inside WebRTC's own capture pipeline. It is handed the microphone ten milliseconds at a time, in place, before the audio is encoded with Opus. It runs on Android, Mac and Windows; each platform hooks it in differently but the C is the same.
 
 ##### Helpers beside the app
 
@@ -132,7 +135,7 @@ On a Mac, Windows or Linux computer the helpers aren't part of the download. A h
 
 ##### The relay
 
-The relay is the one program people don't run on their own device (though they can: anyone may host one, and a computer can host one from inside the app). It is also written in Dart, deliberately with nothing beyond the language's standard library, so it is small to audit and easy to deploy. Its hub is a WebSocket that devices sign into with their key; around it sit plain HTTPS routes for files, invites, the marketplace and the rest. Part Four is about the relay in full.
+The relay is the one program people don't run on their own device (though they can: anyone may host one, and a computer can host one from inside the app). It is written in Dart, deliberately with nothing beyond the language's standard library, so it is small to audit and easy to deploy. Its hub is a WebSocket that devices sign into with their key; around it sit plain HTTPS routes for files, invites, the marketplace and the rest. Part Four is about the relay in full.
 
 ##### Uplink Admin
 
@@ -150,19 +153,19 @@ Uplink's main repository is the app, and since 24 December 2026 only the app. El
 |---|---|
 | The UI kit (Glacier) | The components every screen is drawn with |
 | The icon sets | Every icon the app draws |
-| The message cryptography | Sealing, forward secrecy, hybrid ML-KEM-768 + P-256, AES-GCM, file sealing, packets and the account's keys, in plain Dart |
+| The core | What Uplink knows and does, in Rust, with the Dart package that asks it and the worker a browser runs it in |
 | The offline routes | The carrier interface every route meets, and the routes that need no internet: the local network, and LoRa through Meshtastic |
 | The voice and video engine | Calls' WebRTC, the microphone's processing settings, a shared screen's sound, the leveller's arithmetic, and what a call's recording is made of |
 | The plugin kit | The plugin format, reading and checking a plugin file, its phrase language, and the review signature |
 | The relay | The server program |
-| The network core | Direct, Tor, ML-KEM arithmetic, the VPN tunnel |
+| The network core | Direct, Tor, the VPN tunnel |
 | The C voice library | Noise suppression, gain, the voice changer's effects |
 | The plugins | The plugins that are files: packs in the plugin format, with two worked examples |
 | The bridges | The Go helpers for outside networks, and how Telegram's own library is built |
 
-Others stand beside the main one, which doesn't include them: the new core (it takes the place of the message cryptography once the app uses it), the SDK for other people's apps and sites, Uplink Admin, the app that hosts a relay, the browser extension, the smart contracts, the website, and the documentation with both books.
+Others stand beside the main one, which doesn't include them: the SDK for other people's apps and sites, Uplink Admin, the app that hosts a relay, the browser extension, the smart contracts, the website, and the documentation with both books.
 
-> **Architecture.** What the main repository keeps is the app itself: the screens and the calls object behind them, the features (friends, groups, circles and spaces, the wallet, plugins as the app runs them, the outside networks), the switchboard with the relay's hub route, Direct and SMS, identity and storage, the compute library, and the platform halves. Each split part was cut free of the app before it moved, so the app depends on it and not the other way round.
+> **Architecture.** What the main repository keeps is the app itself: the screens and the calls object behind them, what carries packets for the core (the relay's sockets, Direct and SMS), the services it asks for on each system, and the platform halves. Each split part was cut free of the app before it moved, so the app depends on it and not the other way round.
 
 #### Inside the app: the layers
 
@@ -179,14 +182,15 @@ The app is the largest program by far, and it has a simple shape once you see it
  | own side  | on its own   | with a linked| before 0.13.62, as |
  | (texts)   | (no texts)   | phone's texts| the phone's self   |
  +-----------+--------------+--------------+--------------------+
- |  Features   friends . groups . circles . spaces . voice .    |
- |             notes . wallet . plugins . bridges               |
+ |  The core                                                    |
+ |    Features   friends . groups . circles . spaces . calls .  |
+ |               notes . wallet . plugins . other networks      |
+ |    Identity   account . keys . device names                  |
+ |    Network    switchboard . sealing . own room               |
+ |    Database   conversations . settings . search              |
  +--------------------------------------------------------------+
- |  Identity   account . keys . device names                    |
- +--------------------------------------------------------------+
- |  Network    switchboard . routes . sealing . own room        |
- +--------------------------------------------------------------+
- |  Storage    choices . secret store . files . databases       |
+ |  The host   sockets and routes . secret store . files .      |
+ |             camera . microphone . notifications              |
  +--------------------------------------------------------------+
 ```
 
@@ -204,19 +208,19 @@ Every screen asks one object for what it needs: the list of conversations, a thr
 
 > **Key idea.** Changing the answerer changes how the app works while every screen stays the same. That is why a computer with a phone linked shows texts and one on its own doesn't, without a single screen being written twice.
 
-The answerer on an iPhone, a lone computer and a browser is the same code, which speaks the same calls by the same names as Android's side, so the phone's start-up and screens run unchanged on all of them. Only where it keeps things differs: a folder and the Keychain on Apple devices, a folder on Windows and Linux, the browser's IndexedDB in a page (Chapter 4).
+Behind every one of them is the same core, so what a conversation is and what a tap does to it is the same on all of them. The answerer on an iPhone, a lone computer and a browser is the same code too, which speaks the same calls by the same names as Android's side. Only where it keeps things differs: a folder and the Keychain on Apple devices, a folder on Windows and Linux, the browser's IndexedDB in a page (Chapter 4).
 
 ##### The features
 
-Above the network sit the features, each a self-contained part of the app: friends by username, groups, circles and their spaces, calls, notes, the wallet, plugins, the outside networks. Each feature speaks to the network through one narrow surface: send this envelope to that person, or to my own devices, and tell me what arrives. None of them chooses a route or seals anything itself.
+Under the calls object is the core, and at its top sit the features, each a self-contained part of it: friends by username, groups, circles and their spaces, calls, notes, the wallet, plugins, the outside networks. Each feature speaks to the network through one narrow surface: send this envelope to that person, or to my own devices, and tell me what arrives. None of them chooses a route or seals anything itself.
 
 ##### The network layer
 
-At the bottom of the stack is the network layer, which the next chapter covers in full. Its central part is the **switchboard**: it seals each outgoing envelope, picks a route for it, falls back to another when the first can't carry it, opens what arrives, tells copies apart and answers. Below it are the **routes** (the code calls them carriers): the relay's hub, Direct, the local network, SMS and LoRa, each a plug-in that knows how to move bytes and nothing else.
+Below the features is the core's network layer, which the next chapter covers in full. Its central part is the **switchboard**: it seals each outgoing envelope, picks a route for it, falls back to another when the first can't carry it, opens what arrives, tells copies apart and answers. Below it are the **routes** (the code calls them carriers): the relay's hub, Direct, the local network, SMS and LoRa, each of which knows how to move bytes and nothing else. The core decides; the app holds the sockets, the radio and the SMS code that do the moving.
 
 ##### Storage
 
-Under everything is storage: the app's choices, a secret store for keys, files for larger things, and, on Android, the phone's own databases. Chapter 4 is a tour of it.
+Under everything is storage: the core's database for conversations and settings, a secret store for keys, files for larger things, and, on Android, the phone's own databases. Chapter 4 is a tour of it.
 
 #### One app, started differently
 
@@ -233,21 +237,21 @@ Then the network is set up, the routes start, and the screens draw.
 
 #### In short
 
-- Uplink is one Dart/Flutter app on six platforms, plus Rust libraries for the network and heavy work, a C voice library, Go bridges, a browser extension, Uplink Admin and a Dart relay.
-- The Rust and voice libraries are inside the app; the bridges are helper processes beside it, fetched when a network is first switched on and checked against a fingerprint in the app; the relay is a separate server that never holds a key to a message.
-- In 0.16.6 all rules live in Dart, and native code moves bytes and does heavy work. The new core moves the rules into one Rust library (Chapter 5).
+- Uplink is one app on six platforms: Flutter draws it, and one Rust library, the core, holds its rules. Beside them are the network core, a C voice library, Go bridges, a browser extension, Uplink Admin and a Dart relay.
+- The core, the network core and the voice library are inside the app; the bridges are helper processes beside it, fetched when a network is first switched on and checked against a fingerprint in the app; the relay is a separate server that never holds a key to a message.
+- The core decides and the app carries out. The network core moves bytes and decides nothing (Chapter 5 has the core in full).
 - Every screen asks one object, and which answerer stands behind it (Android, the device alone, the device with a linked phone's texts) is what makes the platforms differ.
-- The network layer sits at the bottom: features hand it envelopes; it seals, routes and opens them.
+- The network layer sits under the features, inside the core: they hand it envelopes; it seals, routes and opens them.
 
-[^1]: The core's own README lists what it never does: no address lookups, no DHT, no talking to servers the app did not name. The Direct route itself is covered in Part Three.
+[^1]: The network core's own README lists what it never does: no address lookups, no DHT, no talking to servers the app did not name. The Direct route itself is covered in Part Three.
 [^2]: Uplink and its Matrix helper use the MIT License. Most other chat helpers, including WhatsApp, use GNU AGPL v3.
 [^3]: Uplink Admin is offered from a page of the documentation, with downloads for each system, and at satellite.im/app/admin. It doesn't update itself yet: a newer version is downloaded again.
 [^4]: By default the extension holds its keys only in the browser's session storage, gone when the browser closes; "Stay signed in" keeps them on disk, sealed under a PIN the browser asks for once each time it starts. It never keeps your password.
-[^5]: The public repositories are under github.com/UplinkMessenger (formerly Satellite-im). The first parts were split out on 2026-12-05; the cryptography, the offline routes, the plugin kit and the voice engine followed on 2026-12-10, and the plugin packs on 2026-12-11. The others beside the app followed on 2026-12-24. The Discord voice bot, which once had a repository here too, was retired on 2026-12-10.
+[^5]: The public repositories are under github.com/UplinkMessenger (formerly Satellite-im). The first parts were split out on 2026-12-05; the offline routes, the plugin kit and the voice engine followed on 2026-12-10, and the plugin packs on 2026-12-11. The message cryptography, once a part in Dart, is in the core now. The others beside the app followed on 2026-12-24. The Discord voice bot, which once had a repository here too, was retired on 2026-12-10.
 
 ### 2. The switchboard, routes and envelopes
 
-Every message, receipt, ring and "typing…" Uplink sends between devices goes through one part of the app: the switchboard. It is the network layer's centre, and it is built around a single interchangeable piece, the **route**. This chapter explains how the two fit together, what crosses between devices, and how a route is chosen for each thing sent.
+Every message, receipt, ring and "typing…" Uplink sends between devices goes through one part of the core: the switchboard. It is the network layer's centre, and it is built around a single interchangeable piece, the **route**. This chapter explains how the two fit together, what crosses between devices, and how a route is chosen for each thing sent.
 
 #### The shape of it
 
@@ -302,6 +306,8 @@ The routes Uplink has:
 | **Own room** | 60 KB | The account's private room on the relay; named, reaching only the account's own devices |
 
 > **Note.** A data text is an SMS addressed to a port rather than to the inbox. Android hands it to the app listening on that port and to no other; it is never written to the phone's messages, so it works whether or not Uplink is the default texting app.[^2]
+
+> **Architecture.** The switchboard lives in the core (Chapter 5). A route has two halves: the core knows its rules, and the app has the socket, the radio or the SMS code behind it. The core asks the app to send these bytes, and is told what came of it.
 
 How each route works on the wire, with its limits, is Part Three's subject. Here what matters is that they all look the same from above.
 
@@ -714,10 +720,10 @@ Every Uplink device has the same four kinds of storage, though each platform pro
  |                                                                 |
  |  +------------------+   +------------------------------------+  |
  |  | Conversations    |   | Files out of any backup            |  |
- |  | Android: its own |   | each space's messages, the relay   |  |
- |  | SMS database;    |   | ledger, routes used, a paired      |  |
- |  | elsewhere: the   |   | computer's sealed cache            |  |
- |  | app's own file   |   |                                    |  |
+ |  | the core's       |   | the relay ledger, routes used, a   |  |
+ |  | database; texts  |   | paired computer's sealed cache,    |  |
+ |  | in Android's own |   | fetched helpers                    |  |
+ |  | SMS database     |   |                                    |  |
  |  +------------------+   +------------------------------------+  |
  +-----------------------------------------------------------------+
             |  sealed only
@@ -735,6 +741,8 @@ Every Uplink device has the same four kinds of storage, though each platform pro
 ##### Choices
 
 The app's choices are a flat set of named strings: settings, the look, what was switched on, small lists, the routes switched off, a device's names on the network. On Android they are the platform's own preferences file, which the native side reads too where a choice is its to act on (whether to send delivery reports, what a notification previews). On other platforms they live inside the app's own store.
+
+The core reads them, keeps the settings in its database, and decides which are shared with the account's other devices; the app keeps a copy at hand for drawing.
 
 Writes are batched: several changes made together become one write of the newest values, because writing the whole file for each change once made the app slow.[^1]
 
@@ -771,11 +779,14 @@ Which secret store depends on the platform:
 Where conversations live is the clearest difference between platforms.
 
 - **Android stores SMS and MMS in its system database.** Uplink keeps unsent drafts and the original words of edited messages separately under an Android Keystore key. These records are excluded from cloud backup and device transfer. Once Android confirms deletion, Uplink removes a deleted message's original or a deleted conversation's originals and draft. Hiding a conversation while another app manages SMS does not confirm deletion. A paired computer asks the phone for texts.
-- **Friends' chats by username, on every platform, and everything on an iPhone, a lone computer or a browser,** live in the app's own state: one JSON document holding the conversations, the choices, friends and the circles' and spaces' keys. On an iPhone or a computer it is a file in the app's folder, written beside itself and moved into place so it is never half written; in a browser it is a record in the page's database.
+- **Friends' chats by username, on every platform, and everything on an iPhone, a lone computer or a browser,** live in the **core's database**. It is one SQLite file in the app's folder, in which each part of the core has tables of its own: conversations, what spaces keep, other networks' chats, search, summaries, the assistant's chats and settings. In a browser, which has no files, the same rows are kept as sealed blocks in the page's database.
+- **What is left of the app's state,** its choices and small lists, is one JSON document, written beside itself and moved into place so it is never half written.
 
-> **Not yet.** With the new core, friends' conversations and what spaces keep move out of such documents into a SQLite database of the core's own, and what is there already is read into it once (Chapter 5).
+> **Key idea.** What one event changes in the database, in however many tables, is kept together or not at all. A computer that loses power in the middle never comes back with a message counted but missing.
 
-If that state is there but can't be read, the app refuses to start rather than write over it, and keeps the unreadable copy aside.
+Before the core, all of this was in that one JSON document. The first time the new app starts, it reads what is there into the database, once. It goes on writing the older form beside its own for a while, so that putting the version before back still finds the conversations.
+
+A damaged database is put aside, never written over, and the core begins another from the older form where there is one. If the app's own state is there but can't be read, the app refuses to start rather than write over it, and keeps the unreadable copy aside.
 
 ##### Files out of any backup
 
@@ -791,9 +802,10 @@ Some things are too large or too private for the choices, and have no business i
 
 What goes there:
 
-- **Each space's messages**, a file per space. The relay keeps a month of each space; a device keeps its own copy too.[^2]
 - **The relay ledger**: what went to each friend and came from them, without a word of any message, for comparing over Direct links to see whether the relay dropped anything (Part Three).
 - **Which route each conversation is on**, for a week.
+
+What a device keeps of each **space** is in the core's database. The relay keeps a month of each space; a device keeps its own copy too.[^2]
 
 A paired computer's cache of what it read from the phone lives in its own folder, every file sealed with AES-256-GCM under a key made from the pairing key, which is in the secret store. Unpairing deletes it.
 
@@ -866,7 +878,7 @@ iOS lets no app read or send texts (outside the EU, where iOS 26 gives the defau
 | Missing on iPhone | Why |
 |---|---|
 | Texts | iOS doesn't allow it |
-| Direct, Tor | The app carries no network core on iPhone yet |
+| Direct, Tor | The app carries no network core on iPhone yet (the core itself is there, as everywhere) |
 | Local network route | Saying something to a whole network needs an entitlement Apple grants app by app, not yet asked for |
 | Restarting after sign-in | iOS won't let an app restart itself; the person is asked to |
 | On-device model summaries | Would need a newer iOS than the app supports |
@@ -887,7 +899,7 @@ Computers are where the helpers live: the Go bridges run as child processes, eac
 
 ##### The browser
 
-The web app is a full client in a page. It behaves as a device of its own with the storage described above, and leaves out what would need a folder, a helper program, native code, or a loopback proxy: no Direct, no local network route, no Tor or hop, no bridges, and calls only where its build has them. With no Direct route to compare it over, it keeps no ledger either.
+The web app is a full client in a page. It behaves as a device of its own with the storage described above, runs the same core, compiled to WebAssembly, and leaves out what would need a folder, a helper program, a native library, or a loopback proxy: no Direct, no local network route, no Tor or hop, no bridges, and calls only where its build has them. With no Direct route to compare it over, it keeps no ledger either.
 
 > **Why it's built this way.** One codebase on six platforms is only possible because each missing piece fails soft. A route that can't exist here simply isn't made, a feature that needs a native piece asks whether it is there, and every screen leaves out what the device can't do rather than offering it and failing.
 
@@ -895,68 +907,75 @@ The web app is a full client in a page. It behaves as a device of its own with t
 
 - Every device has choices, a secret store, its conversations, and files out of any backup; only the choices may be copied by the operating system.
 - Keys, recovery words, forward-secrecy keys and the Direct node key live in the secret store: Keystore on Android, Keychain on Apple devices, DPAPI on Windows, the desktop Secret Service on Linux, sealed records in a browser.
-- Android keeps SMS and MMS in its system database. Uplink protects drafts and edit history separately on that phone.
+- Conversations live in the core's SQLite database, where a change is kept whole or not at all. Android keeps SMS and MMS in its system database. Uplink protects drafts and edit history separately on that phone.
 - A browser keeps less (no words, no password key) and says honestly what its sealed storage can't protect against.
-- Android texts and wakes by data text; an iPhone has no texts, no Direct, no local network and is woken by push; computers host the bridges and the always-on routes; the browser leaves out anything native.
+- Android texts and wakes by data text; an iPhone has no texts, no Direct, no local network and is woken by push; computers host the bridges and the always-on routes; the browser runs the core as WebAssembly and leaves out anything native.
 
 [^1]: The performance audit found that every write of a choice rewrote the whole file and redrew the whole app. Now a change to a value it already has does nothing, and several changes together are one write.
-[^2]: Before 2026-12-05 a device kept a space's newest 300 messages in its choices, thumbnails included, all rewritten on every message. A browser still keeps them in its choices.
+[^2]: Before 2026-12-05 a device kept a space's newest 300 messages in its choices, thumbnails included, all rewritten on every message. Then it kept a file for each space, until the core's database took them in.
 [^3]: A verified phone number is the exception the design notes call out: it is kept as a hash too, but phone numbers are few enough that a hash can be worked back, so the server should be thought of as knowing a verified number.
 [^4]: The wake text carries nothing: it is not sealed, asks for no answer and goes only by SMS. It exists to get a closed Android app to connect and collect what the relay holds.
 
-### 5. The new core
+### 5. The core
 
-Until now, almost everything Uplink knows and decides has been written in the same language as its screens. This chapter is about the largest change to that since the app began: one library in Rust, **the core**, that holds the rules, with the screens left to draw. It is written and in the open, and it is being tested; it has not reached anybody's device yet.
+Everything Uplink knows and decides is in one library, written in Rust: **the core**. The screens draw what it says and tell it what was tapped. This chapter opens it: what is inside, how the app talks to it, how it runs, and how it can be the same thing on a phone, a computer and a web page.
 
-> **Not yet.** Uplink 0.16.6, the version this book describes, does not have the new core. It arrives with a later release, once testing is done. Everywhere else in this book, "the app" means the app people have today, and a card says where the core will change something.
+> **Note.** The core reaches people with the release after 0.16.6. An older copy of the app keeps to the same rules, and talks to a new one as before, but has most of them written in Dart.
 
 #### The shape of it
 
 ```
-   TODAY (0.16.6)                       WITH THE CORE
- +--------------------------+         +--------------------------+
- | Dart                     |         | Dart / Flutter           |
- |  screens and animation   |         |  screens and animation   |
- |  messages, circles,      |         |  sockets, files, camera  |
- |  spaces, network rules,  |         +------------+-------------+
- |  sealing, storage        |                      | six C functions
- +--+--------+--------+-----+         +------------v-------------+
-    |        |        |               | The core (Rust)          |
- +--v---+ +--v---+ +--v----+          |  messages . circles .    |
- | net- | | com- | | voice |          |  spaces . network rules .|
- | work | | pute | | (C)   |          |  sealing . its database  |
- | core | | Rust | |       |          +--------------------------+
- | Rust | |      | |       |           beside it, as before: the
- +------+ +------+ +-------+           network core and voice (C)
+ +-------------------------------------------------------+
+ |  Dart / Flutter                                       |
+ |    screens and animation                              |
+ |    sockets . files . camera . microphone . prompts    |
+ +---------------------------+---------------------------+
+                             |  six C functions
+ +---------------------------v---------------------------+
+ |  The core (Rust)                                      |
+ |    messages . friends . circles . spaces .            |
+ |    network rules . sealing . search . its database    |
+ +-------------------------------------------------------+
+    beside it, deciding nothing:
+ +-----------------------+   +-----------------------+
+ | The network core      |   | The voice library     |
+ | (Rust) Direct,Tor,VPN |   | (C) noise, gain, FX   |
+ +-----------------------+   +-----------------------+
 ```
 
-Two things in this book are called a core, so it helps to keep them apart. The **network core** is the older one: Direct links, Tor and the VPN's tunnel. It carries bytes and decides nothing. **The core**, without another word, is the new one, and deciding is its whole job. The two stay separate libraries.
+Two things in this book are called a core, so it helps to keep them apart. The **network core** carries bytes for Direct links, Tor and the VPN's tunnel, and decides nothing. **The core**, without another word, is the one this chapter is about, and deciding is its whole job. They are separate libraries.
 
-#### Why move it
+#### Why one core
 
-- **One copy of each rule.** The same rule used to be written two to four times: in Dart, in Rust where Dart was too slow, in Kotlin for what an Android phone does with the app closed, and again for the browser, whose numbers work differently. Each copy had to be tested against the others. With the core there is one, on every platform.
+- **One copy of each rule.** Before the core, the same rule was written two to four times: in Dart, in Rust where Dart was too slow, in Kotlin for what an Android phone does with the app closed, and again for the browser, whose numbers work differently. Each copy had to be tested against the others. Now there is one, on every platform.
 - **Other faces.** Nothing in the core knows that Flutter is there. A command line, a native Mac app or a widget could sit on the same rules.
 - **Work off the screen's thread.** The core answers away from the thread that draws, so a busy conversation has less chance to hold up a scroll.
 - **Rules that can be replayed.** The way the core runs, described below, lets a test play days of messages between several devices in a moment, and get the same result every time.
 
-> **Why it's built this way.** The app was first built the other way round on purpose: every rule in Dart, and native code as small as possible. That was right for a young app, where one language meant one place to change. As the app grew, the same reasoning (write each rule once) came to point at a library every platform can share. What it costs is a build that needs Rust for every system, and no second implementation to fall back on.
+> **Why it's built this way.** The app was first built the other way round on purpose: every rule in Dart, and native code as small as possible. That was right for a young app, where one language meant one place to change. As the app grew, the same reasoning (write each rule once) came to point at a library every platform can share. So the rules moved, a part at a time, each held to what the Dart before it had answered. What it costs is a build that needs Rust for every system, and no second implementation to fall back on.
 
-#### What moved, and what stayed
+#### Who does what
 
-| In the core | Still in the app |
+| The core | The app around it |
 |---|---|
 | Conversations: order, unread counts, edits, what was read, what waits to be sent | Drawing them, and every animation |
 | Sealing and opening, keys, signatures, ML-KEM-768 | The platform's secret store, and signing with keys it holds |
 | The switchboard: which route, when to try again, what is a copy | The sockets themselves, and the SMS and local network code |
-| Friends, groups, circles, spaces and who may do what | Files, the camera, the microphone, notifications |
+| Friends, groups, circles, spaces and who may do what | Notifications, as the core words them |
+| Calls: who is in one, who is connected to whom, what rings | The microphone, the camera and WebRTC |
+| Files: the lists, the order of transfers, each step of a folder's sync | Reading and writing the disk, and the requests to the relay |
 | What an account's devices keep the same | Asking for permissions |
-| Automod, search, the lock's rules, the vault, plugin packs | The wallet's and the lock's prompts |
+| Other networks' chats, and how each helper program is spoken with | Starting the helpers, and the sign-in windows |
+| Search, the automod, plugin rules, the lock, the vault, the wallet's payments | The prompts for a PIN, a fingerprint or a payment |
+| What a language model is asked, and what is made of the answer | Running the model, or calling the service |
 
-The network core and the voice library stay as they were, and so do the relay, the bridges and the browser extension. The SDK has a Rust library of its own, for spaces; it is a different one, and Part Five covers it.
+> **Key idea.** The app around the core is a **host**. It has hands and no opinions: it opens this socket, writes this file, shows this notice, because the core asked, and reports what came of it.
+
+The relay, the bridges and the browser extension are programs of their own and are not part of the core. The SDK has a Rust library too, for spaces; it is a different one, and Part Five covers it.
 
 #### One door
 
-The app reaches the core through six C functions, and no more will be needed. They carry bytes: the app asks for room, writes its request there and hands it over; it reads the answer where it lies and gives the room back, which is wiped, since it may have held a key or somebody's words.
+The app reaches the core through six C functions, and no more are needed however many calls there are. They carry bytes: the app asks for room, writes its request there and hands it over; it reads the answer where it lies and gives the room back, which is wiped, since it may have held a key or somebody's words.
 
 Which call is meant is inside the bytes. Every call is a Rust function written once, in a table, and the Dart side of each is generated from it, with its types. Both sides carry a number made from every name and type in that table, and compare it before the first call. So an app and a core from different builds stop at once, and never misread each other.
 
@@ -997,9 +1016,9 @@ If a turn fails, the core is thrown away with whatever that turn had half change
 
 #### A database of its own
 
-Today a computer or an iPhone keeps friends' conversations and much else in one JSON document, written whole (Chapter 4). The core keeps them in a **SQLite database**: one file, in which each part has tables of its own, and a message is a row. What a turn changes, in however many tables, is kept together or not at all, so a computer that loses power never comes back with a message counted but missing.
+The core keeps conversations, what spaces keep, other networks' chats, search and settings in a **SQLite database**: one file, in which each part has tables of its own, and a message is a row. It took the place of one JSON document that was written whole (Chapter 4). What a turn changes, in however many tables, is kept together or not at all, so a computer that loses power never comes back with a message counted but missing.
 
-A damaged database is put aside, never written over, and the core starts another. What an older version left is read in the first time the new one starts, and the core goes on writing the older form beside its own for a while, so that going back to the version before still finds the conversations.
+A damaged database is put aside, never written over, and the core starts another. What an older version left is read in the first time the core starts, and it goes on writing the older form beside its own for a while, so that going back to the version before still finds the conversations.
 
 On Android, texts stay where they are, in the phone's own SMS database.
 
@@ -1007,40 +1026,53 @@ On Android, texts stay where they are, in the phone's own SMS database.
 
 The same core runs in a page, compiled to **WebAssembly**, with a second copy of it in a worker for calls that take their time. A page has no files, so the core hands the app its rows in blocks, and they go into the browser's database, sealed as everything there is.
 
-It changes one thing about the page: its content policy has to allow WebAssembly to run.
+It asks one thing of the page: its content policy has to allow WebAssembly to run.
 
 > **Tip.** The cryptography is where a browser changes most. The page runs the same ML-KEM and the same AES-GCM code as every other platform, in place of versions written around the way a browser counts.
 
 #### Android with the app closed
 
-A phone gets messages while no screen exists. Android starts a small Kotlin part of the app then, and starting Flutter for one notification would be slow and heavy. So Kotlin used to know some of the rules itself: which text is a sign-in code, what a notification may say. With the core, Kotlin asks the same library through the same door, and gets the same answer the open app would.
+A phone gets messages while no screen exists. Android starts a small Kotlin part of the app then, and starting Flutter for one notification would be slow and heavy. So Kotlin asks the core through the same door: which text is a sign-in code, what a notification may say. It gets the same answer the open app would. Before the core, Kotlin had to know those rules itself.
 
 #### How it is checked
 
-- **Recordings of the app before it.** For each part that moved, what the older code answered was written down first, as files of examples. The core is held to them.
-- **Talking to the release.** Test devices with the new app are set beside devices running 0.16.6 itself, on a relay of their own, and made to exchange messages, circles, spaces and calls both ways.
-- **Updating from the release.** Folders written by 0.16.6 are opened with the new app, to see that everything is still there.
+- **Recordings of the app before it.** For each part, what the older Dart answered was written down first, as files of examples. The core is held to them.
+- **Talking to the version before.** Test devices with the core are set beside devices running 0.16.6 itself, on a relay of their own, and made to exchange messages, circles, spaces and calls both ways.
+- **Updating from the version before.** Folders written by 0.16.6 are opened with the core, to see that everything is still there.
 - **Its own tests**: a little over 3,200, among about 310,000 lines of Rust, tests included.[^1]
 
-> **Not yet.** Automatic tests are not people using it. The new app still has to be used by hand on each platform before it goes out, and the iPhone's turn comes last.
+#### What it changed
+
+| On one Mac, busy with other work | Before | With the core |
+|---|---|---|
+| Signing something | 2.5 ms | 0.03 ms |
+| One more message in a chat of 100,000, all of it loaded | 552 to 1,022 ms | 8 to 27 ms |
+| 200 messages arriving in a space of 5,000 | 328 ms | 33 to 70 ms |
+| Sending a message, the part that holds up drawing | 1.2 to 1.5 ms | 0.4 to 0.5 ms |
+| 400 messages sent at once, each from start to finish | 1.1 to 1.2 ms | 1.8 to 1.9 ms |
+| The library's size in the Mac app | 2.1 MB | 10.3 MB |
+| What a visitor of the web app downloads for it, compressed | nothing | 1.8 MB |
+
+The last three are worse, and are here for that reason.[^2] For most people the speed was never the point: the chats that gain are the very long ones. What everybody gains is that a rule mended once is mended everywhere.
 
 #### Reading it, or building on it
 
-The core is a public repository of its own, MIT like the app, and Uplink includes it at a pinned commit. Its documentation says how to put another interface on top: keep a small conversation with yourself first, then connect the platform's services one at a time.[^2] It also has a command for plugin authors, which checks a plugin file with exactly the rules the app will use.
+The core is a public repository of its own, MIT like the app, and Uplink includes it at a pinned commit. Its documentation says how to put another interface on top: keep a small conversation with yourself first, then connect the platform's services one at a time.[^3] It also has a command for plugin authors, which checks a plugin file with exactly the rules the app will use.
 
 > **Architecture.** The core is not a service and has no server. It is a library inside the app, on the person's device, and it holds keys only as long as the app's process does. Nothing about what Uplink's relays can see changes with it.
 
 #### In short
 
-- The core is one Rust library that will hold Uplink's rules on every platform, leaving Flutter to draw. It is written and public, is being tested, and is not in 0.16.6.
-- It is a different library from the network core, which goes on carrying Direct, Tor and the VPN.
+- The core is one Rust library that holds Uplink's rules on every platform. Flutter draws, and the app around the core carries out what it asks for.
+- It is a different library from the network core, which carries Direct, Tor and the VPN and decides nothing.
 - The app reaches it through six C functions; the Dart side of every call is generated, and mismatched builds refuse to talk.
 - It runs in turns, with no thread, clock, disk or network of its own, so the same events always end the same way.
-- Conversations move from one JSON document into a SQLite database, where a turn's changes are kept together or not at all.
+- Conversations are in a SQLite database, where a turn's changes are kept together or not at all.
 - A browser runs the same core as WebAssembly, and Android asks it with the app closed.
 
 [^1]: Counted on 27 December 2026.
-[^2]: At github.com/UplinkMessenger/core. Its documentation has a guide to building another interface, a list of what each platform must provide, and a map of where each feature starts.
+[^2]: The core was built for release and the Dart as tests run it, so the app itself gains less than the first rows say. A phone and a browser had not been timed when this was written.
+[^3]: At github.com/UplinkMessenger/core. Its documentation has a guide to building another interface, a list of what each platform must provide, and a map of where each feature starts.
 
 ## Part Two: How security works
 
@@ -1098,21 +1130,21 @@ Uplink uses no cipher of its own invention. Everything is a published standard, 
 | Hashing | SHA-256; SHA-512 for safety numbers | names, commitments, fingerprints |
 | Password stretching | Argon2id | the account password, the app lock's PIN |
 | Recovery words | BIP-39, BIP-32, secp256k1, Keccak-256 | the account's Ethereum-style address |
-| Randomness | Fortuna, seeded from the system's secure random | every key, nonce and id |
+| Randomness | The system's own secure random | every key, nonce and id |
 
 ##### Why P-256
 
-P-256 is the curve the platforms themselves support. On an Android phone the app's own key pair is the one its SMS encryption already keeps in Android's protected store, and the phone's native code and the shared Dart code are held to make the same pair key from the same two key pairs.[^1] P-256 signatures can also be checked natively on Monad, which is what lets a username record on the chain be changed only by the identity's own key (Part Six covers it).
+P-256 is the curve the platforms themselves support. On an Android phone the app's own key pair is the one its SMS encryption already keeps in Android's protected store, and Android's protected store and the core are held to make the same pair key from the same two key pairs.[^1] P-256 signatures can also be checked natively on Monad, which is what lets a username record on the chain be changed only by the identity's own key (Part Six covers it).
 
-##### A faster AES-GCM
+##### One implementation, in Rust
 
-The first version of the app used a widely used Dart cryptography library for AES-GCM, and its GHASH (the part of GCM that computes the tag) ran at under 2 MB/s. Every file sent to a Files space went up and came down at that speed, whatever the connection. So the app carries its own GCM: the same bytes, with GHASH done by the 4-bit table method that most C libraries use, on two 64-bit halves. It is about ten times faster.
+All of it runs in the core (Chapter 5), and there is one implementation for every platform, a browser's included. The core writes none of the arithmetic itself. It uses the RustCrypto project's libraries for AES-GCM, P-256, the hashes and Argon2id, and Cryspen's libcrux for ML-KEM-768, each pinned to an exact version. What the core adds is the order things are put together in: which key, which label, which bytes are covered by which tag.
 
-There is a catch. In a browser, Dart's integers are JavaScript's numbers, and bitwise operations keep only 32 bits of them. The fast code would run there and produce wrong tags with nothing to say so. So a browser build uses the library's own slower GCM instead. Tests hold each version to the other, to the library, and to the answers printed in the GCM paper.
+It wasn't always so. The app's first cryptography was in Dart, and Dart is a poor place for it. AES-GCM from a widely used library ran at under 2 MB/s, so the app came to carry a faster version of its own. In a browser, where Dart's integers are JavaScript's numbers, that version would have produced wrong tags with nothing to say so, so the browser needed another. A signature took about two and a half milliseconds; in the core it takes about 28 millionths of a second on a Mac.[^2]
 
-> **Not yet.** With the new core (Chapter 5) all of this is one implementation in Rust, the same on every platform, a browser's included, and the Dart versions go.
+The older code was still useful once more. What it produced was recorded before it was removed, and the core is held to those bytes, to the published test vectors, and to the answers of other implementations.
 
-> **Why it's built this way.** Writing your own implementation of a standard is risky; writing your own *algorithm* is reckless. Uplink does the first only where speed made it necessary, and only with a reference to be checked against at every build.
+> **Why it's built this way.** Writing your own implementation of a standard is risky; writing your own *algorithm* is reckless. Uplink never did the second, and once did the first where speed made it necessary. With the core it needs neither: the primitives come from libraries many others use and read.
 
 #### Your identity
 
@@ -1156,7 +1188,7 @@ So that a new device can sign in with a username and password instead of the wor
 
 Each sealed copy is bound, through GCM's additional data, to the account's address and to which copy it is, so a blob moved to another account or swapped between the two kinds does not open. The Argon2id settings travel with the blob, so they can be raised later without stranding old backups. They can't be lowered: the app refuses settings from a relay or a blob that are weaker than the ones in the table, before it makes anything from the password.
 
-The relay never sees the password. Before it hands over the password copy, it asks for proof that the asker knows it: a value derived from the password's key by HKDF under a label of its own, which opens nothing. The relay keeps only the SHA-256 of that proof.[^2]
+The relay never sees the password. Before it hands over the password copy, it asks for proof that the asker knows it: a value derived from the password's key by HKDF under a label of its own, which opens nothing. The relay keeps only the SHA-256 of that proof.[^3]
 
 Guesses at the password are counted by where they come from. One place (a network address) has only a few an hour at an account, and after the first wrong ones it waits longer before each next one. The counts outlast a restart of the relay.
 
@@ -1284,8 +1316,9 @@ A **vouch** is a signed "I have checked this friend's key": it names the voucher
 - Replays are caught in memory, for 40 days across restarts, and finally by deleting the keys they would need.
 - Safety numbers and vouches are how people, not software, rule out a key swapped at the start.
 
-[^1]: The shared code and the Android code are tested against the same made-up key pair to produce identical bytes.
-[^2]: The relay's account records are described in Part Four. What it stores for the password is a SHA-256 of a derived proof, never the password or the key that opens the backup.
+[^1]: The core and Android's own code are tested against the same made-up key pair to produce identical bytes.
+[^2]: 28 microseconds against 2,540, on one Mac that was busy with other work.
+[^3]: The relay's account records are described in Part Four. What it stores for the password is a SHA-256 of a derived proof, never the password or the key that opens the backup.
 
 ### 7. Forward secrecy and post-quantum
 
@@ -1368,7 +1401,7 @@ Each packet stands alone. There is no chain of state to fall out of step, so los
 
 ##### What it costs in time
 
-Each elliptic-curve operation takes a few milliseconds in the app's Dart code; sealing for three devices takes about 20 ms, against about 0.06 ms for the pair seal. So sealing and opening run on one long-lived background worker, not on the thread that draws the screens. Jobs go through it in order. Each has 5 seconds; if the worker dies, waiting jobs are failed, the next one starts a new worker, and a failed job is retried on the main thread so the queue never sticks.
+Very little. An elliptic-curve operation in the core takes well under a tenth of a millisecond on a recent computer, and sealing for a friend with three devices is a handful of them. In the Dart that came before it, each took a few milliseconds and the whole about 20. It also happens away from the thread that draws the screens, in the order things were sent, so a busy conversation doesn't hold up a scroll.
 
 #### When a device can't open a packet
 
@@ -1452,18 +1485,11 @@ The packet starts with a zero, which no forward-secret packet from before can (i
 
 The ML-KEM public key (1,184 bytes) is offered with the prekey until every device of the other account says it holds it, then stops until the next prekey.
 
-##### Two implementations
+##### The implementation
 
-The app carries two implementations of ML-KEM-768, held byte for byte to each other and to Go's standard library and OpenSSL:
+Every platform uses the same ML-KEM-768: Cryspen's **libcrux**, inside the core. It is formally verified, which means its code was proved, by machine, to do what the standard says, and it is written to take the same time whatever the secret is. An operation takes about 10 microseconds. An iPhone and a browser have it too; they used to run a slower version in Dart that could make no promise about timing.[^3]
 
-| Where | Implementation | Time per operation |
-|---|---|---|
-| Android, Mac, Windows, Linux | Cryspen's **libcrux**, in the app's network core; formally verified, constant-time | about 10 microseconds |
-| iPhone, browser, older cores | the app's own pure-Dart implementation | about 0.6 to 3 milliseconds |
-
-The Rust side wipes every secret it holds before letting go of it. The Dart side avoids branching on secrets where it can and reduces its numbers without a division, whose time can follow what is divided, but makes no constant-time promise; a local attacker timing it closely is outside the design.[^3]
-
-> **Not yet.** The new core (Chapter 5) uses libcrux everywhere, on an iPhone and in a browser too, and the Dart implementation goes with it. Sealing and opening then happen in Rust, off the thread that draws the screens.
+Its answers are held byte for byte to Go's standard library and to OpenSSL. The core wipes every secret it holds before letting go of it.
 
 ##### What it costs
 
@@ -1474,7 +1500,7 @@ The Rust side wipes every secret it holds before letting go of it. The Dart side
 | Key offers | about 6 KB a day per friend talked with |
 | A hundred messages a day with that friend | about 220 KB a day more |
 
-All of it runs on the background worker, so nothing feels slower.
+All of it runs in the core, off the thread that draws, so nothing feels slower.
 
 ##### What it covers
 
@@ -1494,7 +1520,7 @@ All of it runs on the background worker, so nothing feels slower.
 
 [^1]: The full design, with its review findings, is in the repository's forward secrecy design note.
 [^2]: The rotation was once a day; it was shortened to six hours on 5 December 2026, and the 38-day lifetime was set when the relay's hold grew from 7 to 30 days in 0.13.17.
-[^3]: On an Apple M-series Mac, the Dart implementation takes 0.6 to 0.7 ms per operation in the development VM, 1.1 to 1.8 ms in a release build and 2.5 to 3.1 ms in a browser. Sealing a text for two devices went from 7.8 ms to 10.7 ms; P-256 is the slow part.
+[^3]: The Dart version took 0.6 to 0.7 ms per operation on an Apple M-series Mac in the development VM, 1.1 to 1.8 ms in a release build and 2.5 to 3.1 ms in a browser. The first public version with ML-KEM used libcrux only where the network core was present.
 
 ### 8. Groups, circles, files and calls
 
@@ -1921,7 +1947,7 @@ The app's connections to its relay go through a second relay, the **hop**, with 
 
 ##### Through Tor
 
-Every connection the app itself makes goes through Tor, using **Arti**, the Tor Project's own Tor in Rust, built into the app's core. Arti runs behind a SOCKS5 proxy on the device's loopback, started only when chosen. Names are resolved at the far end of Tor, never on the device. Each service gets circuits of its own (isolation by the host being reached), so no exit can tie two services together. A relay with an onion address is reached as an onion service, so the connection never leaves Tor.
+Every connection the app itself makes goes through Tor, using **Arti**, the Tor Project's own Tor in Rust, built into the app's network core. Arti runs behind a SOCKS5 proxy on the device's loopback, started only when chosen. Names are resolved at the far end of Tor, never on the device. Each service gets circuits of its own (isolation by the host being reached), so no exit can tie two services together. A relay with an onion address is reached as an onion service, so the connection never leaves Tor.
 
 Tor is in the Android, Mac, Windows and Linux builds, not an iPhone or a browser.
 
@@ -1976,7 +2002,6 @@ Tor is in the Android, Mac, Windows and Linux builds, not an iPhone or a browser
 - **Call media against a future quantum computer**, and identity signatures against one.
 - **A banned member returning** under a new identity through an old link; links can't be revoked.
 - **Files under a seed alone**: spaces outside circles and before a circle's first new key.
-- **Timing attacks on the Dart cryptography** on an iPhone or in a browser. The new core replaces it (Chapter 5).
 - **Other networks** whose chats appear in your inbox: they are sealed, or not, as those networks seal them.
 
 > **Why it's built this way.** Uplink chose not to hide metadata from the relay by default: doing so costs speed, battery and reliability for everyone. Instead it gives the relay as little as it can, keeps everything that matters sealed, and puts the stronger tools (Tor, hops, starting over) one switch away for the people who need them.
@@ -2023,7 +2048,7 @@ Four layers stand between the composer and the network. Each knows only the one 
 - The **switchboard** seals, tries the routes in order and waits briefly for an answer; for arrivals it joins, opens, drops copies, answers and passes on.
 - A **route** carries already-sealed bytes and nothing else. For the relay, it rides one long-lived WebSocket.
 
-> **Architecture.** The interface between the switchboard and a route is small: start, stop, "do you reach this person", send, and a stream of what arrived, plus a few traits (the longest packet it carries, how many pieces it will take, whether it costs money, whether it wakes a closed app, how long to wait for an answer). Everything above that line is the same whichever route carries the bytes. Part One introduces the idea; this part shows what it buys.
+> **Architecture.** The interface between the switchboard and a route is small: start, stop, "do you reach this person", send, and a stream of what arrived, plus a few traits (the longest packet it carries, how many pieces it will take, whether it costs money, whether it wakes a closed app, how long to wait for an answer). Everything above that line is the same whichever route carries the bytes. The conversation layer and the switchboard are both in the core; the app holds the connections the routes use. Part One introduces the idea; this part shows what it buys.
 
 #### Step by step
 
@@ -2461,7 +2486,7 @@ The upload queue is kept on disk, so a file half sent when the app closes contin
 ##### Coming down
 
 1. The app reads in lots of 16 chunks (4 MB), several lots at once by Range: between two and four in parallel depending on the device's cores, and two during a call.
-2. Each lot is opened on its own core as it arrives, while others are still coming, and written in order.
+2. Each lot is opened on a processor core of its own as it arrives, while others are still coming, and written in order.
 3. A cut connection is tried again twice per lot.
 4. The finished file is checked against the SHA-256 in its description.
 5. It is marked as having come from the internet (the quarantine mark on a Mac, the zone mark on Windows), so the system treats it as any download. A program, a script or anything else that would run when opened is shown in its folder, never opened from the app.
@@ -2639,7 +2664,7 @@ Direct is a peer-to-peer route between this device and the devices of the accoun
 - **Link helpers are the relay's.** iroh's public helpers are for development use only, so the app ships with none. The relay names up to four at sign-in, and all twenty of Uplink's relays do. With none, links work only between devices that can reach each other as they are, such as two on one network.
 - **A stream proves whose it is.** Each end sends a 16-byte nonce, then a proof: an HMAC-SHA256, under a key derived from what the two accounts already seal with, over both accounts, both node ids and both nonces. Nothing is sent or taken until the proof checks out. So a packet only ever goes to a device that proved it belongs to the right account.
 - **A phone's node runs only for a reason.** A node keeps its paths warm every few seconds, which would cost a phone megabytes a day and a radio that never sleeps. So on a phone it starts for a send of its own, a meeting it asked for or answered, or the relay being down while the app is in use, and stops two minutes after the last. A computer's stays up.
-- **On by default** wherever the build carries the core; not in the iPhone app or the browser yet. Only accepted friends (never group members or people who only asked) are linked with.
+- **On by default** wherever the build carries the network core; not in the iPhone app or the browser yet. Only accepted friends (never group members or people who only asked) are linked with.
 
 ##### Limits
 
@@ -2748,7 +2773,7 @@ Uplink's VPN tunnels **the app's own traffic** through WireGuard to an exit on o
           |
    SOCKS5 proxy on loopback      (only this app's username accepted)
           |
-   WireGuard in the app's core   (boringtun for the protocol,
+   WireGuard in the network core (boringtun for the protocol,
           |                       a TCP/IP stack in Rust inside)
           |  UDP
    VPN node on a relay  --->  the internet
@@ -2782,7 +2807,7 @@ A dropped tunnel comes back with the same lease while it lasts; usage is reporte
 | One node | 100 people at once, 1 TB a month |
 | More data | 200 Stardust a GB, at most 100 GB bought in 30 days; bought data is spent after the free month and carries over |
 
-> **Not yet.** The core's VPN runs on Android, the Mac, Windows and Linux. An iPhone has no network core; its system tunnel is built but switched off until it is signed for one, and the app says "coming soon" there. A browser has none. Stardust is on a test network (Part Six).
+> **Not yet.** The network core's VPN runs on Android, the Mac, Windows and Linux. An iPhone has no network core; its system tunnel is built but switched off until it is signed for one, and the app says "coming soon" there. A browser has none. Stardust is on a test network (Part Six).
 
 #### In short
 
@@ -2790,9 +2815,9 @@ A dropped tunnel comes back with the same lease while it lasts; usage is reporte
 - Direct is iroh over QUIC between friends' and siblings' devices, with no public lookup, relay-named link helpers, proved streams, and a phone node that runs only when needed.
 - The local network route finds friends by beacons only they can recognise, padded with noise, and seals each link a second time.
 - SMS (133 bytes a text, up to six) is the only route that costs money and the only one that wakes a closed phone by itself; LoRa (200 bytes a piece, up to six) reaches where nothing else does.
-- The app's own connections leave by one exit, straight, through Tor, a relay hop, or the VPN: app-only WireGuard in the core behind a loopback SOCKS proxy, 5 GB a month free at 20 Mbit/s.
+- The app's own connections leave by one exit, straight, through Tor, a relay hop, or the VPN: app-only WireGuard in the network core behind a loopback SOCKS proxy, 5 GB a month free at 20 Mbit/s.
 
-[^1]: The design of the direct network, including what a link helper sees, is in the repository's OPEN_NETWORK design note, section 2. The core uses iroh 1.5 with port mapping on routers and iroh's metrics turned off.
+[^1]: The design of the direct network, including what a link helper sees, is in the repository's OPEN_NETWORK design note, section 2. The network core uses iroh 1.5 with port mapping on routers and iroh's metrics turned off.
 [^2]: The ledger keeps, per friend, what was sent and received (names and times, never words) for seven days and at most 500 of each, in files outside any backup. Without Direct, the relay is checked only by looking up friends' usernames again once a day.
 [^3]: The local network route's full design, including every rate limit, is in the repository's network design note under "The local network route".
 [^4]: Tor runs as Arti inside the same network core; the relay hop is a SOCKS proxy whose connections are WebSockets through another relay. An iPhone has no network core, so no Tor, but it can use a relay hop.
@@ -3613,6 +3638,8 @@ The Uplink SDK is one public repository holding a written protocol, four librari
 | Web component and dashboard | A space's chat on any web page, and a static page for its owner to host. The dashboard Uplink itself offers is now Uplink Admin, an app of its own | The TypeScript library |
 | Protocol | `PROTOCOL.md`: the rules a space's chat is read by, in words, the same for every library | Held by the vectors |
 | Test vectors | Fixed inputs, the exact bytes every library must produce from them, and what every library must refuse | The core's and the pushes' are written by the Rust core; the rest by scripts beside the TypeScript library |
+
+> **Note.** The SDK's Rust core is not the app's core of Chapter 5. It speaks the protocol of spaces and nothing else, so that a program built on it carries only what it needs.
 
 > **Why it's built this way.** Each language has a native library rather than a thin wrapper around the Rust core. A Go service gets a Go library with Go's own idioms and no foreign code to ship; a web page gets plain JavaScript with no WebAssembly. The price is four implementations of the same protocol, which is why the vectors exist: they turn "four libraries that agree" from a hope into a test.
 
@@ -5886,7 +5913,7 @@ Which plugins a person has switched on is synced across their devices, in the ac
 
 #### Plugins from other developers: data, not code
 
-A built-in plugin is code that Uplink's own team wrote. A plugin from anyone else is not code at all. It is one file of JSON that describes rules, and the app compiles those rules into the same classifier, tabs, buttons and incoming rules its own plugins provide. Nothing in the file runs as a program of its own.
+A built-in plugin is code that Uplink's own team wrote. A plugin from anyone else is not code at all. It is one file of JSON that describes rules, and the app's core compiles those rules into the same classifier, tabs, buttons and incoming rules its own plugins provide. Nothing in the file runs as a program of its own.
 
 That was the first kind, a **pack** of rules for texts, and most of this chapter describes it, since it is the kind that reads anything. Since 0.14.9 there are more kinds, under one format; they come after it.
 
@@ -6159,7 +6186,7 @@ Each helper is its own small Go program, built on the open-source client librari
 
 ##### One protocol for all of them
 
-The browser-session helpers all speak the same protocol, so one part of the app drives every one of them; the linked-device helpers speak close relatives of it. A request carries a number the app picks and an operation; each is answered by exactly one line with that number, either a result or an error in words a person can read. Events arrive unasked.
+The browser-session helpers all speak the same protocol, so one part of the core drives every one of them (the app starts the program and carries the lines); the linked-device helpers speak close relatives of it. A request carries a number the app picks and an operation; each is answered by exactly one line with that number, either a result or an error in words a person can read. Events arrive unasked.
 
 ```
 requests (app -> helper)            events (helper -> app)
@@ -6534,7 +6561,7 @@ Summaries can use a larger one, chosen in Settings › Messages › Summary qual
 | Very high | Qwen3.5 9B | 5.7 GB | Computers |
 | Ultra | Qwen3.5 27B | 16.7 GB, or a copy already in Ollama | Computers |
 
-The model is run by **llama.cpp**, compiled into the app, in a worker of its own so it never holds up the screen. It is loaded the first time it's asked something, holds about 1.3 GB of memory while loaded, and is let go after three minutes without a question. It answers one question at a time, in about half a second on a Mac with the smallest model. The larger ones take more of everything, and the app says so before one is chosen.
+The model is run by **llama.cpp**, compiled into the app, in a worker of its own so it never holds up the screen. The core writes the question, from the messages it holds, and keeps the answer; the app runs the model. It is loaded the first time it's asked something, holds about 1.3 GB of memory while loaded, and is let go after three minutes without a question. It answers one question at a time, in about half a second on a Mac with the smallest model. The larger ones take more of everything, and the app says so before one is chosen.
 
 > **Why it's built this way.** The platforms each offer a small model of their own (Apple Intelligence on a Mac or an iPhone, Gemini Nano on some Android phones, ML Kit's Smart Reply for English replies), and Uplink used those first. But each says things differently, and many devices have none. Running one model everywhere means a summary reads the same on a phone and a computer, and works on Windows and Linux, which have no built-in model at all.
 

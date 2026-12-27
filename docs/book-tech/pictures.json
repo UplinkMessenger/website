@@ -3,13 +3,13 @@
   "file": "11-programs.md",
   "n": 0,
   "kind": "picture",
-  "text": "This picture shows the whole Uplink system at a glance. At the top sits the app, written once in Dart and Flutter and run on six platforms. From it, lines lead down to four helpers: the Rust libraries, which handle direct links, Tor, the VPN and search; the voice library in C, for noise removal, gain and voice effects; the platform halves in Kotlin, Swift and C plus plus; and the bridges in Go, one child process per outside network. Below them, a WebSocket hub and HTTPS connect the app to the relay, which holds the hub, rooms, files, accounts and names. At the bottom left, the browser extension, used for sign-ins, also has an arrow leading to the relay."
+  "text": "This picture shows the whole Uplink system at a glance. At the top sits the app, drawn in Dart and Flutter, which also holds the sockets and files. Directly under it, inside the same program, is the core, in Rust, with every rule: chats, keys and the network, the same on six platforms. From there, lines lead down to four helpers: the network core in Rust, for direct links, Tor and the VPN; the voice library in C, for noise removal, gain and voice effects; the platform halves in Kotlin, Swift and C plus plus; and the bridges in Go, one child process per outside network. Below them, a WebSocket hub and HTTPS connect the app to the relay, which holds the hub, rooms, files, accounts and names. At the bottom left, the browser extension, used for sign-ins, also has an arrow leading to the relay."
  },
  {
   "file": "11-programs.md",
   "n": 1,
   "kind": "picture",
-  "text": "This picture shows the app as a stack of layers, from the screens at the top to storage at the bottom. The screens, such as conversations, spaces, settings and calls, talk only to the calls object, which answers requests like the conversations, send this, mark read, and who am I. Under it, the calls object splits four ways: Android's own side with texts, a device on its own without texts, a device using a linked phone's texts, and a computer paired before version 0.13.62 acting as the phone's self. Below that come the features, such as friends, groups, circles, voice, notes, wallet and bridges. Then identity, with the account, keys and device names, then the network layer with the switchboard, routes, sealing and the own room, and finally storage."
+  "text": "This picture shows the app as a stack of layers. At the top, the screens, such as conversations, spaces, settings and calls, talk only to the calls object, which answers requests like the conversations, send this, mark read, and who am I. Under it, the calls object splits four ways: Android's own side with texts, a device on its own without texts, a device using a linked phone's texts, and a computer paired before version 0.13.62 acting as the phone's self. Below that is the core, which holds the features, from friends and circles to the wallet and plugins; identity, with the account and keys; the network, with the switchboard and sealing; and its database. At the bottom is the host, the part of the app that has the sockets, the secret store, files, the camera, the microphone and notifications."
  },
  {
   "file": "12-switchboard.md",
@@ -57,13 +57,13 @@
   "file": "14-storage-and-platforms.md",
   "n": 0,
   "kind": "picture",
-  "text": "This picture shows the four kinds of storage on every Uplink device, and what reaches the relay. Inside the device box are choices, meaning settings, lists and small state, which the system may back up; the secret store, holding the identity key, recovery words, forward-secrecy keys, circle keys and the Direct node key, never in any backup; conversations, which on Android live in its own SMS database and elsewhere in the app's own file; and files kept out of any backup, such as each space's messages and a paired computer's sealed cache. An arrow marked sealed only leads down to the relay, which holds a sealed backup, sealed packets for a while, usernames and handles as hashes, and rooms' kept messages, sealed."
+  "text": "This picture shows the four kinds of storage on every Uplink device, and what reaches the relay. Inside the device box are choices, meaning settings, lists and small state, which the system may back up; the secret store, holding the identity key, recovery words, forward-secrecy keys, circle keys and the Direct node key, never in any backup; conversations, which are in the core's database, with texts in Android's own SMS database; and files kept out of any backup, such as the relay ledger, a paired computer's sealed cache and fetched helpers. An arrow marked sealed only leads down to the relay, which holds a sealed backup, sealed packets for a while, usernames and handles as hashes, and rooms' kept messages, sealed."
  },
  {
   "file": "15-core.md",
   "n": 0,
   "kind": "picture",
-  "text": "This picture compares the app today with the app on the new core. On the left, today's Dart part holds the screens and also the messages, circles, spaces, network rules, sealing and storage, and calls three separate libraries: the network core in Rust, the compute library in Rust, and the voice library in C. On the right, Dart and Flutter keep only the screens, animation, sockets, files and camera. Six C functions lead down to one Rust library, the core, which holds messages, circles, spaces, network rules, sealing and its own database. The network core and the voice library stay beside it as before."
+  "text": "This picture shows the app in two layers. On top, Dart and Flutter hold the screens, the animation, the sockets, files, the camera and the microphone. Six C functions lead down to one Rust library, the core, which holds messages, friends, circles, spaces, network rules, sealing, search and its own database. Beside it stand two smaller libraries that decide nothing: the network core in Rust, for direct links, Tor and the VPN, and the voice library in C."
  },
  {
   "file": "15-core.md",
@@ -231,7 +231,7 @@
   "file": "34-other-routes-vpn.md",
   "n": 3,
   "kind": "picture",
-  "text": "This picture shows the layers of Uplink's VPN, from top to bottom. At the top are Uplink's own connections. They go into a SOCKS5 proxy on the loopback address, which accepts only this app's username. Below that is WireGuard inside the app's core, using boringtun for the protocol and a TCP/IP stack written in Rust. From there, traffic goes over UDP to a VPN node on a relay, and an arrow leads from that node out to the internet."
+  "text": "This picture shows the layers of Uplink's VPN, from top to bottom. At the top are Uplink's own connections. They go into a SOCKS5 proxy on the loopback address, which accepts only this app's username. Below that is WireGuard inside the network core, using boringtun for the protocol and a TCP/IP stack written in Rust. From there, traffic goes over UDP to a VPN node on a relay, and an arrow leads from that node out to the internet."
  },
  {
   "file": "41-relay-program.md",

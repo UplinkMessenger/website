@@ -1,7 +1,7 @@
 {
  "name": "Uplink: Under the Hood",
  "short_name": "Under the Hood",
- "description": "The technical book of the Uplink messaging app, by Matt Wisniewski: how it is built, how its security works, how data travels, the relays, the SDK and Monad, and the new Rust core. Seven parts, each a sitting; read it here a chapter at a time, or download it for a Kindle.",
+ "description": "The technical book of the Uplink messaging app, by Matt Wisniewski: how it is built, how its security works, how data travels, the relays, the SDK and Monad, and the Rust core that holds its rules. Seven parts, each a sitting; read it here a chapter at a time, or download it for a Kindle.",
  "start_url": "./",
  "scope": "./",
  "id": "./",

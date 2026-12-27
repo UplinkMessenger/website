@@ -57,7 +57,7 @@ The upload queue is kept on disk, so a file half sent when the app closes contin
 ### Coming down
 
 1. The app reads in lots of 16 chunks (4 MB), several lots at once by Range: between two and four in parallel depending on the device's cores, and two during a call.
-2. Each lot is opened on its own core as it arrives, while others are still coming, and written in order.
+2. Each lot is opened on a processor core of its own as it arrives, while others are still coming, and written in order.
 3. A cut connection is tried again twice per lot.
 4. The finished file is checked against the SHA-256 in its description.
 5. It is marked as having come from the internet (the quarantine mark on a Mac, the zone mark on Windows), so the system treats it as any download. A program, a script or anything else that would run when opened is shown in its folder, never opened from the app.

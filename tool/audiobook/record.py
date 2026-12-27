@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """Reads the technical book aloud with Kokoro's Heart voice, on this computer, from tool/audiobook/lines.mjs's file.
 
-  python3.11 -m venv v && v/bin/pip install "kokoro>=0.9.4" soundfile torch==2.7.1 && v/bin/python -m spacy download en_core_web_sm
-  v/bin/python tool/audiobook/record.py <lines.json> ~/.config/uplink/audiobook/under_the_hood [--workers 3]
+  python3.11 -m venv v && v/bin/pip install mlx-audio "misaki[en]" soundfile torch==2.7.1
+  v/bin/pip install https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+  v/bin/python tool/audiobook/record.py <lines.json> ~/.config/uplink/audiobook/under_the_hood [--workers 2]
+
+It runs on Apple's graphics chip: two workers read about 17 times faster than speech on an M5 (the processor, 5 times).
 
 For each chapter: <chapter>.m4a, <chapter>.json (the second each line starts at) and <chapter>.txt (the lines, as the
 page has them); for each picture pictures/<chapter>-<n>.m4a. A chapter recorded already is left alone, so a run that
 stopped goes on where it was: delete a chapter's files to record it again. KEEP THE FOLDER: it is too big for git, and
 the site's deploy takes away whatever the build lacks. Needs ffmpeg.
 """
-import json, multiprocessing as mp, os, re, subprocess, sys, time
+import json, multiprocessing as mp, os, re, signal, subprocess, sys, time
 
 RATE = 24000
 UNITS = [(r'\b[kK]b(?:it)?/s\b', 'kilobits per second'), (r'\bMb(?:it)?/s\b', 'megabits per second'), (r'\bGb(?:it)?/s\b', 'gigabits per second'),
@@ -73,11 +76,10 @@ def record(jobs):
     import numpy as np
     global VOICE
     if 'VOICE' not in globals():
-        import torch, warnings
+        import warnings
         warnings.filterwarnings('ignore')
-        torch.set_num_threads(3)
-        from kokoro import KPipeline
-        VOICE = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M', device='cpu')
+        from mlx_audio.tts.utils import load_model
+        VOICE = load_model('mlx-community/Kokoro-82M-bf16')
     base = os.path.join(out, chapter['file'])
     t0 = time.time()
     parts, starts, at = [], [], 0
@@ -90,7 +92,7 @@ def record(jobs):
         if parts:
             add(quiet(.6 if head or line.get('pic') else .25))
         starts.append(round(at / RATE, 2))
-        said = np.concatenate([r.audio.numpy() for r in VOICE(spoken(line), voice='af_heart') if r.audio is not None])
+        said = np.concatenate([np.array(r.audio, dtype=np.float32).reshape(-1) for r in VOICE.generate(spoken(line), voice='af_heart', lang_code='a')])
         if line.get('pic'):
             save(said, os.path.join(out, 'pictures', line['pic'] + '.m4a'))
         add(said)
@@ -104,7 +106,7 @@ def record(jobs):
 
 if __name__ == '__main__':
     lines, out = sys.argv[1], os.path.expanduser(sys.argv[2])
-    workers = int(sys.argv[sys.argv.index('--workers') + 1]) if '--workers' in sys.argv else 3
+    workers = int(sys.argv[sys.argv.index('--workers') + 1]) if '--workers' in sys.argv else 2
     if '--print' in sys.argv:
         for c in json.load(open(lines)):
             for l in c['lines']:
@@ -113,6 +115,7 @@ if __name__ == '__main__':
     os.makedirs(os.path.join(out, 'pictures'), exist_ok=True)
     todo = [c for c in json.load(open(lines)) if not os.path.exists(os.path.join(out, c['file'] + '.json'))]
     todo.sort(key=lambda c: -sum(len(l['say']) for l in c['lines']))
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # so that its workers stop with it
     with mp.get_context('spawn').Pool(workers) as pool:
         for done in pool.imap_unordered(record, [(c, out) for c in todo]):
             print(done, flush=True)

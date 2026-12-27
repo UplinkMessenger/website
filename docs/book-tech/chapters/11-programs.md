@@ -7,16 +7,19 @@ Uplink looks like one app, and for the person using it, it is one. Underneath, i
 ```
                        +-----------------------------+
                        |          The app            |   Dart / Flutter
-                       |  screens . features . net   |   one codebase, six platforms
+                       |  screens, sockets, files    |   one codebase, six platforms
+                       +-----------------------------+
+                       |          The core           |   Rust: every rule,
+                       |  chats . keys . network     |   the same on all six
                        +--+-----------+-----------+--+
           native calls    |           |           |   child processes
        +------------------+   +-------+------+    +------------------+
        |                      |              |                       |
  +-----v------+        +------v-----+  +-----v------+         +------v------+
- | Rust       |        | Voice      |  | Platform   |         | Bridges     |
- | libraries  |        | library (C)|  | halves     |         | (Go), one   |
+ | Network    |        | Voice      |  | Platform   |         | Bridges     |
+ | core (Rust)|        | library (C)|  | halves     |         | (Go), one   |
  | Direct,Tor,|        | noise, gain|  | Kotlin,    |         | per network |
- | VPN, search|        | voice FX   |  | Swift, C++ |         +-------------+
+ | VPN        |        | voice FX   |  | Swift, C++ |         +-------------+
  +------------+        +------------+  +------------+
                                 |
              WebSocket hub      |   HTTPS
@@ -30,31 +33,31 @@ Uplink looks like one app, and for the person using it, it is one. Underneath, i
 
 | Program | Language | What it does |
 |---|---|---|
-| The app | Dart, on Flutter | Every screen and feature, the network layer, the account, and the cryptography of messages (a part of its own, built into the app) |
+| The app | Dart, on Flutter | Draws every screen, and does what only an app can: opens sockets and files, uses the camera and microphone, asks for permissions |
+| The core | Rust | What Uplink knows and decides: conversations, friends, circles and spaces, the cryptography, the switchboard, search, and a database of its own. Loaded into the app |
 | The relay | Dart, with nothing beyond Dart's own library | The hub devices sign in to; keeps sealed packets for devices that are away; rooms for circles and calls; account backups; usernames as hashes |
-| The network core | Rust | The Direct route (built on iroh: QUIC with hole punching), Tor (Arti), ML-KEM-768 arithmetic, the VPN's WireGuard tunnel |
-| The compute library | Rust | Work too heavy for Dart: search, reading long histories, pictures, sealing files, recordings |
+| The network core | Rust | The Direct route (built on iroh: QUIC with hole punching), Tor (Arti), the VPN's WireGuard tunnel |
 | The voice library | C | Noise suppression (RNNoise, or DeepFilterNet where built with it), gain up to 200% with a soft limiter, the voice changer's effects |
 | Platform halves | Kotlin, Swift, C++ | What only a platform can do: Android's texts and notifications, the Mac's Keychain and recorder, Windows' audio |
 | The bridges | Go | One helper program per outside chat network: Signal, WhatsApp, Matrix, Messenger, Instagram, Slack, Discord, X, Google Messages |
 | Uplink Admin | Dart, on Flutter | An app of its own for looking after circles and spaces, built from Uplink's own screens |
 | The browser extension | TypeScript | Captures sign-ins to outside networks in your browser and syncs them, sealed, to your devices |
 
-> **Architecture.** Only two boundaries matter for security: the app's own process (where keys live and things are sealed) and the network (where only sealed bytes travel). Every other program is either inside the first, like the Rust and voice libraries, which are loaded into the app, or outside the second, like the relay, which never holds a key that opens a message.
+> **Architecture.** Only two boundaries matter for security: the app's own process (where keys live and things are sealed) and the network (where only sealed bytes travel). Every other program is either inside the first, like the core, the network core and the voice library, which are loaded into the app, or outside the second, like the relay, which never holds a key that opens a message.
 
 ### Libraries inside the app
 
-The Rust and C libraries are not separate processes. They are loaded into the app and called directly. The network core offers the app a narrow C interface: start a node, open a framed stream to another node, start and stop Tor, do an ML-KEM operation. It carries bytes and decides nothing; who may link, what a frame means and when a phone's node is allowed to run are all decided in Dart, above it.[^1]
+Three libraries are loaded into the app and called directly. None of them is a separate process.
 
-The network core is optional. A build without it simply has no Direct route, no Tor and the slower Dart fallback for post-quantum arithmetic, and the rest of the app works. If the library fails to load at run time, only those features are lost, and Settings says why.
+**The core** is the largest, and the app doesn't run without it. It holds the rules of everything in this book that happens on a device: what a message is, who may open it, which route it takes, what a circle's moderator may do. The app asks it, draws what it answers and carries out what it asks for. Chapter 5 is about how it works.
 
-The **compute library** joined it in 0.16.2. It does the heavy lifting where Dart was slow, such as searching everything a device holds, and it too decides nothing: a build without it does the same work in Dart, only slower.
+**The network core** is a different library, older and much smaller in scope. It offers a narrow C interface: start a node, open a framed stream to another node, start and stop Tor, bring up the VPN's tunnel. It carries bytes and decides nothing; who may link, what a frame means and when a phone's node is allowed to run are all decided in the core.[^1]
 
-> **Why it's built this way.** Keeping every rule in Dart, and the native libraries as plain workers, means the rules are tested once against a stand-in node, and the native code that has to be trusted is small.
+The network core is optional. A build without it simply has no Direct route, no Tor and no VPN of its own, and the rest of the app works. If it fails to load at run time, only those features are lost, and Settings says why.
 
-> **Not yet.** This is the arrangement that is about to turn round. A new Rust library, the core, takes the rules themselves out of Dart, takes in the compute library, and leaves the network core as it is. It is written and being tested, and Chapter 5 is about it.
+> **Why it's built this way.** One library for the rules means each is written once and tested once, whichever platform it runs on and whatever draws the screens. Keeping the network core apart from it means the code that dials strangers' machines holds no keys to messages and makes no decisions.
 
-The voice library sits inside WebRTC's own capture pipeline. It is handed the microphone ten milliseconds at a time, in place, before the audio is encoded with Opus. It runs on Android, Mac and Windows; each platform hooks it in differently but the C is the same.
+**The voice library** sits inside WebRTC's own capture pipeline. It is handed the microphone ten milliseconds at a time, in place, before the audio is encoded with Opus. It runs on Android, Mac and Windows; each platform hooks it in differently but the C is the same.
 
 ### Helpers beside the app
 
@@ -64,7 +67,7 @@ On a Mac, Windows or Linux computer the helpers aren't part of the download. A h
 
 ### The relay
 
-The relay is the one program people don't run on their own device (though they can: anyone may host one, and a computer can host one from inside the app). It is also written in Dart, deliberately with nothing beyond the language's standard library, so it is small to audit and easy to deploy. Its hub is a WebSocket that devices sign into with their key; around it sit plain HTTPS routes for files, invites, the marketplace and the rest. Part Four is about the relay in full.
+The relay is the one program people don't run on their own device (though they can: anyone may host one, and a computer can host one from inside the app). It is written in Dart, deliberately with nothing beyond the language's standard library, so it is small to audit and easy to deploy. Its hub is a WebSocket that devices sign into with their key; around it sit plain HTTPS routes for files, invites, the marketplace and the rest. Part Four is about the relay in full.
 
 ### Uplink Admin
 
@@ -82,19 +85,19 @@ Uplink's main repository is the app, and since 24 December 2026 only the app. El
 |---|---|
 | The UI kit (Glacier) | The components every screen is drawn with |
 | The icon sets | Every icon the app draws |
-| The message cryptography | Sealing, forward secrecy, hybrid ML-KEM-768 + P-256, AES-GCM, file sealing, packets and the account's keys, in plain Dart |
+| The core | What Uplink knows and does, in Rust, with the Dart package that asks it and the worker a browser runs it in |
 | The offline routes | The carrier interface every route meets, and the routes that need no internet: the local network, and LoRa through Meshtastic |
 | The voice and video engine | Calls' WebRTC, the microphone's processing settings, a shared screen's sound, the leveller's arithmetic, and what a call's recording is made of |
 | The plugin kit | The plugin format, reading and checking a plugin file, its phrase language, and the review signature |
 | The relay | The server program |
-| The network core | Direct, Tor, ML-KEM arithmetic, the VPN tunnel |
+| The network core | Direct, Tor, the VPN tunnel |
 | The C voice library | Noise suppression, gain, the voice changer's effects |
 | The plugins | The plugins that are files: packs in the plugin format, with two worked examples |
 | The bridges | The Go helpers for outside networks, and how Telegram's own library is built |
 
-Others stand beside the main one, which doesn't include them: the new core (it takes the place of the message cryptography once the app uses it), the SDK for other people's apps and sites, Uplink Admin, the app that hosts a relay, the browser extension, the smart contracts, the website, and the documentation with both books.
+Others stand beside the main one, which doesn't include them: the SDK for other people's apps and sites, Uplink Admin, the app that hosts a relay, the browser extension, the smart contracts, the website, and the documentation with both books.
 
-> **Architecture.** What the main repository keeps is the app itself: the screens and the calls object behind them, the features (friends, groups, circles and spaces, the wallet, plugins as the app runs them, the outside networks), the switchboard with the relay's hub route, Direct and SMS, identity and storage, the compute library, and the platform halves. Each split part was cut free of the app before it moved, so the app depends on it and not the other way round.
+> **Architecture.** What the main repository keeps is the app itself: the screens and the calls object behind them, what carries packets for the core (the relay's sockets, Direct and SMS), the services it asks for on each system, and the platform halves. Each split part was cut free of the app before it moved, so the app depends on it and not the other way round.
 
 ## Inside the app: the layers
 
@@ -111,14 +114,15 @@ The app is the largest program by far, and it has a simple shape once you see it
  | own side  | on its own   | with a linked| before 0.13.62, as |
  | (texts)   | (no texts)   | phone's texts| the phone's self   |
  +-----------+--------------+--------------+--------------------+
- |  Features   friends . groups . circles . spaces . voice .    |
- |             notes . wallet . plugins . bridges               |
+ |  The core                                                    |
+ |    Features   friends . groups . circles . spaces . calls .  |
+ |               notes . wallet . plugins . other networks      |
+ |    Identity   account . keys . device names                  |
+ |    Network    switchboard . sealing . own room               |
+ |    Database   conversations . settings . search              |
  +--------------------------------------------------------------+
- |  Identity   account . keys . device names                    |
- +--------------------------------------------------------------+
- |  Network    switchboard . routes . sealing . own room        |
- +--------------------------------------------------------------+
- |  Storage    choices . secret store . files . databases       |
+ |  The host   sockets and routes . secret store . files .      |
+ |             camera . microphone . notifications              |
  +--------------------------------------------------------------+
 ```
 
@@ -136,19 +140,19 @@ Every screen asks one object for what it needs: the list of conversations, a thr
 
 > **Key idea.** Changing the answerer changes how the app works while every screen stays the same. That is why a computer with a phone linked shows texts and one on its own doesn't, without a single screen being written twice.
 
-The answerer on an iPhone, a lone computer and a browser is the same code, which speaks the same calls by the same names as Android's side, so the phone's start-up and screens run unchanged on all of them. Only where it keeps things differs: a folder and the Keychain on Apple devices, a folder on Windows and Linux, the browser's IndexedDB in a page (Chapter 4).
+Behind every one of them is the same core, so what a conversation is and what a tap does to it is the same on all of them. The answerer on an iPhone, a lone computer and a browser is the same code too, which speaks the same calls by the same names as Android's side. Only where it keeps things differs: a folder and the Keychain on Apple devices, a folder on Windows and Linux, the browser's IndexedDB in a page (Chapter 4).
 
 ### The features
 
-Above the network sit the features, each a self-contained part of the app: friends by username, groups, circles and their spaces, calls, notes, the wallet, plugins, the outside networks. Each feature speaks to the network through one narrow surface: send this envelope to that person, or to my own devices, and tell me what arrives. None of them chooses a route or seals anything itself.
+Under the calls object is the core, and at its top sit the features, each a self-contained part of it: friends by username, groups, circles and their spaces, calls, notes, the wallet, plugins, the outside networks. Each feature speaks to the network through one narrow surface: send this envelope to that person, or to my own devices, and tell me what arrives. None of them chooses a route or seals anything itself.
 
 ### The network layer
 
-At the bottom of the stack is the network layer, which the next chapter covers in full. Its central part is the **switchboard**: it seals each outgoing envelope, picks a route for it, falls back to another when the first can't carry it, opens what arrives, tells copies apart and answers. Below it are the **routes** (the code calls them carriers): the relay's hub, Direct, the local network, SMS and LoRa, each a plug-in that knows how to move bytes and nothing else.
+Below the features is the core's network layer, which the next chapter covers in full. Its central part is the **switchboard**: it seals each outgoing envelope, picks a route for it, falls back to another when the first can't carry it, opens what arrives, tells copies apart and answers. Below it are the **routes** (the code calls them carriers): the relay's hub, Direct, the local network, SMS and LoRa, each of which knows how to move bytes and nothing else. The core decides; the app holds the sockets, the radio and the SMS code that do the moving.
 
 ### Storage
 
-Under everything is storage: the app's choices, a secret store for keys, files for larger things, and, on Android, the phone's own databases. Chapter 4 is a tour of it.
+Under everything is storage: the core's database for conversations and settings, a secret store for keys, files for larger things, and, on Android, the phone's own databases. Chapter 4 is a tour of it.
 
 ## One app, started differently
 
@@ -165,14 +169,14 @@ Then the network is set up, the routes start, and the screens draw.
 
 ## In short
 
-- Uplink is one Dart/Flutter app on six platforms, plus Rust libraries for the network and heavy work, a C voice library, Go bridges, a browser extension, Uplink Admin and a Dart relay.
-- The Rust and voice libraries are inside the app; the bridges are helper processes beside it, fetched when a network is first switched on and checked against a fingerprint in the app; the relay is a separate server that never holds a key to a message.
-- In 0.16.6 all rules live in Dart, and native code moves bytes and does heavy work. The new core moves the rules into one Rust library (Chapter 5).
+- Uplink is one app on six platforms: Flutter draws it, and one Rust library, the core, holds its rules. Beside them are the network core, a C voice library, Go bridges, a browser extension, Uplink Admin and a Dart relay.
+- The core, the network core and the voice library are inside the app; the bridges are helper processes beside it, fetched when a network is first switched on and checked against a fingerprint in the app; the relay is a separate server that never holds a key to a message.
+- The core decides and the app carries out. The network core moves bytes and decides nothing (Chapter 5 has the core in full).
 - Every screen asks one object, and which answerer stands behind it (Android, the device alone, the device with a linked phone's texts) is what makes the platforms differ.
-- The network layer sits at the bottom: features hand it envelopes; it seals, routes and opens them.
+- The network layer sits under the features, inside the core: they hand it envelopes; it seals, routes and opens them.
 
-[^1]: The core's own README lists what it never does: no address lookups, no DHT, no talking to servers the app did not name. The Direct route itself is covered in Part Three.
+[^1]: The network core's own README lists what it never does: no address lookups, no DHT, no talking to servers the app did not name. The Direct route itself is covered in Part Three.
 [^2]: Uplink and its Matrix helper use the MIT License. Most other chat helpers, including WhatsApp, use GNU AGPL v3.
 [^3]: Uplink Admin is offered from a page of the documentation, with downloads for each system, and at satellite.im/app/admin. It doesn't update itself yet: a newer version is downloaded again.
 [^4]: By default the extension holds its keys only in the browser's session storage, gone when the browser closes; "Stay signed in" keeps them on disk, sealed under a PIN the browser asks for once each time it starts. It never keeps your password.
-[^5]: The public repositories are under github.com/UplinkMessenger (formerly Satellite-im). The first parts were split out on 2026-12-05; the cryptography, the offline routes, the plugin kit and the voice engine followed on 2026-12-10, and the plugin packs on 2026-12-11. The others beside the app followed on 2026-12-24. The Discord voice bot, which once had a repository here too, was retired on 2026-12-10.
+[^5]: The public repositories are under github.com/UplinkMessenger (formerly Satellite-im). The first parts were split out on 2026-12-05; the offline routes, the plugin kit and the voice engine followed on 2026-12-10, and the plugin packs on 2026-12-11. The message cryptography, once a part in Dart, is in the core now. The others beside the app followed on 2026-12-24. The Discord voice bot, which once had a repository here too, was retired on 2026-12-10.

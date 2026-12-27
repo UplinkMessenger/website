@@ -1,6 +1,6 @@
 # 2. The switchboard, routes and envelopes
 
-Every message, receipt, ring and "typing…" Uplink sends between devices goes through one part of the app: the switchboard. It is the network layer's centre, and it is built around a single interchangeable piece, the **route**. This chapter explains how the two fit together, what crosses between devices, and how a route is chosen for each thing sent.
+Every message, receipt, ring and "typing…" Uplink sends between devices goes through one part of the core: the switchboard. It is the network layer's centre, and it is built around a single interchangeable piece, the **route**. This chapter explains how the two fit together, what crosses between devices, and how a route is chosen for each thing sent.
 
 ## The shape of it
 
@@ -55,6 +55,8 @@ The routes Uplink has:
 | **Own room** | 60 KB | The account's private room on the relay; named, reaching only the account's own devices |
 
 > **Note.** A data text is an SMS addressed to a port rather than to the inbox. Android hands it to the app listening on that port and to no other; it is never written to the phone's messages, so it works whether or not Uplink is the default texting app.[^2]
+
+> **Architecture.** The switchboard lives in the core (Chapter 5). A route has two halves: the core knows its rules, and the app has the socket, the radio or the SMS code behind it. The core asks the app to send these bytes, and is told what came of it.
 
 How each route works on the wire, with its limits, is Part Three's subject. Here what matters is that they all look the same from above.
 

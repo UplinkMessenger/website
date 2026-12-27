@@ -79,7 +79,7 @@ Each packet stands alone. There is no chain of state to fall out of step, so los
 
 ### What it costs in time
 
-Each elliptic-curve operation takes a few milliseconds in the app's Dart code; sealing for three devices takes about 20 ms, against about 0.06 ms for the pair seal. So sealing and opening run on one long-lived background worker, not on the thread that draws the screens. Jobs go through it in order. Each has 5 seconds; if the worker dies, waiting jobs are failed, the next one starts a new worker, and a failed job is retried on the main thread so the queue never sticks.
+Very little. An elliptic-curve operation in the core takes well under a tenth of a millisecond on a recent computer, and sealing for a friend with three devices is a handful of them. In the Dart that came before it, each took a few milliseconds and the whole about 20. It also happens away from the thread that draws the screens, in the order things were sent, so a busy conversation doesn't hold up a scroll.
 
 ## When a device can't open a packet
 
@@ -163,18 +163,11 @@ The packet starts with a zero, which no forward-secret packet from before can (i
 
 The ML-KEM public key (1,184 bytes) is offered with the prekey until every device of the other account says it holds it, then stops until the next prekey.
 
-### Two implementations
+### The implementation
 
-The app carries two implementations of ML-KEM-768, held byte for byte to each other and to Go's standard library and OpenSSL:
+Every platform uses the same ML-KEM-768: Cryspen's **libcrux**, inside the core. It is formally verified, which means its code was proved, by machine, to do what the standard says, and it is written to take the same time whatever the secret is. An operation takes about 10 microseconds. An iPhone and a browser have it too; they used to run a slower version in Dart that could make no promise about timing.[^3]
 
-| Where | Implementation | Time per operation |
-|---|---|---|
-| Android, Mac, Windows, Linux | Cryspen's **libcrux**, in the app's network core; formally verified, constant-time | about 10 microseconds |
-| iPhone, browser, older cores | the app's own pure-Dart implementation | about 0.6 to 3 milliseconds |
-
-The Rust side wipes every secret it holds before letting go of it. The Dart side avoids branching on secrets where it can and reduces its numbers without a division, whose time can follow what is divided, but makes no constant-time promise; a local attacker timing it closely is outside the design.[^3]
-
-> **Not yet.** The new core (Chapter 5) uses libcrux everywhere, on an iPhone and in a browser too, and the Dart implementation goes with it. Sealing and opening then happen in Rust, off the thread that draws the screens.
+Its answers are held byte for byte to Go's standard library and to OpenSSL. The core wipes every secret it holds before letting go of it.
 
 ### What it costs
 
@@ -185,7 +178,7 @@ The Rust side wipes every secret it holds before letting go of it. The Dart side
 | Key offers | about 6 KB a day per friend talked with |
 | A hundred messages a day with that friend | about 220 KB a day more |
 
-All of it runs on the background worker, so nothing feels slower.
+All of it runs in the core, off the thread that draws, so nothing feels slower.
 
 ### What it covers
 
@@ -205,4 +198,4 @@ All of it runs on the background worker, so nothing feels slower.
 
 [^1]: The full design, with its review findings, is in the repository's forward secrecy design note.
 [^2]: The rotation was once a day; it was shortened to six hours on 5 December 2026, and the 38-day lifetime was set when the relay's hold grew from 7 to 30 days in 0.13.17.
-[^3]: On an Apple M-series Mac, the Dart implementation takes 0.6 to 0.7 ms per operation in the development VM, 1.1 to 1.8 ms in a release build and 2.5 to 3.1 ms in a browser. Sealing a text for two devices went from 7.8 ms to 10.7 ms; P-256 is the slow part.
+[^3]: The Dart version took 0.6 to 0.7 ms per operation on an Apple M-series Mac in the development VM, 1.1 to 1.8 ms in a release build and 2.5 to 3.1 ms in a browser. The first public version with ML-KEM used libcrux only where the network core was present.

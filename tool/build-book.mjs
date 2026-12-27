@@ -64,8 +64,8 @@ const BOOKS = {
     md: 'uplink-under-the-hood.md',
     title: 'Uplink: Under the Hood',
     sub: 'How Uplink is built: its security, how data travels, the relays, the SDK and the chain',
-    description: `The technical book of the Uplink messaging app, by ${AUTHOR}: how it is built, how its security works, how data travels, the relays, the SDK and Monad, and the new Rust core. Seven parts, each a sitting; read it here a chapter at a time, or download it for a Kindle.`,
-    version: 'Uplink 0.16.6',
+    description: `The technical book of the Uplink messaging app, by ${AUTHOR}: how it is built, how its security works, how data travels, the relays, the SDK and Monad, and the Rust core that holds its rules. Seven parts, each a sitting; read it here a chapter at a time, or download it for a Kindle.`,
+    version: 'Uplink on its Rust core',
     progress: 'uplink-tech-book-progress',
     short: 'Under the Hood',
     apk: '/downloads/uplink-under-the-hood.apk', // built by tool/book-apk/build.sh

@@ -59,7 +59,7 @@ Each helper is its own small Go program, built on the open-source client librari
 
 ### One protocol for all of them
 
-The browser-session helpers all speak the same protocol, so one part of the app drives every one of them; the linked-device helpers speak close relatives of it. A request carries a number the app picks and an operation; each is answered by exactly one line with that number, either a result or an error in words a person can read. Events arrive unasked.
+The browser-session helpers all speak the same protocol, so one part of the core drives every one of them (the app starts the program and carries the lines); the linked-device helpers speak close relatives of it. A request carries a number the app picks and an operation; each is answered by exactly one line with that number, either a result or an error in words a person can read. Events arrive unasked.
 
 ```
 requests (app -> helper)            events (helper -> app)

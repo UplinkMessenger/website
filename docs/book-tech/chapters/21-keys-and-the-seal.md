@@ -46,21 +46,21 @@ Uplink uses no cipher of its own invention. Everything is a published standard, 
 | Hashing | SHA-256; SHA-512 for safety numbers | names, commitments, fingerprints |
 | Password stretching | Argon2id | the account password, the app lock's PIN |
 | Recovery words | BIP-39, BIP-32, secp256k1, Keccak-256 | the account's Ethereum-style address |
-| Randomness | Fortuna, seeded from the system's secure random | every key, nonce and id |
+| Randomness | The system's own secure random | every key, nonce and id |
 
 ### Why P-256
 
-P-256 is the curve the platforms themselves support. On an Android phone the app's own key pair is the one its SMS encryption already keeps in Android's protected store, and the phone's native code and the shared Dart code are held to make the same pair key from the same two key pairs.[^1] P-256 signatures can also be checked natively on Monad, which is what lets a username record on the chain be changed only by the identity's own key (Part Six covers it).
+P-256 is the curve the platforms themselves support. On an Android phone the app's own key pair is the one its SMS encryption already keeps in Android's protected store, and Android's protected store and the core are held to make the same pair key from the same two key pairs.[^1] P-256 signatures can also be checked natively on Monad, which is what lets a username record on the chain be changed only by the identity's own key (Part Six covers it).
 
-### A faster AES-GCM
+### One implementation, in Rust
 
-The first version of the app used a widely used Dart cryptography library for AES-GCM, and its GHASH (the part of GCM that computes the tag) ran at under 2 MB/s. Every file sent to a Files space went up and came down at that speed, whatever the connection. So the app carries its own GCM: the same bytes, with GHASH done by the 4-bit table method that most C libraries use, on two 64-bit halves. It is about ten times faster.
+All of it runs in the core (Chapter 5), and there is one implementation for every platform, a browser's included. The core writes none of the arithmetic itself. It uses the RustCrypto project's libraries for AES-GCM, P-256, the hashes and Argon2id, and Cryspen's libcrux for ML-KEM-768, each pinned to an exact version. What the core adds is the order things are put together in: which key, which label, which bytes are covered by which tag.
 
-There is a catch. In a browser, Dart's integers are JavaScript's numbers, and bitwise operations keep only 32 bits of them. The fast code would run there and produce wrong tags with nothing to say so. So a browser build uses the library's own slower GCM instead. Tests hold each version to the other, to the library, and to the answers printed in the GCM paper.
+It wasn't always so. The app's first cryptography was in Dart, and Dart is a poor place for it. AES-GCM from a widely used library ran at under 2 MB/s, so the app came to carry a faster version of its own. In a browser, where Dart's integers are JavaScript's numbers, that version would have produced wrong tags with nothing to say so, so the browser needed another. A signature took about two and a half milliseconds; in the core it takes about 28 millionths of a second on a Mac.[^2]
 
-> **Not yet.** With the new core (Chapter 5) all of this is one implementation in Rust, the same on every platform, a browser's included, and the Dart versions go.
+The older code was still useful once more. What it produced was recorded before it was removed, and the core is held to those bytes, to the published test vectors, and to the answers of other implementations.
 
-> **Why it's built this way.** Writing your own implementation of a standard is risky; writing your own *algorithm* is reckless. Uplink does the first only where speed made it necessary, and only with a reference to be checked against at every build.
+> **Why it's built this way.** Writing your own implementation of a standard is risky; writing your own *algorithm* is reckless. Uplink never did the second, and once did the first where speed made it necessary. With the core it needs neither: the primitives come from libraries many others use and read.
 
 ## Your identity
 
@@ -104,7 +104,7 @@ So that a new device can sign in with a username and password instead of the wor
 
 Each sealed copy is bound, through GCM's additional data, to the account's address and to which copy it is, so a blob moved to another account or swapped between the two kinds does not open. The Argon2id settings travel with the blob, so they can be raised later without stranding old backups. They can't be lowered: the app refuses settings from a relay or a blob that are weaker than the ones in the table, before it makes anything from the password.
 
-The relay never sees the password. Before it hands over the password copy, it asks for proof that the asker knows it: a value derived from the password's key by HKDF under a label of its own, which opens nothing. The relay keeps only the SHA-256 of that proof.[^2]
+The relay never sees the password. Before it hands over the password copy, it asks for proof that the asker knows it: a value derived from the password's key by HKDF under a label of its own, which opens nothing. The relay keeps only the SHA-256 of that proof.[^3]
 
 Guesses at the password are counted by where they come from. One place (a network address) has only a few an hour at an account, and after the first wrong ones it waits longer before each next one. The counts outlast a restart of the relay.
 
@@ -232,5 +232,6 @@ A **vouch** is a signed "I have checked this friend's key": it names the voucher
 - Replays are caught in memory, for 40 days across restarts, and finally by deleting the keys they would need.
 - Safety numbers and vouches are how people, not software, rule out a key swapped at the start.
 
-[^1]: The shared code and the Android code are tested against the same made-up key pair to produce identical bytes.
-[^2]: The relay's account records are described in Part Four. What it stores for the password is a SHA-256 of a derived proof, never the password or the key that opens the backup.
+[^1]: The core and Android's own code are tested against the same made-up key pair to produce identical bytes.
+[^2]: 28 microseconds against 2,540, on one Mac that was busy with other work.
+[^3]: The relay's account records are described in Part Four. What it stores for the password is a SHA-256 of a derived proof, never the password or the key that opens the backup.

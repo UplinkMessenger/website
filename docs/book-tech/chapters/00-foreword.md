@@ -10,7 +10,7 @@ There are seven parts. Each is meant to be read in a sitting: most take between 
 
 | Part | What it covers |
 |---|---|
-| One: The shape of Uplink | The programs that make up Uplink, how they fit together, identities and devices, what is stored where, and the new core that is about to hold the app's rules |
+| One: The shape of Uplink | The programs that make up Uplink, how they fit together, identities and devices, what is stored where, and the Rust core that holds the app's rules |
 | Two: How security works | The cryptography, how a message is sealed, forward secrecy, the post-quantum layer, groups, calls, recovery, and what each party can see |
 | Three: How data travels | A message's path end to end, delivery to a phone that's asleep, devices kept in step, files, calls, and the other routes besides the relays |
 | Four: The relays | The servers in the middle: what they keep, how they link into one network, and how to run your own |
@@ -50,4 +50,4 @@ Security writing tends to promise too much. This book tries not to. Where Uplink
 - Gaps and unfinished work are named as such.
 
 [^1]: Like this one. The app's documentation is at uplinkmessenger.com/docs, and Uplink's source is open at github.com/UplinkMessenger. It is under the MIT licence, except most of the helpers that talk to other chat networks, which are built on AGPL projects and stay under that licence.
-[^2]: Uplink 0.16.6, 25 December 2026. This is the book's second edition; the first described 0.13.65. The new core, in Chapter 5, comes after 0.16.6 and is described as it stood on 27 December.
+[^2]: This is the book's third edition, of 27 December 2026. It describes Uplink on its Rust core (Chapter 5), which reaches people with the release after 0.16.6. A copy that is 0.16.6 or older does what this book says with most of its rules written in Dart. The first edition described 0.13.65.

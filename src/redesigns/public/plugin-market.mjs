@@ -33,8 +33,9 @@ function parse(bytes) {
   if (!['ghost-plugin/1','ghost-plugin/2','ghost-plugin/3','ghost-plugin/4','uplink-plugin/1'].includes(plugin?.format) ||
       !['id','name','version','tagline','description','icon'].every(k => typeof plugin[k] === 'string' && plugin[k]) ||
       !Array.isArray(plugin.permissions)) throw Error('Check the plugin format and include its name, ID, version, tagline, description, permissions and PNG icon.');
-  const core = new Map([['vault',['Vault','0.14.5']],['drop',['Drop','0.14.6']],['sharelocation',['Share Location','0.14.6']]]).get(plugin.id);
+  const core = new Map([['vault',['Vault','0.14.5']],['drop',['Drop','0.14.6']],['sharelocation',['Share Location','0.14.6']],['torrents',['Torrents','0.17.2']]]).get(plugin.id);
   if (plugin.format === 'ghost-plugin/4') {
+    if (plugin.id === 'torrents' && plugin.developer !== 'matt') throw Error('Torrents requires the team publisher.');
     if (!core || plugin.name !== core[0] || plugin.minApp !== core[1] ||
         canonical(plugin.rules) !== canonical({core:plugin.id}) || canonical(plugin.permissions) !== canonical(['core.'+plugin.id]) ||
         'links' in plugin || 'settings' in plugin) throw Error('Check the core feature declaration. No extra rules, settings or links are allowed.');
@@ -50,6 +51,7 @@ export async function readFile(file) {
 export async function submission(plugin, files, {developer, support, notes, list, webCode}) {
   if (files.length > 4) throw Error('Choose up to four screenshots.');
   const pack = {...plugin, developer, support};
+  if (plugin.id === 'torrents' && developer !== 'matt') throw Error('Torrents requires the team publisher.');
   const shots = [];
   if (files.length) {
     pack.shots = [];

@@ -8,17 +8,23 @@ const declarations = [
   ['vault', 'Vault', '0.14.5'],
   ['drop', 'Drop', '0.14.6'],
   ['sharelocation', 'Share Location', '0.14.6'],
+  ['torrents', 'Torrents', '0.17.2'],
 ];
 for (const [id, name, minApp] of declarations) {
   test(`the ${id} upload preserves the exact reviewed bytes and rejects extensions`, async () => {
     const source = Buffer.from(JSON.stringify({
-      description: 'Example core plugin', developer: 'maya', format: 'ghost-plugin/4',
+      description: 'Example core plugin', developer: id === 'torrents' ? 'matt' : 'maya', format: 'ghost-plugin/4',
       icon: 'iVBORw0KGgoAAA==', id, minApp, name, permissions: ['core.' + id],
       rules: {core: id}, support: 'maya@example.org', tagline: name, version: '1.0.0',
     }));
     const pack = await readFile(new Blob([source]));
     const upload = await submission(pack, [], pack);
     assert.deepEqual(Buffer.from(upload.package, 'base64'), source);
+    if (id === 'torrents') {
+      const other = {...pack, developer: 'maya'};
+      await assert.rejects(readFile(new Blob([JSON.stringify(other)])));
+      await assert.rejects(submission(pack, [], other));
+    }
     for (const change of [
       {id: 'unknown'}, {name: 'Other'}, {minApp: '0.0.1'}, {permissions: ['core.other']},
       {settings: []}, {links: []}, {permissions: []}, {rules: {core: id, action: 'copy'}}, {format: 'ghost-plugin/1'},

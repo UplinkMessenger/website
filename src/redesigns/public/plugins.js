@@ -55,6 +55,7 @@ const detail = $('#detail');
 const submit = $('#submit');
 const form = $('#submission');
 const permissions = {'core.drop':'Send clipboard text, links and files to connected devices or verified friends. Clipboard requests require one-time consent.',
+  'core.torrents':'Download and seed public v1 torrents on desktop. Peers see your IP address. Downloads also upload pieces. You choose whether to send files to Uplink.',
   'core.sharelocation':'Send a one-time pin from a verified chat. GPS and street maps are optional. Map requests reveal the viewed area to OpenStreetMap.',
   'core.vault':'Opens Uplink Vault on supported devices. Only the app handles secrets and shares them with verified friends.',sort:'Sort messages',move:'Move messages',markread:'Mark as read',mute:'Mute notifications',
   copy:'Copy text',write:'Write text',links:'Open links'};

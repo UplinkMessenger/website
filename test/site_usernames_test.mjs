@@ -11,7 +11,7 @@ const now = 1900000000000;
 const deadline = now / 1000 + 90;
 const expires = now + 600000;
 const query = { name: ' @Alice.17 ', action: 'reserve' };
-const challenge = { ok: true, nonce, deadline };
+const challenge = { ok: true, nonce, deadline, chainId: 143 };
 const confirmed = { dir: 'collectible', op: 'reserve', ok: true, name: 'alice.17', status: 'held', expires };
 const available = { ok: true, name: 'alice.17', status: 'available' };
 const original = globalThis.location;
@@ -46,7 +46,7 @@ function portal(t, answers, options = {}) {
       requests.push([method, params]);
       switch (method) {
         case 'eth_requestAccounts': return [address.toUpperCase().replace('0X', '0x')];
-        case 'eth_chainId': return signed && options.switchChain ? '0x1' : options.chain || '0x279f';
+        case 'eth_chainId': return signed && options.switchChain ? '0x1' : options.chain || '0x8f';
         case 'eth_accounts': return signed && options.switchAccount ? ['0x' + 'ef'.repeat(20)] : [address];
         case 'eth_signTypedData_v4':
           signed = true;
@@ -108,7 +108,7 @@ test('wallet signs the exact CheckoutProof domain and Reservation fields for ten
   assert.equal(account, address);
   assert.deepEqual(JSON.parse(payload), {
     primaryType: 'Reservation',
-    domain: { name: 'Uplink username checkout', version: '1', chainId: 10143 },
+    domain: { name: 'Uplink username checkout', version: '1', chainId: 143 },
     message: { site: origin, action: 'reserve', username: '@alice.17', wallet: address, nonce, deadline },
     types: {
       EIP712Domain: [{ name: 'name', type: 'string' }, { name: 'version', type: 'string' }, { name: 'chainId', type: 'uint256' }],
@@ -131,7 +131,7 @@ test('cancellation requires an independent signature for the selected wallet and
 });
 
 test('an unsupported wallet, origin, method or chain cannot request a proof', async t => {
-  const { sent, requests, run } = portal(t, [], { chain: '0x8f' });
+  const { sent, requests, run } = portal(t, [], { chain: '0x279f' });
   await assert.rejects(walletAction({ ...query, provider: {} }), /wallet/);
   await assert.rejects(run({ action: 'transfer' }), /invalid/);
   await assert.rejects(run(), /chain/);
@@ -154,6 +154,13 @@ for (const [label, option, expected] of [
     assert.equal(sent.length, 1);
   });
 }
+
+test('a stale testnet or unpinned challenge cannot prompt a wallet on mainnet', async t => {
+  const { requests, run } = portal(t, [{ ...challenge, chainId: 10143 }, { ok: true, nonce, deadline }]);
+  await assert.rejects(run(), /disabled/);
+  await assert.rejects(run(), /disabled/);
+  assert.ok(requests.every(([method]) => method !== 'eth_signTypedData_v4'));
+});
 
 test('a malformed, expired or long-lived challenge never reaches the wallet', async t => {
   const { requests, run } = portal(t, [

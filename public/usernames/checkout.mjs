@@ -1,7 +1,7 @@
 // Keep these fields and their order in sync with CheckoutProof in the relay.
 // No server-supplied domain, types, remote endpoint or signable payload.
 const site = 'https://uplinkmessenger.com';
-const chainId = 10143;
+const chainId = 143;
 const states = new Set(['available', 'taken', 'busy', 'protected', 'priority']);
 
 export class CheckoutError extends Error {}
@@ -87,7 +87,9 @@ export async function walletAction({ name: typed, action, owner, provider = wind
   const wallet = accountOf(await provider.request({ method: 'eth_requestAccounts' }));
   if (owner && owner !== wallet) throw new CheckoutError('account');
   await checkWallet(provider, wallet);
-  const { nonce, deadline } = await post('challenge', { name, wallet, action });
+  const { nonce, deadline, chainId: network } = await post('challenge', { name, wallet, action });
+  // Refuse a stale testnet relay before showing a mainnet signing prompt.
+  if (network !== chainId) throw new CheckoutError('disabled');
   if (typeof nonce !== 'string' || !/^0x[0-9a-f]{64}$/i.test(nonce)) throw new CheckoutError('signature');
   await checkWallet(provider, wallet);
   checkDeadline(deadline);

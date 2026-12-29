@@ -34,7 +34,7 @@ function message(error) {
     case 'wallet': return 'Open this page in a browser with a wallet, or continue in Uplink.';
     case 'origin': return 'For wallet reservations, use uplinkmessenger.com/usernames/.';
     case 'account': return 'Select the same wallet account and try again.';
-    case 'chain': return 'Switch your wallet to Monad testnet (10143) and try again.';
+    case 'chain': return 'Switch your wallet to Monad mainnet (143) and try again.';
     case 'limit': return 'Too many attempts. Wait before trying again.';
     case 'expired': return 'The wallet request expired. Check the time on your device and try again.';
     case 'signature': return 'Couldn’t verify the signature. Request a new one.';
@@ -52,7 +52,7 @@ function render(record, cancelled = false) {
   const { name, status: state, expires } = record;
   const handle = '@' + name;
   const label = {
-    available: ' is available for a testnet hold',
+    available: ' is available for a ten-minute hold',
     taken: ' is taken',
     busy: ' is on hold',
     protected: ' is protected',
@@ -84,7 +84,7 @@ function render(record, cancelled = false) {
   const reserve = state === 'available';
   button.querySelector('span').textContent = reserve ? 'Reserve with a wallet' : 'Cancel wallet hold';
   byId('wallet-info').textContent = reserve
-    ? 'No Uplink account? Sign one message on Monad testnet to hold the name for this wallet. No payment required.'
+    ? 'No Uplink account? Sign one message with your wallet on Monad (143) to hold the name. No payment or network fee.'
     : state === 'held' ? 'Held for ' + record.owner.slice(0, 6) + '…' + record.owner.slice(-4) + '. Use the same wallet to cancel.'
     : 'To cancel a wallet reservation, sign with the wallet that made it.';
 }

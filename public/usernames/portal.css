@@ -1,0 +1,57 @@
+main { position: relative; min-height: calc(100svh - 4rem); }
+main .u-slot--bg { position: fixed; top: 4rem; }
+main .u-slot-img { object-position: 69% center; }
+main .u-slot::after {
+  background: linear-gradient(90deg, rgba(4,4,6,.98), rgba(4,4,6,.75) 36%, transparent 72%),
+              linear-gradient(0deg, rgba(4,4,6,.45), transparent 40%);
+}
+.search {
+  width: min(100%, 34rem);
+  padding: clamp(2rem, 12svh, 8rem) 0 max(3rem, env(safe-area-inset-bottom));
+}
+.u-h1 { font-size: clamp(2.35rem, min(13.5vw, 11svh), 5.2rem); }
+.u-lede { max-width: 29rem; margin-bottom: 1.5rem; }
+.field {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  background: var(--u-paper);
+  border: 1px solid var(--u-line);
+  border-radius: var(--u-r);
+  padding: .45rem .75rem .45rem 1.05rem;
+  font-size: 1.3rem;
+}
+.field:focus-within { box-shadow: 0 0 0 3px var(--u-glow), 0 0 0 4px var(--u-line); }
+.field > span { color: var(--u-ink-2); }
+input {
+  background: transparent;
+  border: 0;
+  padding: .55rem 0;
+  color: var(--u-ink);
+  min-width: 0;
+  flex: 1;
+  font: inherit;
+}
+input:focus-visible { outline: 0; }
+input::placeholder { color: var(--u-ink-3); }
+.u-btn:disabled { cursor: wait; opacity: .7; }
+#rules, .footnote { color: var(--u-ink-2); font-size: .875rem; margin: .65rem 0 0; }
+.footnote { margin-top: 1.4rem; max-width: 30rem; }
+#result { margin-top: 1.35rem; overflow-wrap: anywhere; }
+#status { margin: 0; }
+#result p { font-size: .95rem; color: var(--u-ink-2); margin: .5rem 0 .85rem; }
+#result #notice { color: #ffce98; margin-bottom: 0; }
+#approval:not([hidden]) + #wallet { margin-top: 1.15rem; border-top: 1px solid var(--u-rule); padding-top: .5rem; }
+#scan { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; color: var(--u-ink-2); font-size: .9rem; }
+#scan img { border-radius: var(--u-r); image-rendering: pixelated; }
+@media (max-width: 840px) {
+  main .u-slot-img { object-position: 79% center; }
+  main .u-slot::after { background: linear-gradient(180deg, rgba(4,4,6,.45), rgba(4,4,6,.9) 54%, rgba(4,4,6,.78)); }
+  .search { padding-top: clamp(2rem, 8svh, 5rem); }
+  .u-h1 { font-size: clamp(2.1rem, 12.1vw, 4.7rem); }
+}
+@media (max-width: 450px) {
+  .field { gap: .3rem; padding-left: .75rem; font-size: 1.08rem; }
+  .field .u-btn { gap: .4rem; padding: .7rem .8rem; }
+  #scan { flex-direction: column; align-items: flex-start; }
+}

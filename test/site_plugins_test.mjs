@@ -93,6 +93,13 @@ test('a portable SDK plugin passes the browser envelope check', async () => {
     ['Open a local tool','Show cards below matching texts','Read eligible texts from unknown numbers']);
 });
 
+test('a username tool discloses the host handoff and retains the exact capability', async () => {
+  const pack = {...plugin,format:'uplink-plugin/1',permissions:['ui.tool','usernames.open'],
+    rules:{tool:{slots:['list.header'],inputs:{name:'Username'},lines:{Search:[['read','name']]},usernames:{input:'name'}}}};
+  assert.deepEqual(await readFile(new File([JSON.stringify(pack)],'namefinder.uplinkplugin')),pack);
+  assert.match(permissionLabel('usernames.open'),/directory.*no results or wallet access/);
+});
+
 test('an image plugin keeps its public service profile and discloses the external request', async () => {
   const profile = {provider:'artroom', domain:'example.org', endpoint:'https://images.example.org/mcp', tool:'generate_image'};
   const pack = {...plugin, id:'artroom', name:'Art Room', format:'uplink-plugin/1', minApp:'0.15.19',

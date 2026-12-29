@@ -461,6 +461,7 @@ test('the production package has only Orbit pages and assets, preserving native 
   assert.match(home,/id="core" class="rd-end furnace"/);
   assert.ok(home.indexOf('class="deep-art"')>home.indexOf('id="core"'));
   assert.match(home,/href="\/app\/"/);
+  assert.ok(home.includes('href="/usernames/"'));
   assert.match(home,/id="sdk"/);
   assert.match(home,/id="now">1\.2\.3/);
   assert.match(home,/location\.replace\('\/calls\/' \+ location.hash\)/);

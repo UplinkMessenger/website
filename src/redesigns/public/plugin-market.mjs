@@ -94,6 +94,7 @@ export function permissionLabel(item) {
     switch (item) {
       case 'mcp.images': return 'Generate images with an external service. It receives your prompt and can charge credits. Preview pictures before adding them to a draft.';
       case 'ui.tool': return 'Open a local tool';
+      case 'usernames.open': return 'Open the Uplink username directory on request. The plugin receives no results or wallet access.';
       case 'ui.spaces': return 'Organize workspace channels on this device';
       case 'ui.card': return 'Show cards below matching texts';
       case 'sms.read': return 'Read eligible texts from unknown numbers';

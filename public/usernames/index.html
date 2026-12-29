@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Find and reserve a username | Uplink</title>
+<meta name="description" content="Check a username on Uplink and hold it for ten minutes with your Uplink account or a wallet on Monad testnet.">
+<meta name="theme-color" content="#040406">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://uplinkmessenger.com/usernames/">
+<meta property="og:title" content="Find your Uplink username">
+<meta property="og:site_name" content="Uplink">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://uplinkmessenger.com/usernames/">
+<meta property="og:image" content="https://uplinkmessenger.com/art/orbit/usernames.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Find your Uplink username">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://uplinkmessenger.com/art/orbit/usernames.jpg">
+<meta name="twitter:image:alt" content="Find your Uplink username">
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/uplink.css">
+<link rel="stylesheet" href="/usernames/portal.css">
+<script src="/pair/qrcode.js" defer></script>
+<script type="module" src="/usernames/portal.mjs"></script>
+</head>
+<body>
+<header class="u-bar">
+  <div class="u-wrap">
+    <a class="u-brand" href="/"><img src="/art/uplink-logo.webp" width="1200" height="918" alt="Uplink"></a>
+    <nav class="u-nav" aria-label="Uplink">
+      <a href="/plugins/">Plugins</a>
+      <a href="/docs/">Help</a>
+      <a href="/download/">Download</a>
+    </nav>
+    <a class="u-btn u-btn--line u-btn--sm u-push" href="/app/"><span>Open Uplink</span></a>
+  </div>
+</header>
+<main class="u-night">
+  <div class="u-slot u-slot--bg u-night" aria-hidden="true">
+    <img class="u-slot-img" src="/art/space/hero.webp" fetchpriority="high" alt="">
+  </div>
+  <div class="u-wrap u-over">
+    <div class="search">
+      <div class="u-kicker">Uplink directory</div>
+      <h1 class="u-h1">Find your<br><em>username</em></h1>
+      <p class="u-lede">Check a name and hold it for ten minutes with your Uplink account or a wallet.</p>
+      <form id="lookup" role="search" method="post" autocomplete="off">
+        <label class="u-sr" for="username">Username</label>
+        <div class="field">
+          <span aria-hidden="true">@</span>
+          <input id="username" placeholder="username" required maxlength="128" spellcheck="false" autocorrect="off" autocapitalize="none" aria-describedby="rules">
+          <button class="u-btn u-btn--solid" id="check" type="submit" disabled>
+            <svg class="u-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.4-4.4"/></svg>
+            <span>Check</span>
+          </button>
+        </div>
+        <p id="rules">3–20 letters, numbers, dots or underscores. Start with a letter or number.</p>
+      </form>
+      <noscript>Turn on JavaScript to check a username.</noscript>
+      <section class="u-sticker" id="result" aria-label="Username availability" hidden>
+        <h2 id="status" class="u-h3" role="status"></h2>
+        <div id="approval" hidden>
+          <p id="explain"></p>
+          <div class="u-btns">
+            <a class="u-btn u-btn--solid u-btn--sm" id="open"><span>Continue in Uplink</span></a>
+            <button type="button" id="show-code" aria-controls="scan" aria-expanded="false" class="u-btn u-btn--line u-btn--sm"><span>Show QR code</span></button>
+          </div>
+          <div id="scan" hidden>
+            <img id="code" alt="Open this name in Uplink on your phone" width="164" height="164">
+            <span>Scan with your phone’s camera and confirm in Uplink.</span>
+          </div>
+        </div>
+        <div id="wallet" hidden>
+          <p id="wallet-info"></p>
+          <button type="button" id="sign" class="u-btn u-btn--line u-btn--sm"><span></span></button>
+        </div>
+        <p id="notice" role="alert" hidden></p>
+      </section>
+      <p class="footnote">A hold is free. It won’t mint a collectible or change your profile.</p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

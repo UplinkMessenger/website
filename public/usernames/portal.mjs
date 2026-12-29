@@ -29,6 +29,7 @@ function message(error) {
   if (error?.code === 4001) return 'You declined the wallet request.';
   if (!(error instanceof CheckoutError)) return 'Couldn’t complete the request. Check availability again.';
   switch (error.message) {
+    case 'tagged': return 'That’s a free handle. To check a premium collectible, enter the name without its four-digit tag.';
     case 'invalid': return 'Use 3–20 letters, numbers, dots or underscores. Start with a letter or number and avoid consecutive dots.';
     case 'wallet': return 'Open this page in a browser with a wallet, or continue in Uplink.';
     case 'origin': return 'For wallet reservations, use uplinkmessenger.com/usernames/.';
@@ -51,10 +52,11 @@ function render(record, cancelled = false) {
   const { name, status: state, expires } = record;
   const handle = '@' + name;
   const label = {
-    available: ' is available',
+    available: ' is available for a testnet hold',
     taken: ' is taken',
     busy: ' is on hold',
     protected: ' is protected',
+    priority: ' is closed to public registration during the 90-day priority period',
   };
   result.hidden = false;
   if (state === 'held') {
@@ -69,7 +71,7 @@ function render(record, cancelled = false) {
   } else {
     status.textContent = (cancelled ? 'Hold cancelled. ' : '') + handle + label[state] + '.';
   }
-  if (state === 'protected') return;
+  if (state === 'protected' || state === 'priority') return;
   if (state !== 'held') {
     byId('approval').hidden = false;
     byId('open').href = appLink(name);

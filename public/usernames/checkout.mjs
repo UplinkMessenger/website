@@ -2,12 +2,14 @@
 // No server-supplied domain, types, remote endpoint or signable payload.
 const site = 'https://uplinkmessenger.com';
 const chainId = 10143;
-const states = new Set(['available', 'taken', 'busy', 'protected']);
+const states = new Set(['available', 'taken', 'busy', 'protected', 'priority']);
 
 export class CheckoutError extends Error {}
 
 export function canonicalName(value) {
   const name = typeof value === 'string' ? value.trim().toLowerCase().replace(/^@+/, '') : '';
+  // A tagged handle identifies a person. It cannot serve as a collectible target.
+  if (/#[0-9]{4}$/.test(name)) throw new CheckoutError('tagged');
   if (!/^[a-z0-9][a-z0-9._]{2,19}$/.test(name) || name.includes('..')) throw new CheckoutError('invalid');
   return name;
 }

@@ -37,6 +37,10 @@ input::placeholder { color: var(--u-ink-3); }
 .u-btn:disabled { cursor: wait; opacity: .7; }
 #rules, .footnote { color: var(--u-ink-2); font-size: .875rem; margin: .65rem 0 0; }
 .footnote { margin-top: 1.4rem; max-width: 30rem; }
+.u-lede strong, .policy strong { color: var(--u-ink); white-space: nowrap; }
+.policy { max-width: 31rem; margin-top: .85rem; font-size: .95rem; }
+.policy summary { cursor: pointer; font-weight: 600; padding: .55rem 0; }
+.policy p { margin: .6rem 0; color: var(--u-ink-2); }
 #result { margin-top: 1.35rem; overflow-wrap: anywhere; }
 #status { margin: 0; }
 #result p { font-size: .95rem; color: var(--u-ink-2); margin: .5rem 0 .85rem; }

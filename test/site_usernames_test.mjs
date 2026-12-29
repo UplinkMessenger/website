@@ -73,12 +73,23 @@ test('a lookup uses a same-origin POST body and opens Uplink through a fragment'
   assert.equal(sent.length, 1);
 });
 
+test('tagged free handles never reach a collector lookup, an app link or the wallet', async t => {
+  const { sent, run, requests } = portal(t, []);
+  for (const name of ['@maya#1023', '  Maya#0021  ', '@@maya#9999']) {
+    assert.throws(() => appLink(name), /tagged/);
+    await assert.rejects(lookup(name), /tagged/);
+    await assert.rejects(run({ name }), /tagged/);
+  }
+  assert.deepEqual(sent, []);
+  assert.deepEqual(requests, []);
+});
+
 test('only a matching public lookup may determine availability', async t => {
   portal(t, [
-    { ...available, status: 'busy' }, { ...available, status: 'taken' }, { ...available, status: 'protected' },
+    { ...available, status: 'priority' }, { ...available, status: 'busy' }, { ...available, status: 'taken' }, { ...available, status: 'protected' },
     { ...available, name: 'different' }, { ...available, status: 'held' }, { ok: false, err: 'limit' },
   ]);
-  for (const state of ['busy', 'taken', 'protected']) assert.equal((await lookup(query.name)).status, state);
+  for (const state of ['priority', 'busy', 'taken', 'protected']) assert.equal((await lookup(query.name)).status, state);
   await assert.rejects(lookup(query.name), /down/);
   await assert.rejects(lookup(query.name), /down/);
   await assert.rejects(lookup(query.name), /limit/);

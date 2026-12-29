@@ -187,3 +187,34 @@ test('the portal uses local QR code generation with no input in the form URL', (
   assert.match(read('portal.mjs'), /qr\.addData\(appLink\(current\.name\)\)/);
   assert.doesNotMatch(read('portal.mjs') + read('checkout.mjs'), /localStorage|sessionStorage|sendTransaction|personal_sign|innerHTML/);
 });
+
+test('early lookup offers the Uplink link without enabling a wallet action or submitting a hold', async t => {
+  const { sent, requests } = portal(t, [{ ...available, status: 'priority' }, { ...available, status: 'protected' }]);
+  const nodes = new Map();
+  function getElementById(id) {
+    if (!nodes.has(id)) nodes.set(id, {
+      addEventListener(event, fn) { this[event] = fn; },
+      setAttribute() {}, removeAttribute(key) { delete this[key]; }, querySelector() { return this; },
+    });
+    return nodes.get(id);
+  }
+  const originalDocument = globalThis.document;
+  globalThis.document = { getElementById };
+  t.after(() => {
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  });
+  await import('../public/usernames/portal.mjs');
+  getElementById('username').value = query.name;
+  const search = () => getElementById('lookup').submit({ preventDefault() {} });
+  await search();
+  assert.equal(getElementById('approval').hidden, false);
+  assert.equal(getElementById('wallet').hidden, true);
+  assert.equal(getElementById('open').href, appLink('alice.17'));
+  assert.match(getElementById('explain').textContent, /1 MON plus gas/);
+  await search();
+  assert.equal(getElementById('approval').hidden, true);
+  assert.equal(getElementById('open').href, undefined);
+  assert.equal(sent.length, 2);
+  assert.deepEqual(requests, []);
+});

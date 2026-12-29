@@ -56,7 +56,7 @@ function render(record, cancelled = false) {
     taken: ' is taken',
     busy: ' is on hold',
     protected: ' is protected',
-    priority: ' is closed to public registration during the 90-day priority period',
+    priority: ' requires a signed-in Uplink account for early registration',
   };
   result.hidden = false;
   if (state === 'held') {
@@ -71,10 +71,14 @@ function render(record, cancelled = false) {
   } else {
     status.textContent = (cancelled ? 'Hold cancelled. ' : '') + handle + label[state] + '.';
   }
-  if (state === 'protected' || state === 'priority') return;
+  if (state === 'protected') return;
   if (state !== 'held') {
     byId('approval').hidden = false;
     byId('open').href = appLink(name);
+    if (state === 'priority') {
+      byId('explain').textContent = 'Sign in to check availability and reserve this name for ten minutes. Minting costs 1 MON plus gas. Wallet-only registration opens March 29, 2027.';
+      return;
+    }
     byId('explain').textContent = state === 'available' ? 'Confirm the hold in Uplink. No wallet needed.'
       : state === 'taken' ? 'Already yours? Sign in with the account that uses this name.'
       : 'If you reserved this name in Uplink, open it to manage your hold.';

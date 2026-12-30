@@ -1917,6 +1917,171 @@
               }
             }
           ]
+        },
+        {
+          "name": "usernames",
+          "item": [
+            {
+              "name": "usernames.market",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"maya\",\n  \"selling\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{app}}/api/usernames.market",
+                  "host": [
+                    "{{app}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usernames.market"
+                  ]
+                },
+                "description": "Ask the local Wallet to show one Stardust listing or its seller controls. The user chooses and reviews every action.\n\n**Changes or removes something.**\n\nParameters:\n- `name` (string, needed): One premium username.\n- `selling` (bool, needed): True for seller controls, false to view the offer.\n\nAnswers: `{opened}`"
+              }
+            },
+            {
+              "name": "usernames.prepare",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"names\": [\n    \"maya\",\n    \"luna\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{app}}/api/usernames.prepare",
+                  "host": [
+                    "{{app}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usernames.prepare"
+                  ]
+                },
+                "description": "Validate and price up to 32 premium usernames locally. Excludes gas. No hold or payment.\n\nParameters:\n- `names` (list, needed): One premium username per entry. Up to 32 entries.\n\nAnswers: `{names, duplicates, totalWei}`"
+              }
+            },
+            {
+              "name": "usernames.progress",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ticket\": \"example\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{app}}/api/usernames.progress",
+                  "host": [
+                    "{{app}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usernames.progress"
+                  ]
+                },
+                "description": "Get the submitted names and their review states for one local request.\n\nParameters:\n- `ticket` (string, needed): Ticket from usernames.register.\n\nAnswers: `{ticket, closed, states}`"
+              }
+            },
+            {
+              "name": "usernames.register",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"names\": [\n    \"maya\",\n    \"luna\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{app}}/api/usernames.register",
+                  "host": [
+                    "{{app}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usernames.register"
+                  ]
+                },
+                "description": "Open the Wallet review queue on this device. Each registration requires approval.\n\n**Changes or removes something.**\n\nParameters:\n- `names` (list, needed): One premium username per entry. Up to 32 entries.\n\nAnswers: `{ticket, closed, states}`"
+              }
+            },
+            {
+              "name": "usernames.stardust",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{app}}/api/usernames.stardust",
+                  "host": [
+                    "{{app}}"
+                  ],
+                  "path": [
+                    "api",
+                    "usernames.stardust"
+                  ]
+                },
+                "description": "Read the local Stardust registration and resale policy. Does not check funds, availability or sponsorship capacity.\n\nNo parameters.\n\nAnswers: `{deploymentConfigured, requiresLiveCheck, chainId, currency, decimals, registrationUnits, minimumSaleUnits, saleFeeBps, sponsoredGas}`"
+              }
+            }
+          ]
         }
       ]
     },

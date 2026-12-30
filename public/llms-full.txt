@@ -7902,6 +7902,75 @@ Shows a short note at the foot of the screen.
 curl -s http://localhost:8765/api/ui.toast -H 'Authorization: Bearer <token>'
 ```
 
+### usernames
+
+#### `usernames.market` (changes things)
+
+Ask the local Wallet to show one Stardust listing or its seller controls. The user chooses and reviews every action.
+
+| Parameter | Type | Needed | What |
+| --- | --- | --- | --- |
+| `name` | string | yes | One premium username. |
+| `selling` | bool | yes | True for seller controls, false to view the offer. |
+
+**Answers** `{opened}`
+
+```
+curl -s http://localhost:8765/api/usernames.market -H 'Authorization: Bearer <token>'
+```
+
+#### `usernames.prepare`
+
+Validate and price up to 32 premium usernames locally. Excludes gas. No hold or payment.
+
+| Parameter | Type | Needed | What |
+| --- | --- | --- | --- |
+| `names` | list | yes | One premium username per entry. Up to 32 entries. |
+
+**Answers** `{names, duplicates, totalWei}`
+
+```
+curl -s http://localhost:8765/api/usernames.prepare -H 'Authorization: Bearer <token>'
+```
+
+#### `usernames.progress`
+
+Get the submitted names and their review states for one local request.
+
+| Parameter | Type | Needed | What |
+| --- | --- | --- | --- |
+| `ticket` | string | yes | Ticket from usernames.register. |
+
+**Answers** `{ticket, closed, states}`
+
+```
+curl -s http://localhost:8765/api/usernames.progress -H 'Authorization: Bearer <token>'
+```
+
+#### `usernames.register` (changes things)
+
+Open the Wallet review queue on this device. Each registration requires approval.
+
+| Parameter | Type | Needed | What |
+| --- | --- | --- | --- |
+| `names` | list | yes | One premium username per entry. Up to 32 entries. |
+
+**Answers** `{ticket, closed, states}`
+
+```
+curl -s http://localhost:8765/api/usernames.register -H 'Authorization: Bearer <token>'
+```
+
+#### `usernames.stardust`
+
+Read the local Stardust registration and resale policy. Does not check funds, availability or sponsorship capacity.
+
+**Answers** `{deploymentConfigured, requiresLiveCheck, chainId, currency, decimals, registrationUnits, minimumSaleUnits, saleFeeBps, sponsoredGas}`
+
+```
+curl -s http://localhost:8765/api/usernames.stardust -H 'Authorization: Bearer <token>'
+```
+
 **Recent calls** on the API page shows the last calls made, from where and how long they took. **Make a new token** or **Make a new connection string** shuts out whoever had the old one.
 
 ## The source

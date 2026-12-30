@@ -1215,6 +1215,91 @@
       ],
       "returns": "null",
       "danger": false
+    },
+    {
+      "name": "usernames.market",
+      "group": "usernames",
+      "summary": "Ask the local Wallet to show one Stardust listing or its seller controls. The user chooses and reviews every action.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "doc": "One premium username.",
+          "required": true,
+          "example": "maya"
+        },
+        {
+          "name": "selling",
+          "type": "bool",
+          "doc": "True for seller controls, false to view the offer.",
+          "required": true,
+          "example": false
+        }
+      ],
+      "returns": "{opened}",
+      "danger": true
+    },
+    {
+      "name": "usernames.prepare",
+      "group": "usernames",
+      "summary": "Validate and price up to 32 premium usernames locally. Excludes gas. No hold or payment.",
+      "params": [
+        {
+          "name": "names",
+          "type": "list",
+          "doc": "One premium username per entry. Up to 32 entries.",
+          "required": true,
+          "example": [
+            "maya",
+            "luna"
+          ]
+        }
+      ],
+      "returns": "{names, duplicates, totalWei}",
+      "danger": false
+    },
+    {
+      "name": "usernames.progress",
+      "group": "usernames",
+      "summary": "Get the submitted names and their review states for one local request.",
+      "params": [
+        {
+          "name": "ticket",
+          "type": "string",
+          "doc": "Ticket from usernames.register.",
+          "required": true,
+          "example": "example"
+        }
+      ],
+      "returns": "{ticket, closed, states}",
+      "danger": false
+    },
+    {
+      "name": "usernames.register",
+      "group": "usernames",
+      "summary": "Open the Wallet review queue on this device. Each registration requires approval.",
+      "params": [
+        {
+          "name": "names",
+          "type": "list",
+          "doc": "One premium username per entry. Up to 32 entries.",
+          "required": true,
+          "example": [
+            "maya",
+            "luna"
+          ]
+        }
+      ],
+      "returns": "{ticket, closed, states}",
+      "danger": true
+    },
+    {
+      "name": "usernames.stardust",
+      "group": "usernames",
+      "summary": "Read the local Stardust registration and resale policy. Does not check funds, availability or sponsorship capacity.",
+      "params": [],
+      "returns": "{deploymentConfigured, requiresLiveCheck, chainId, currency, decimals, registrationUnits, minimumSaleUnits, saleFeeBps, sponsoredGas}",
+      "danger": false
     }
   ]
 }

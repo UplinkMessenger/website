@@ -101,6 +101,13 @@ test('entry campaign follows the visit, active clicks extend it and idle clicks 
   assert.equal(p.sent.at(-1).properties.utm_source, undefined);
 });
 
+test('username checkout reports the visit and app open without reservation details', () => {
+  const p = page({ href: 'https://uplinkmessenger.com/usernames/?wallet=0xabc123#reserve=private.name' });
+  assert.equal(p.sent[0].properties.$current_url, 'https://uplinkmessenger.com/usernames/');
+  assert.equal(p.click('/app/#reserve=private.name'), 'site_web_app_open');
+  assert.doesNotMatch(JSON.stringify(p.sent), /0xabc123|private\.name|reserve=/);
+});
+
 test('conversion categories and owned domains stay separate', () => {
   const p = page();
   for (const [url, event] of Object.entries({
